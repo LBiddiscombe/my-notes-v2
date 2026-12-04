@@ -1,0 +1,71 @@
+<script lang="ts">
+	import './layout.css';
+	import { onMount } from 'svelte';
+	import { Menu } from '@lucide/svelte';
+	import favicon from '#lib/assets/favicon.svg';
+	import type { LayoutProps } from './$types';
+	import Sidebar from '#lib/components/Sidebar.svelte';
+	import { startNotes } from '#lib/stores/notes.svelte';
+	import { seedIfEmpty } from '#lib/db/notes';
+
+	let { children }: LayoutProps = $props();
+	let mobileOpen = $state(false);
+
+	onMount(async () => {
+		try {
+			await seedIfEmpty();
+		} catch (error) {
+			console.error('Unable to seed the first note', error);
+		}
+		startNotes();
+	});
+</script>
+
+<svelte:head>
+	<link rel="icon" href={favicon} />
+	<title>My Notes</title>
+</svelte:head>
+
+<div class="flex h-dvh overflow-hidden">
+	<aside
+		class="hidden w-72 shrink-0 border-r border-stone-200/80 md:block dark:border-stone-800/80"
+	>
+		<Sidebar />
+	</aside>
+
+	<div class="flex min-w-0 flex-1 flex-col">
+		<header
+			class="flex items-center gap-3 border-b border-stone-200/80 px-3 py-2 md:hidden dark:border-stone-800/80"
+		>
+			<button
+				type="button"
+				class="rounded-lg p-2 text-stone-500 transition hover:bg-stone-100 hover:text-stone-800 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+				onclick={() => (mobileOpen = true)}
+				aria-label="Open navigation"
+			>
+				<Menu size={19} strokeWidth={1.8} />
+			</button>
+			<span class="text-sm font-semibold tracking-tight">My Notes</span>
+		</header>
+
+		<main class="min-h-0 flex-1 overflow-hidden">
+			{@render children()}
+		</main>
+	</div>
+</div>
+
+{#if mobileOpen}
+	<div class="fixed inset-0 z-40 md:hidden">
+		<button
+			type="button"
+			class="absolute inset-0 h-full w-full cursor-default bg-stone-950/25 backdrop-blur-sm"
+			onclick={() => (mobileOpen = false)}
+			aria-label="Close navigation"
+		></button>
+		<aside
+			class="absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-stone-200 bg-stone-100 shadow-2xl dark:border-stone-800 dark:bg-stone-900"
+		>
+			<Sidebar onNavigate={() => (mobileOpen = false)} />
+		</aside>
+	</div>
+{/if}

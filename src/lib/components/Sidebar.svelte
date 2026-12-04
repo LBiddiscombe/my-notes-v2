@@ -1,0 +1,213 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import {
+		BookOpen,
+		CalendarDays,
+		CheckSquare,
+		FileText,
+		Plus,
+		Search,
+		Settings,
+		Star,
+		Tags,
+		Trash2
+	} from '@lucide/svelte';
+	import { formatDistanceToNow } from 'date-fns';
+	import { notesState } from '#lib/stores/notes.svelte';
+	import { getExcerpt, getTags, getTitle } from '#lib/utils/markdown';
+	import NewNoteDialog from '#lib/components/NewNoteDialog.svelte';
+	import Calendar from '#lib/components/Calendar.svelte';
+
+	interface Props {
+		onNavigate?: () => void;
+	}
+
+	let { onNavigate }: Props = $props();
+
+	let query = $state('');
+	let showNewNote = $state(false);
+
+	const navItems = [
+		{ title: 'Journal', href: '/journal' as const, icon: CalendarDays },
+		{ title: 'Notes', href: '/notes' as const, icon: FileText },
+		{ title: 'Tasks', href: '/tasks' as const, icon: CheckSquare },
+		{ title: 'Tags', href: '/tags' as const, icon: Tags },
+		{ title: 'Bookmarks', href: '/bookmarks' as const, icon: Star },
+		{ title: 'Trash', href: '/trash' as const, icon: Trash2 }
+	];
+
+	const filteredNotes = $derived.by(() => {
+		const term = query.trim().toLowerCase();
+		if (!term) return notesState.notes;
+
+		return notesState.notes.filter((note) => {
+			const title = getTitle(note.markdown).toLowerCase();
+			return title.includes(term) || note.markdown.toLowerCase().includes(term);
+		});
+	});
+
+	const journalDates = $derived(
+		notesState.notes
+			.filter((note) => note.kind === 'journal' && note.journalDate)
+			.map((note) => note.journalDate as string)
+	);
+
+	function isActive(href: string) {
+		return page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
+	}
+
+	function closeAfterNavigate() {
+		onNavigate?.();
+	}
+</script>
+
+<div class="flex h-full flex-col bg-stone-100/80 dark:bg-stone-900/80">
+	<header class="flex items-center gap-2.5 px-4 pt-4 pb-3">
+		<div
+			class="grid h-9 w-9 place-items-center rounded-xl bg-stone-900 text-stone-50 shadow-sm dark:bg-stone-100 dark:text-stone-900"
+		>
+			<BookOpen size={17} strokeWidth={1.9} />
+		</div>
+		<div class="min-w-0">
+			<p class="truncate text-sm font-semibold tracking-tight">My Notes</p>
+			<p
+				class="text-[10px] font-medium tracking-[0.18em] text-stone-400 uppercase dark:text-stone-500"
+			>
+				local-first
+			</p>
+		</div>
+	</header>
+
+	<div class="space-y-2 px-3">
+		<label class="relative block">
+			<span class="sr-only">Search notes</span>
+			<Search
+				size={15}
+				strokeWidth={1.8}
+				class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-stone-400"
+			/>
+			<input
+				bind:value={query}
+				type="search"
+				placeholder="Search notes…"
+				class="w-full rounded-xl border border-stone-200 bg-white/80 py-2 pr-3 pl-9 text-sm transition outline-none placeholder:text-stone-400 focus:border-stone-400 focus:ring-2 focus:ring-stone-400/15 dark:border-stone-700 dark:bg-stone-950/70 dark:placeholder:text-stone-600 dark:focus:border-stone-500"
+			/>
+		</label>
+
+		<button
+			type="button"
+			class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 px-3 py-2 text-sm font-medium text-stone-50 shadow-sm transition hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300"
+			onclick={() => (showNewNote = true)}
+		>
+			<Plus size={16} strokeWidth={2.2} />
+			New Note
+		</button>
+	</div>
+
+	<nav class="mt-4 px-2" aria-label="Main">
+		<ul class="space-y-0.5">
+			{#each navItems as item (item.href)}
+				<li>
+					<a
+						href={resolve(item.href)}
+						onclick={closeAfterNavigate}
+						class="group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition {isActive(
+							item.href
+						)
+							? 'bg-stone-200/70 font-medium text-stone-900 dark:bg-stone-800 dark:text-stone-100'
+							: 'text-stone-600 hover:bg-stone-200/50 dark:text-stone-400 dark:hover:bg-stone-800/60'}"
+					>
+						<item.icon size={16} strokeWidth={1.8} />
+						<span>{item.title}</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</nav>
+
+	<Calendar {journalDates} {onNavigate} />
+
+	<div class="mt-5 flex min-h-0 flex-1 flex-col px-3">
+		<div class="mb-1.5 flex items-center justify-between px-1">
+			<p
+				class="text-[10px] font-semibold tracking-[0.16em] text-stone-400 uppercase dark:text-stone-500"
+			>
+				Notes
+			</p>
+			<span class="text-[10px] text-stone-400 tabular-nums dark:text-stone-500">
+				{filteredNotes.length}
+			</span>
+		</div>
+
+		<div class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-4">
+			{#if notesState.loading}
+				<p class="px-2 py-3 text-sm text-stone-400">Loading notes…</p>
+			{:else if filteredNotes.length === 0}
+				<p class="px-2 py-3 text-sm text-stone-400">
+					{query ? 'No matching notes.' : 'No notes yet.'}
+				</p>
+			{:else}
+				<ul class="space-y-0.5">
+					{#each filteredNotes as note (note.id)}
+						{@const title = getTitle(note.markdown)}
+						{@const excerpt = getExcerpt(note.markdown, 90)}
+						{@const tags = getTags(note.markdown).slice(0, 3)}
+						<li>
+							<a
+								href={note.slug ? resolve('/notes/[slug]', { slug: note.slug }) : resolve('/notes')}
+								onclick={closeAfterNavigate}
+								class="block rounded-lg px-2.5 py-2 transition {page.url.pathname ===
+								`/notes/${note.slug}`
+									? 'bg-stone-200/70 dark:bg-stone-800'
+									: 'hover:bg-stone-200/60 dark:hover:bg-stone-800/60'}"
+							>
+								<div class="flex items-baseline justify-between gap-2">
+									<span class="truncate text-[13px] font-medium">{title}</span>
+									<span class="shrink-0 text-[10px] text-stone-400 dark:text-stone-500">
+										{formatDistanceToNow(note.updatedAt, { addSuffix: true })}
+									</span>
+								</div>
+								{#if excerpt}
+									<p class="mt-0.5 truncate text-[11px] text-stone-500 dark:text-stone-500">
+										{excerpt}
+									</p>
+								{/if}
+								{#if tags.length > 0}
+									<div class="mt-1 flex flex-wrap gap-1">
+										{#each tags as tag (tag)}
+											<span
+												class="rounded-full bg-stone-200/80 px-1.5 py-0.5 text-[10px] text-stone-500 dark:bg-stone-800 dark:text-stone-400"
+											>
+												#{tag}
+											</span>
+										{/each}
+									</div>
+								{/if}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+	</div>
+
+	<footer class="border-t border-stone-200/70 px-4 py-3 dark:border-stone-800">
+		<a
+			href={resolve('/settings')}
+			onclick={closeAfterNavigate}
+			class="flex items-center gap-2 text-xs text-stone-500 transition hover:text-stone-800 dark:text-stone-500 dark:hover:text-stone-200"
+		>
+			<Settings size={14} strokeWidth={1.8} />
+			Settings
+			<span class="ml-auto inline-flex items-center gap-1 text-[10px] text-stone-400">
+				<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+				local
+			</span>
+		</a>
+	</footer>
+</div>
+
+{#if showNewNote}
+	<NewNoteDialog onclose={() => (showNewNote = false)} />
+{/if}

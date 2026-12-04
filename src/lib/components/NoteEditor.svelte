@@ -1,0 +1,129 @@
+<script lang="ts">
+	import { onDestroy, untrack } from 'svelte';
+	import { beforeNavigate } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { Check, CircleAlert, Loader2 } from '@lucide/svelte';
+	import Editor from '#lib/components/Editor.svelte';
+	import { saveNoteMarkdown } from '#lib/db/notes';
+	import type { Note } from '#lib/types';
+	import { getTags, getTitle } from '#lib/utils/markdown';
+
+	interface Props {
+		note: Note;
+		autofocus?: boolean;
+	}
+
+	let { note, autofocus = false }: Props = $props();
+
+	let markdown = $state(untrack(() => note.markdown));
+	let status = $state<'saved' | 'dirty' | 'saving' | 'error'>('saved');
+	let error = $state('');
+	let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const title = $derived(getTitle(markdown));
+	const tags = $derived(getTags(markdown));
+	const statusLabel = $derived(
+		status === 'saving'
+			? 'Saving…'
+			: status === 'dirty'
+				? 'Unsaved changes'
+				: status === 'error'
+					? 'Save failed'
+					: 'Saved'
+	);
+
+	async function save() {
+		if (!note.id) return;
+		status = 'saving';
+		error = '';
+
+		try {
+			await saveNoteMarkdown(note.id, markdown);
+			status = 'saved';
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+			status = 'error';
+		}
+	}
+
+	function handleChange(value: string) {
+		markdown = value;
+		status = 'dirty';
+		clearTimeout(saveTimer);
+		saveTimer = setTimeout(() => void save(), 600);
+	}
+
+	beforeNavigate(() => {
+		if (status === 'dirty') void save();
+	});
+
+	onDestroy(() => {
+		clearTimeout(saveTimer);
+		if (status === 'dirty') void save();
+	});
+</script>
+
+<svelte:head>
+	<title>{title} · My Notes</title>
+</svelte:head>
+
+<div class="flex h-full flex-col">
+	<header
+		class="shrink-0 border-b border-stone-200/80 bg-white/60 px-4 py-2.5 backdrop-blur sm:px-6 dark:border-stone-800/80 dark:bg-stone-950/60"
+	>
+		<div class="mx-auto flex max-w-[52rem] items-center justify-between gap-4">
+			<div class="min-w-0">
+				<nav class="flex min-w-0 items-center gap-1.5 text-[11px] text-stone-400">
+					<a
+						class="shrink-0 transition hover:text-stone-700 dark:hover:text-stone-200"
+						href={resolve('/notes')}
+					>
+						Notes
+					</a>
+					<span class="text-stone-300 dark:text-stone-700">/</span>
+					<span class="truncate text-stone-600 dark:text-stone-300">{title}</span>
+				</nav>
+				{#if tags.length > 0}
+					<div class="mt-1 flex flex-wrap gap-1">
+						{#each tags as tag (tag)}
+							<a
+								href={resolve('/tags/[tag]', { tag })}
+								class="rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-500 transition hover:bg-stone-200 hover:text-stone-700 dark:bg-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+							>
+								#{tag}
+							</a>
+						{/each}
+					</div>
+				{/if}
+			</div>
+
+			<div class="flex shrink-0 items-center gap-1.5 text-[11px] text-stone-400">
+				{#if status === 'saving'}
+					<Loader2 class="animate-spin" size={13} strokeWidth={2} />
+				{:else if status === 'error'}
+					<CircleAlert size={13} strokeWidth={2} />
+				{:else}
+					<Check size={13} strokeWidth={2} />
+				{/if}
+				<span>{statusLabel}</span>
+			</div>
+		</div>
+	</header>
+
+	<div class="min-h-0 flex-1">
+		<Editor
+			content={note.markdown}
+			{autofocus}
+			startAtBody={note.kind === 'page'}
+			onchange={handleChange}
+		/>
+	</div>
+
+	{#if error}
+		<div
+			class="shrink-0 border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300"
+		>
+			Could not save: {error}
+		</div>
+	{/if}
+</div>

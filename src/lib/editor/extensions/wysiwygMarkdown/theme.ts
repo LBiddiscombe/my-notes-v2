@@ -1,0 +1,160 @@
+import { EditorView } from '@codemirror/view';
+import { HighlightStyle } from '@codemirror/language';
+import { tags as t } from '@lezer/highlight';
+
+export const theme = EditorView.theme({
+	'&': {
+		height: '100%',
+		backgroundColor: 'transparent',
+		color: 'inherit'
+	},
+
+	'&.cm-focused': {
+		outline: 'none'
+	},
+
+	'.cm-scroller': {
+		fontFamily: 'var(--font-serif)',
+		lineHeight: '1.75',
+		overflow: 'auto'
+	},
+
+	'.cm-content': {
+		maxWidth: '52rem',
+		width: '100%',
+		margin: '0 auto',
+		padding: '0 1rem 30vh'
+	},
+
+	'.cm-line': {
+		padding: '0 0.25rem'
+	},
+
+	'&.cm-focused .cm-selectionBackground, ::selection': {
+		backgroundColor: 'var(--editor-selection) !important'
+	},
+
+	'.cm-cursor': {
+		borderLeftColor: 'currentColor'
+	},
+
+	'.cm-line blockquote': {
+		backgroundColor: 'transparent',
+		fontStyle: 'italic',
+		borderLeft: '0.25rem solid var(--editor-border)',
+		padding: '0.25rem 0.75rem',
+		margin: '0 0 0 0.25rem',
+		display: 'inline-flex',
+		'& p': {
+			fontWeight: '400',
+			fontSize: '1rem'
+		}
+	},
+
+	'.cm-renderBlock p img': {
+		maxWidth: '100%',
+		height: 'auto',
+		borderRadius: '0.5rem'
+	},
+
+	'.cm-tooltip-autocomplete > ul': {
+		maxHeight: '21.5rem !important'
+	},
+
+	'.cm-completionLabel': {
+		lineHeight: '2rem'
+	},
+
+	'.cm-completionDetail': {
+		color: 'var(--editor-muted)'
+	},
+
+	'.cm-completionIcon': {
+		marginRight: '0.25rem'
+	},
+
+	'.cm-line.cm-codeblock': {
+		backgroundColor: 'var(--editor-code-bg)',
+		color: 'var(--editor-code-fg)',
+		fontSize: '0.875rem',
+		fontFamily: 'var(--font-mono)',
+		lineHeight: '1.6',
+		caretColor: 'var(--editor-code-fg) !important',
+		padding: '0 0.75rem',
+		margin: '0 0.25rem',
+		'&.cm-codeblock-open': {
+			borderRadius: '0.5rem 0.5rem 0 0',
+			paddingTop: '0.6rem'
+		},
+		'&.cm-codeblock-close': {
+			borderRadius: '0 0 0.5rem 0.5rem',
+			paddingBottom: '0.6rem'
+		}
+	},
+
+	'.cm-content .cm-line .cm-code': {
+		backgroundColor: 'var(--editor-inline-code-bg)',
+		color: 'var(--editor-inline-code-fg)',
+		padding: '0.15rem 0.2rem',
+		borderRadius: '0.25rem',
+		'&.cm-code-open': {
+			borderRadius: '0.25rem 0 0 0.25rem',
+			paddingLeft: '0.25rem'
+		},
+		'&.cm-code-close': {
+			borderRadius: '0 0.25rem 0.25rem 0',
+			paddingRight: '0.25rem'
+		}
+	},
+
+	'.cm-content .cm-renderBlock table': {
+		minWidth: 'max(20rem, 100%)',
+		fontFamily: 'var(--font-sans)',
+		textAlign: 'left',
+		borderCollapse: 'collapse',
+		borderStyle: 'hidden',
+		'& th, & td': {
+			padding: '0.5rem 0.75rem',
+			border: '1px solid var(--editor-border)',
+			minWidth: '8rem'
+		},
+		'& th': {
+			backgroundColor: 'var(--editor-table-head)'
+		}
+	}
+});
+
+export const wysiwygStyle = HighlightStyle.define([
+	{ tag: t.heading1, class: 'font-sans font-bold text-3xl no-underline!' },
+	{ tag: t.heading2, class: 'font-sans font-bold text-2xl no-underline!' },
+	{ tag: t.heading3, class: 'font-sans font-bold text-xl no-underline!' },
+	{ tag: t.heading4, class: 'font-sans font-semibold text-lg' },
+	{ tag: t.link, class: 'font-sans underline decoration-stone-400 underline-offset-2' },
+	{ tag: t.emphasis, class: 'italic' },
+	{ tag: t.strong, class: 'font-bold' },
+	{ tag: t.monospace, class: 'font-mono text-[0.9em]' },
+	{ tag: t.content, class: 'font-serif' },
+	{ tag: t.meta, class: 'text-stone-400' },
+	{ tag: t.url, class: 'font-sans' },
+	// Code syntax colours, adapted to work on the dark code block.
+	{ tag: t.comment, color: '#a8a29e' },
+	{ tag: [t.string, t.special(t.brace), t.regexp], color: '#86efac' },
+	{
+		tag: [
+			t.className,
+			t.definition(t.propertyName),
+			t.function(t.variableName),
+			t.function(t.definition(t.variableName)),
+			t.definition(t.typeName)
+		],
+		color: '#bae6fd'
+	},
+	{ tag: [t.number, t.bool, t.null], color: '#6ee7b7' },
+	{ tag: [t.keyword, t.operator], color: '#5eead4' },
+	{ tag: [t.definitionKeyword, t.modifier], color: '#fef08a' },
+	{ tag: [t.variableName, t.self], color: '#d8b4fe' },
+	{ tag: [t.angleBracket, t.tagName, t.typeName, t.propertyName], color: '#93c5fd' },
+	{ tag: t.derefOperator, color: '#e7e5e4' },
+	{ tag: t.attributeName, color: '#7dd3fc' },
+	{ tag: [t.labelName, t.contentSeparator], class: 'text-stone-200!' }
+]);
