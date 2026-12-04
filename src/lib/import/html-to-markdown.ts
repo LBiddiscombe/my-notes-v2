@@ -88,17 +88,18 @@ function createTurndownService(context: ConvertContext) {
 			const element = node;
 			const checked = element.dataset.checked === 'true';
 			const nextContent = trimContent(content);
-			let prefix = checked ? '- [x]' : '- [ ]';
+			const prefix = checked ? '- [x]' : '- [ ]';
+			let suffix = '';
 
 			if (checked && !nextContent.includes('@completed(')) {
 				const completedRaw = element.dataset.todoCompleted;
 				const completed = completedRaw ? new Date(completedRaw) : undefined;
 				if (completed && !Number.isNaN(completed.getTime())) {
-					prefix += ` @completed(${todayISO(completed)})`;
+					suffix = ` @completed(${todayISO(completed)})`;
 				}
 			}
 
-			return `${prefix} ${nextContent}${node.nextSibling && !/\n$/.test(nextContent) ? '\n' : ''}`;
+			return `${prefix} ${nextContent}${suffix}${node.nextSibling && !/\n$/.test(nextContent) ? '\n' : ''}`;
 		}
 	});
 

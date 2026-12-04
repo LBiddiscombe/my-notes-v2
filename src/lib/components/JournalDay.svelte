@@ -1,0 +1,206 @@
+<script lang="ts">
+	import { onDestroy, untrack } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { Check, CircleAlert, Loader2, Star } from '@lucide/svelte';
+	import Editor from '#lib/components/Editor.svelte';
+	import MarkdownPreview from '#lib/components/MarkdownPreview.svelte';
+	import { saveJournalEntry, saveNoteMarkdown, setNoteBookmarked } from '#lib/db/notes';
+	import type { Note } from '#lib/types';
+	import { formatJournalDate, todayISO } from '#lib/utils/date';
+	import { getTags } from '#lib/utils/markdown';
+
+	interface Props {
+		date: string;
+		note: Note | undefined;
+		active: boolean;
+		autofocus: boolean;
+		onactivate: () => void;
+	}
+
+	let { date, note, active, autofocus, onactivate }: Props = $props();
+
+	let markdown = $state(untrack(() => note?.markdown ?? ''));
+	let status = $state<'saved' | 'dirty' | 'saving' | 'error'>('saved');
+	let error = $state('');
+	let saveTimer: ReturnType<typeof setTimeout> | undefined;
+	let entryId = $state(untrack(() => note?.id));
+	let bookmarked = $state(untrack(() => note?.bookmarked ?? false));
+	let bookmarking = $state(false);
+	let wasActive = untrack(() => active);
+
+	const label = $derived(formatJournalDate(date));
+	const isToday = $derived(date === todayISO());
+	const tags = $derived(getTags(active ? markdown : (note?.markdown ?? '')));
+	const statusLabel = $derived(
+		status === 'saving'
+			? 'Saving…'
+			: status === 'dirty'
+				? 'Unsaved'
+				: status === 'error'
+					? 'Save failed'
+					: 'Saved'
+	);
+
+	$effect(() => {
+		if (note?.id) entryId = note.id;
+		if (note?.bookmarked !== undefined && !bookmarking) bookmarked = note.bookmarked;
+	});
+
+	$effect(() => {
+		const isActive = active;
+		if (!isActive && wasActive && status === 'dirty') {
+			void save();
+		}
+		wasActive = isActive;
+	});
+
+	async function save() {
+		status = 'saving';
+		error = '';
+		try {
+			const saved = await saveJournalEntry(date, markdown);
+			if (saved?.id) entryId = saved.id;
+			if (!saved) {
+				entryId = undefined;
+				bookmarked = false;
+			}
+			status = 'saved';
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+			status = 'error';
+		}
+	}
+
+	function handleChange(value: string) {
+		markdown = value;
+		status = 'dirty';
+		clearTimeout(saveTimer);
+		saveTimer = setTimeout(() => void save(), 600);
+	}
+
+	async function handlePreviewChange(next: string) {
+		if (!note?.id) return;
+		await saveNoteMarkdown(note.id, next);
+	}
+
+	async function toggleBookmark() {
+		if (!entryId || bookmarking) return;
+
+		bookmarking = true;
+		const next = !bookmarked;
+		try {
+			await setNoteBookmarked(entryId, next);
+			bookmarked = next;
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+		} finally {
+			bookmarking = false;
+		}
+	}
+
+	function handlePreviewClick(event: MouseEvent) {
+		const target = event.target as HTMLElement | null;
+		if (target?.closest('a, input, button')) return;
+		onactivate();
+	}
+
+	onDestroy(() => {
+		clearTimeout(saveTimer);
+		if (status === 'dirty') void save();
+	});
+</script>
+
+<section
+	id={`journal-day-${date}`}
+	class="journal-day scroll-mt-14 border-b border-stone-200/70 dark:border-stone-800/70"
+	class:journal-day-active={active}
+>
+	<header class="mx-auto flex max-w-[52rem] items-start justify-between gap-3 px-4 pt-6 pb-2">
+		<div class="flex min-w-0 flex-wrap items-center gap-2">
+			<button type="button" class="min-w-0 text-left" onclick={onactivate}>
+				<p class="text-[10px] font-semibold tracking-[0.16em] text-stone-400 uppercase">
+					{isToday ? 'Today' : 'Journal entry'}
+				</p>
+				<h2 class="font-serif text-xl leading-tight font-semibold tracking-tight sm:text-2xl">
+					{label}
+				</h2>
+			</button>
+			{#if tags.length > 0}
+				<div class="flex flex-wrap gap-1">
+					{#each tags as tag (tag)}
+						<a
+							href={resolve('/tags/[tag]', { tag })}
+							class="rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-500 transition hover:bg-stone-200 hover:text-stone-700 dark:bg-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+						>
+							#{tag}
+						</a>
+					{/each}
+				</div>
+			{/if}
+		</div>
+
+		<div class="flex shrink-0 items-center gap-2 text-[11px] text-stone-400">
+			{#if active}
+				<div class="flex items-center gap-1.5">
+					{#if status === 'saving'}
+						<Loader2 class="animate-spin" size={13} strokeWidth={2} />
+					{:else if status === 'error'}
+						<CircleAlert size={13} strokeWidth={2} />
+					{:else}
+						<Check size={13} strokeWidth={2} />
+					{/if}
+					<span>{statusLabel}</span>
+				</div>
+			{/if}
+			<button
+				type="button"
+				disabled={!entryId}
+				class="rounded-md p-1 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-30 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+				onclick={() => void toggleBookmark()}
+				aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark journal entry'}
+				aria-pressed={bookmarked}
+			>
+				<Star
+					size={15}
+					strokeWidth={1.8}
+					fill={bookmarked ? 'currentColor' : 'none'}
+					class={bookmarked ? 'text-amber-500' : ''}
+				/>
+			</button>
+		</div>
+	</header>
+
+	{#if active}
+		<div class="journal-day-editor">
+			<Editor
+				content={note?.markdown ?? markdown}
+				{autofocus}
+				autoHeight
+				placeholder="Write about this day…"
+				onchange={handleChange}
+			/>
+		</div>
+	{:else if note?.markdown}
+		<div class="cursor-text" onclick={handlePreviewClick} role="presentation">
+			<MarkdownPreview markdown={note.markdown} onchange={handlePreviewChange} />
+		</div>
+	{:else}
+		<div class="mx-auto max-w-[52rem] px-4 pb-8">
+			<button
+				type="button"
+				class="min-h-16 w-full rounded-lg border border-dashed border-stone-200 px-3 text-left text-sm text-stone-400 transition hover:border-stone-300 hover:bg-stone-100/50 hover:text-stone-600 dark:border-stone-800 dark:hover:border-stone-700 dark:hover:bg-stone-900/60 dark:hover:text-stone-300"
+				onclick={onactivate}
+			>
+				Write about this day…
+			</button>
+		</div>
+	{/if}
+
+	{#if error}
+		<div
+			class="border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300"
+		>
+			Could not save: {error}
+		</div>
+	{/if}
+</section>

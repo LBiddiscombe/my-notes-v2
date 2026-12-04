@@ -123,7 +123,10 @@ function normalizeLeadingH1(body: string, title: string): string {
 }
 
 function addSpaceTag(markdown: string, tag: string, kind: 'page' | 'journal'): string {
-	const cleanTag = slugify(tag);
+	const rawTag = tag.trim();
+	if (!rawTag) return markdown;
+
+	const cleanTag = slugify(rawTag);
 	if (!cleanTag || getTags(markdown).includes(cleanTag)) return markdown;
 
 	if (kind === 'journal') {

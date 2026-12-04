@@ -1,3 +1,5 @@
+import { todayISO } from './date';
+
 /** Returns the first H1 in a Page Note's Markdown, if present. */
 export function getExplicitTitle(markdown: string): string | undefined {
 	return markdown.match(/^#\s+(.+)$/m)?.[1]?.trim() || undefined;
@@ -25,6 +27,32 @@ function escapeRegExp(value: string): string {
 export function rewriteInternalLinks(markdown: string, oldSlug: string, newSlug: string): string {
 	const pattern = new RegExp(`\\(/notes/${escapeRegExp(oldSlug)}(?=[)#?\\s]|$)`, 'g');
 	return markdown.replace(pattern, `(/notes/${newSlug}`);
+}
+
+const TASK_LINE_RE = /^(\s*)([-*]) \[([ xX])\](.*)$/;
+const COMPLETED_RE = /\s*@completed\(\d{4}-\d{2}-\d{2}\)/g;
+
+/** Toggles the nth task checkbox in a Markdown document. */
+export function toggleTaskAtIndex(markdown: string, taskIndex: number): string {
+	let index = -1;
+
+	return markdown
+		.split('\n')
+		.map((line) => {
+			const match = line.match(TASK_LINE_RE);
+			if (!match) return line;
+
+			index += 1;
+			if (index !== taskIndex) return line;
+
+			const [, indent, bullet, state, rest] = match;
+			const nextChecked = state.toLowerCase() !== 'x';
+			let content = rest.replace(COMPLETED_RE, '');
+			if (nextChecked) content = `${content.trimEnd()} @completed(${todayISO()})`;
+
+			return `${indent}${bullet} [${nextChecked ? 'x' : ' '}]${content}`;
+		})
+		.join('\n');
 }
 
 /** Extracts inline #tags, ignoring code and link destinations. */

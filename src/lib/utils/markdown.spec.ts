@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { getExcerpt, getTags, getTitle, rewriteInternalLinks, setTitle } from './markdown';
+import {
+	getExcerpt,
+	getTags,
+	getTitle,
+	rewriteInternalLinks,
+	setTitle,
+	toggleTaskAtIndex
+} from './markdown';
 
 describe('markdown helpers', () => {
 	it('reads the first H1 as the title', () => {
@@ -28,6 +35,13 @@ describe('markdown helpers', () => {
 
 	it('extracts inline tags but not headings', () => {
 		expect(getTags('# Heading\n\nText #work and #personal')).toEqual(['work', 'personal']);
+	});
+
+	it('toggles the nth task and manages the completed date', () => {
+		const markdown = '- [ ] First\n- [ ] Second';
+		const checked = toggleTaskAtIndex(markdown, 1);
+		expect(checked).toMatch(/- \[x\] Second @completed\(\d{4}-\d{2}-\d{2}\)/);
+		expect(toggleTaskAtIndex(checked, 1)).toBe('- [ ] First\n- [ ] Second');
 	});
 
 	it('ignores tags in code and link destinations', () => {

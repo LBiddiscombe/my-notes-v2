@@ -31,3 +31,13 @@ export function formatJournalDate(iso: string): string {
 		year: 'numeric'
 	}).format(date);
 }
+
+export function eachISODate(start: string, end: string): string[] {
+	const dates: string[] = [];
+	let current = start;
+	while (current <= end) {
+		dates.push(current);
+		current = shiftISODate(current, 1);
+	}
+	return dates;
+}

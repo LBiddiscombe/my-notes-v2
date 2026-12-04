@@ -29,6 +29,13 @@ This repo currently contains the **vertical slice**: the app shell, Page Note CR
 - Single-day Journal with previous/next day and Today navigation.
   - Journal Entries persist by date and are removed when their body is cleared.
   - The sidebar calendar jumps to date-specific journal routes.
+- Windowed Journal (M2):
+  - one long date-ordered document, initially at today or a calendar date,
+  - one live CodeMirror editor for the focused day,
+  - read-only Markdown previews for neighbouring days,
+  - click a day to edit, with scroll anchoring,
+  - infinite scroll back/forward over a date window,
+  - task checkboxes in previews remain clickable.
 - v1 import from Dexie JSON backups:
   - multiple Spaces per run,
   - Space→Tag mapping,
@@ -45,12 +52,11 @@ This repo currently contains the **vertical slice**: the app shell, Page Note CR
 
 ## Not yet implemented
 
-The next milestone (M2):
+Remaining M2 work:
 
-- Windowed, infinite Journal with read-only neighbouring days.
 - Global search results and a dedicated Tags view.
 - Internal-link picker and derived Backlinks.
-- Bookmarks view and star controls.
+- Bookmarks view and star controls in the sidebar.
 - Attachment upload via drag/drop, paste and slash commands.
 - Markdown ZIP export.
 

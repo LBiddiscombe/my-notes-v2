@@ -9,6 +9,7 @@
 		content: string;
 		autofocus?: boolean;
 		startAtBody?: boolean;
+		autoHeight?: boolean;
 		placeholder?: string;
 		onchange?: (value: string) => void;
 		oncommit?: (value: string) => void;
@@ -18,6 +19,7 @@
 		content,
 		autofocus = false,
 		startAtBody = false,
+		autoHeight = false,
 		placeholder = 'Start writing…',
 		onchange,
 		oncommit
@@ -37,10 +39,18 @@
 					cmPlaceholder(placeholder),
 					EditorView.lineWrapping,
 					EditorView.contentAttributes.of({ spellcheck: 'true' }),
-					EditorView.theme({
-						'&': { height: '100%' },
-						'.cm-scroller': { overflow: 'auto' }
-					}),
+					EditorView.theme(
+						autoHeight
+							? {
+									'&': { height: 'auto', minHeight: 'auto' },
+									'.cm-scroller': { overflow: 'visible', minHeight: 'auto' },
+									'.cm-content': { paddingBottom: '1.5rem', minHeight: 'auto' }
+								}
+							: {
+									'&': { height: '100%' },
+									'.cm-scroller': { overflow: 'auto' }
+								}
+					),
 					EditorView.updateListener.of((update) => {
 						if (update.docChanged) onchange?.(update.state.doc.toString());
 
@@ -90,4 +100,4 @@
 	}
 </script>
 
-<div class="h-full" bind:this={host}></div>
+<div class={autoHeight ? 'cm-auto-height' : 'h-full'} bind:this={host}></div>

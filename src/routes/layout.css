@@ -80,3 +80,25 @@ body {
 .cm-line .cm-ordered {
 	margin-left: 0.75rem;
 }
+
+/* The journal editor grows with its content inside the long document. */
+.cm-auto-height .cm-editor {
+	height: auto !important;
+	min-height: 0 !important;
+}
+
+.cm-auto-height .cm-scroller {
+	overflow: visible !important;
+	min-height: 0 !important;
+}
+
+.cm-auto-height .cm-content {
+	padding-bottom: 1.5rem !important;
+	min-height: 0 !important;
+}
+
+/* Off-screen journal days are skipped by rendering until they approach the viewport. */
+.journal-day:not(.journal-day-active) {
+	content-visibility: auto;
+	contain-intrinsic-size: 280px;
+}

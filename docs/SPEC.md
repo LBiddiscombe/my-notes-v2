@@ -1,6 +1,6 @@
 # My Notes v2 — Product & Technical Specification
 
-**Status:** M1 implemented; M2 next
+**Status:** M1 implemented; M2 in progress (windowed Journal complete)
 **Last updated:** 2026-12-04
 
 ## 1. Purpose

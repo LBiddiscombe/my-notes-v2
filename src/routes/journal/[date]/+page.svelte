@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { FileQuestion } from '@lucide/svelte';
-	import JournalEditor from '#lib/components/JournalEditor.svelte';
+	import JournalView from '#lib/components/JournalView.svelte';
 	import { isValidJournalDate } from '#lib/utils/date';
 
 	const date = $derived(page.params.date ?? '');
@@ -10,7 +10,9 @@
 </script>
 
 {#if valid}
-	<JournalEditor {date} />
+	{#key date}
+		<JournalView focusDate={date} />
+	{/key}
 {:else}
 	<div class="grid h-full place-items-center px-6">
 		<div class="max-w-sm text-center">
