@@ -1,4 +1,4 @@
-import { CompletionContext, snippetCompletion } from '@codemirror/autocomplete';
+import { type Completion, CompletionContext, snippetCompletion } from '@codemirror/autocomplete';
 import { todayISO } from '#lib/utils/date';
 
 export function wysiwygCompletions(context: CompletionContext) {
@@ -11,7 +11,7 @@ export function wysiwygCompletions(context: CompletionContext) {
 	const slashIndex = word.text.lastIndexOf('/');
 	const from = word.from + slashIndex;
 
-	const options = [
+	const options: Completion[] = [
 		snippetCompletion('# ${Heading}', {
 			label: '/h1',
 			displayLabel: 'Heading 1',
@@ -42,6 +42,28 @@ export function wysiwygCompletions(context: CompletionContext) {
 			displayLabel: 'Task',
 			detail: '- [ ] task'
 		}),
+		{
+			label: '/image',
+			displayLabel: 'Upload image',
+			detail: 'PNG, JPEG, GIF, WebP',
+			apply: (view, _completion, from, to) => {
+				view.dispatch({ changes: { from, to } });
+				view.dom.dispatchEvent(
+					new CustomEvent('my-notes:attach', { bubbles: true, detail: 'image' })
+				);
+			}
+		},
+		{
+			label: '/file',
+			displayLabel: 'Upload file',
+			detail: 'PDF or any file',
+			apply: (view, _completion, from, to) => {
+				view.dispatch({ changes: { from, to } });
+				view.dom.dispatchEvent(
+					new CustomEvent('my-notes:attach', { bubbles: true, detail: 'file' })
+				);
+			}
+		},
 		snippetCompletion('> ${quote}', {
 			label: '/quote',
 			displayLabel: 'Blockquote',

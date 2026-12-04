@@ -52,7 +52,8 @@ const blockReplace = new Set([
 	'URL',
 	'HorizontalRule',
 	'Superscript',
-	'Subscript'
+	'Subscript',
+	'HTMLBlock'
 ]);
 
 function buildDecorations(state: EditorState): Range<Decoration>[] {
@@ -160,6 +161,18 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 					widgets.push(
 						Decoration.replace({
 							widget: new TaskMarkerWidget(state.doc.sliceString(node.from, node.to), node.from),
+							block: false
+						}).range(node.from, node.to)
+					);
+					break;
+				}
+
+				case 'HTMLBlock': {
+					const source = state.doc.sliceString(node.from, node.to).trim();
+					if (!/^<img\b[^>]*>$/i.test(source)) break;
+					widgets.push(
+						Decoration.replace({
+							widget: new BlockWidget(source),
 							block: false
 						}).range(node.from, node.to)
 					);

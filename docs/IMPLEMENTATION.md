@@ -39,21 +39,20 @@
 - Sidebar search hides the calendar while active, and the calendar hides on short screens to leave room for lists.
 - `[[` / `@` internal-link picker inserts Markdown links; unmatched queries offer creating a Page Note.
 - Page Notes show derived Backlinks from other notes.
+- Attachment upload via paste, drag/drop and `/image` / `/file` pickers; deduplicated Blob storage.
+- Images resize from a preview/editor handle and persist as HTML `<img width="…">`.
+- PDF and file attachments render as file cards that open their local Blob.
+- Missing attachments render as a broken-file card.
+- Markdown ZIP export: `notes/`, `journal/`, referenced attachments and `mynotes-metadata.json`.
+- Mermaid fenced blocks render as SVG in read-only previews.
 
 ## Remaining M2 work
 
-Recommended order and file ownership:
+M2 is complete. Follow-ups for later milestones:
 
-1. **Attachment upload**
-   - Drag/drop, paste, slash commands and image resizing.
-   - `src/lib/components/Editor.svelte`, `src/lib/db/attachments.ts`, slash completions.
-
-2. **Markdown ZIP export**
-   - `src/lib/backup/backup.ts`, `src/routes/settings/backup/+page.svelte`.
-   - `database.json` + attachments already exist for the full backup.
-
-3. **Mermaid rendering**
-   - Fenced `mermaid` blocks rendered in previews.
+- Broken-attachment repair/replace action.
+- Richer attachment insertion affordances (visible toolbar button outside slash commands).
+- Drag handles for resizing images beyond width.
 
 ## Key files
 
@@ -66,9 +65,11 @@ Recommended order and file ownership:
 - `src/lib/utils/search.ts` — ranked global search and note links/snippets.
 - `src/lib/utils/tags.ts` — tag summaries, AND filters and safe tag rewriting.
 - `src/lib/utils/backlinks.ts` — internal-link parsing and derived Backlinks.
+- `src/lib/utils/markdownImages.ts` — rewrites image references to sized HTML.
 - `src/lib/db/tags.ts` — tag rename/delete transactions.
+- `src/lib/db/attachments.ts` — attachment dedupe, lookup, Blob URLs and file cards.
 - `src/lib/import/` — v1 Dexie parser, HTML→Markdown, preview/apply/undo.
-- `src/lib/backup/backup.ts` — full ZIP backup/restore.
+- `src/lib/backup/backup.ts` — full ZIP backup/restore and Markdown ZIP export.
 - `src/lib/db/db.ts` — Dexie v1→v2 schema (`notes`, `attachments`, `importBatches`).
 
 ## Verification

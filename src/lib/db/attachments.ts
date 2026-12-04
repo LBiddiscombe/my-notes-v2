@@ -77,15 +77,24 @@ export async function resolveAttachmentUrl(path: string): Promise<string | undef
 	const cached = attachmentUrlCache.get(path);
 	if (cached) return cached;
 
-	const match = path.match(/^attachments\/([^/]+)\//);
-	if (!match) return undefined;
-
-	const attachment = await db.attachments.get(match[1]);
+	const attachment = await getAttachmentByPath(path);
 	if (!attachment) return undefined;
 
 	const url = URL.createObjectURL(attachment.blob);
 	attachmentUrlCache.set(path, url);
 	return url;
+}
+
+export async function getAttachmentByPath(path: string): Promise<Attachment | undefined> {
+	const match = path.match(/^attachments\/([^/]+)\//);
+	if (!match) return undefined;
+	return db.attachments.get(match[1]);
+}
+
+export function formatFileSize(bytes: number): string {
+	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1024 * 1024) return `${Math.round(bytes / 102.4) / 10} KB`;
+	return `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;
 }
 
 /** Deletes attachments that no remaining Note references. */
