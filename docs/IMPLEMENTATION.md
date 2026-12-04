@@ -31,32 +31,34 @@
 - Scroll anchoring follows the clicked point while the active day and neighbouring previews settle.
 - Every day keeps the same minimum writing area as a preview, focused editor or empty placeholder.
 - Read-only previews use `marked` + lazily imported DOMPurify, with attachment image resolution.
+- Global sidebar search: debounced, ranked title/date/tag/body matches, snippets, `Cmd/Ctrl+K`, and Journal Date results.
+- Tags view with counts, tag detail pages, related-tag narrowing and Notes tag filters using AND.
+- Tag rename/delete with an affected-note preview, rewriting Markdown outside code, links and URLs.
+- Notes list supports `?q=` search results and multi-tag `?tags=` filtering.
 
 ## Remaining M2 work
 
 Recommended order and file ownership:
 
-1. **Global search results + Tags view**
-   - New search index/results surface.
-   - `src/routes/tags`, `src/routes/tags/[tag]`, `src/routes/notes/+page.svelte`, `src/lib/components/Sidebar.svelte`.
-   - Current basic search filters the sidebar and the Notes list has tag chips.
-
-2. **Internal link picker + Backlinks**
+1. **Internal link picker + Backlinks**
    - `[[` and `@` pickers in the editor.
    - Derived backlink index.
    - `src/lib/editor/extensions`, `src/lib/utils/markdown.ts`, note/journal headers.
 
-3. **Bookmarks view**
+2. **Bookmarks view**
    - `src/routes/bookmarks/+page.svelte`.
    - Stars already exist on Page Notes and Journal Entries.
 
-4. **Attachment upload**
+3. **Attachment upload**
    - Drag/drop, paste, slash commands and image resizing.
    - `src/lib/components/Editor.svelte`, `src/lib/db/attachments.ts`, slash completions.
 
-5. **Markdown ZIP export**
+4. **Markdown ZIP export**
    - `src/lib/backup/backup.ts`, `src/routes/settings/backup/+page.svelte`.
    - `database.json` + attachments already exist for the full backup.
+
+5. **Mermaid rendering**
+   - Fenced `mermaid` blocks rendered in previews.
 
 ## Key files
 
@@ -66,6 +68,9 @@ Recommended order and file ownership:
 - `src/lib/components/JournalView.svelte` — date window, infinite scroll, active date.
 - `src/lib/components/JournalDay.svelte` — one day, active editor or read-only preview.
 - `src/lib/components/MarkdownPreview.svelte` — sanitized preview, task toggles, attachment URLs.
+- `src/lib/utils/search.ts` — ranked global search and note links/snippets.
+- `src/lib/utils/tags.ts` — tag summaries, AND filters and safe tag rewriting.
+- `src/lib/db/tags.ts` — tag rename/delete transactions.
 - `src/lib/import/` — v1 Dexie parser, HTML→Markdown, preview/apply/undo.
 - `src/lib/backup/backup.ts` — full ZIP backup/restore.
 - `src/lib/db/db.ts` — Dexie v1→v2 schema (`notes`, `attachments`, `importBatches`).

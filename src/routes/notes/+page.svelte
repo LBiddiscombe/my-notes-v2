@@ -1,22 +1,64 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { formatDistanceToNow } from 'date-fns';
-	import { FileText, Plus, Sparkles, Star } from '@lucide/svelte';
+	import { FileText, Plus, Sparkles, Star, X } from '@lucide/svelte';
 	import NewNoteDialog from '#lib/components/NewNoteDialog.svelte';
 	import { notesState } from '#lib/stores/notes.svelte';
 	import { getExcerpt, getTags, getTitle } from '#lib/utils/markdown';
+	import { searchNotes } from '#lib/utils/search';
+	import { filterNotesByTags, normalizeTag } from '#lib/utils/tags';
 
 	let showNewNote = $state(false);
-	let activeTag = $state<string | null>(null);
 
+	const searchQuery = $derived(page.url.searchParams.get('q')?.trim() ?? '');
+	const activeTags = $derived(
+		(page.url.searchParams.get('tags') ?? '').split(',').map(normalizeTag).filter(Boolean)
+	);
 	const pageNotes = $derived(notesState.notes.filter((note) => note.kind === 'page'));
 	const allTags = $derived(
 		[...new Set(pageNotes.flatMap((note) => getTags(note.markdown)))].sort()
 	);
-	const visibleNotes = $derived.by(() => {
-		const tag = activeTag;
-		return tag ? pageNotes.filter((note) => getTags(note.markdown).includes(tag)) : pageNotes;
+	const tagOptions = $derived([...new Set([...allTags, ...activeTags])].sort());
+	const visibleCards = $derived.by(() => {
+		if (searchQuery) {
+			return searchNotes(pageNotes, searchQuery, activeTags).map((result) => ({
+				note: result.note,
+				title: result.title,
+				excerpt: result.snippet,
+				tags: result.matchedTags.length > 0 ? result.matchedTags : result.tags
+			}));
+		}
+
+		return filterNotesByTags(pageNotes, activeTags).map((note) => ({
+			note,
+			title: getTitle(note.markdown),
+			excerpt: getExcerpt(note.markdown, 180),
+			tags: getTags(note.markdown)
+		}));
 	});
+
+	function updateFilters(tags: string[], query = searchQuery) {
+		const parts: string[] = [];
+		if (query.trim()) parts.push(`q=${encodeURIComponent(query.trim())}`);
+		if (tags.length > 0) parts.push(`tags=${encodeURIComponent(tags.join(','))}`);
+
+		const suffix = parts.length > 0 ? `?${parts.join('&')}` : '';
+		const target = `${resolve('/notes')}${suffix}`;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(target, {
+			replace: true,
+			reset: false
+		});
+	}
+
+	function toggleTag(tag: string) {
+		const next = activeTags.includes(tag)
+			? activeTags.filter((item) => item !== tag)
+			: [...activeTags, tag];
+		updateFilters(next);
+	}
 </script>
 
 <svelte:head>
@@ -27,41 +69,72 @@
 	<div class="mx-auto max-w-4xl px-5 py-8 sm:px-8 sm:py-10">
 		<div class="flex items-end justify-between gap-4">
 			<div>
-				<p class="text-[11px] font-semibold tracking-[0.16em] text-stone-400 uppercase">Library</p>
-				<h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight">All notes</h1>
+				<p class="text-[11px] font-semibold tracking-[0.16em] text-stone-400 uppercase">
+					{searchQuery ? 'Search' : activeTags.length > 0 ? 'Filtered' : 'Library'}
+				</p>
+				<h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight">
+					{#if searchQuery}
+						Results for “{searchQuery}”
+					{:else if activeTags.length > 0}
+						Tagged notes
+					{:else}
+						All notes
+					{/if}
+				</h1>
 				<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
-					{pageNotes.length}
-					{pageNotes.length === 1 ? 'note' : 'notes'} · Markdown, stored locally
+					{visibleCards.length}
+					{visibleCards.length === 1 ? 'note' : 'notes'}
+					{#if searchQuery}
+						· matching Page Notes
+					{:else}
+						· Markdown, stored locally
+					{/if}
 				</p>
 			</div>
-			<button
-				type="button"
-				class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-medium text-stone-50 shadow-sm transition hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300"
-				onclick={() => (showNewNote = true)}
-			>
-				<Plus size={16} strokeWidth={2.2} />
-				New Note
-			</button>
+			<div class="flex shrink-0 items-center gap-2">
+				{#if searchQuery}
+					<button
+						type="button"
+						class="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 px-3 py-2 text-xs font-medium text-stone-600 transition hover:bg-stone-100 dark:border-stone-800 dark:text-stone-300 dark:hover:bg-stone-900"
+						onclick={() => updateFilters(activeTags, '')}
+					>
+						<X size={13} strokeWidth={2} />
+						Clear search
+					</button>
+				{/if}
+				<button
+					type="button"
+					class="inline-flex items-center gap-2 rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-medium text-stone-50 shadow-sm transition hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300"
+					onclick={() => (showNewNote = true)}
+				>
+					<Plus size={16} strokeWidth={2.2} />
+					New Note
+				</button>
+			</div>
 		</div>
 
-		{#if allTags.length > 0}
+		{#if tagOptions.length > 0}
 			<div class="mt-6 flex flex-wrap items-center gap-1.5">
 				<button
 					type="button"
-					class="rounded-full px-2.5 py-1 text-[11px] font-medium transition {activeTag === null
+					class="rounded-full px-2.5 py-1 text-[11px] font-medium transition {activeTags.length ===
+					0
 						? 'bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-900'
 						: 'border border-stone-200 text-stone-500 hover:bg-stone-100 dark:border-stone-800 dark:text-stone-400 dark:hover:bg-stone-900'}"
-					onclick={() => (activeTag = null)}
+					onclick={() => updateFilters([])}
 				>
 					All
 				</button>
-				{#each allTags as tag (tag)}
+				{#each tagOptions as tag (tag)}
 					<button
 						type="button"
-						class="rounded-full px-2.5 py-1 text-[11px] font-medium transition {activeTag === tag
+						aria-pressed={activeTags.includes(tag)}
+						class="rounded-full px-2.5 py-1 text-[11px] font-medium transition {activeTags.includes(
+							tag
+						)
 							? 'bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-900'
 							: 'border border-stone-200 text-stone-500 hover:bg-stone-100 dark:border-stone-800 dark:text-stone-400 dark:hover:bg-stone-900'}"
-						onclick={() => (activeTag = activeTag === tag ? null : tag)}
+						onclick={() => toggleTag(tag)}
 					>
 						#{tag}
 					</button>
@@ -98,20 +171,33 @@
 						Create your first note
 					</button>
 				</div>
-			{:else if visibleNotes.length === 0}
+			{:else if visibleCards.length === 0}
 				<div
 					class="rounded-2xl border border-dashed border-stone-200 px-6 py-10 text-center text-sm text-stone-400 dark:border-stone-800"
 				>
-					No notes tagged <span class="font-medium text-stone-600 dark:text-stone-300">
-						#{activeTag}
-					</span>.
+					{#if searchQuery}
+						No Page Notes match “{searchQuery}”
+						{#if activeTags.length > 0}
+							with {activeTags.map((tag) => `#${tag}`).join(' · ')}
+						{/if}.
+					{:else}
+						No notes tagged
+						<span class="font-medium text-stone-600 dark:text-stone-300">
+							{activeTags.map((tag) => `#${tag}`).join(' · ')}
+						</span>.
+					{/if}
+					<button
+						type="button"
+						class="mt-3 block w-full text-xs font-medium text-stone-500 underline-offset-2 hover:underline dark:text-stone-400"
+						onclick={() => updateFilters([], '')}
+					>
+						Clear filters
+					</button>
 				</div>
 			{:else}
 				<ul class="grid gap-3 sm:grid-cols-2">
-					{#each visibleNotes as note (note.id)}
-						{@const title = getTitle(note.markdown)}
-						{@const excerpt = getExcerpt(note.markdown, 180)}
-						{@const tags = getTags(note.markdown)}
+					{#each visibleCards as card (card.note.id)}
+						{@const note = card.note}
 						<li>
 							<a
 								href={note.slug ? resolve('/notes/[slug]', { slug: note.slug }) : resolve('/notes')}
@@ -125,7 +211,7 @@
 											class="shrink-0 text-stone-400 group-hover:text-stone-600 dark:group-hover:text-stone-300"
 										/>
 										<h2 class="truncate font-serif text-lg font-semibold tracking-tight">
-											{title}
+											{card.title}
 										</h2>
 										{#if note.bookmarked}
 											<Star
@@ -144,11 +230,11 @@
 									</time>
 								</div>
 
-								{#if excerpt}
+								{#if card.excerpt}
 									<p
 										class="mt-2 line-clamp-2 text-[13px] leading-relaxed text-stone-500 dark:text-stone-400"
 									>
-										{excerpt}
+										{card.excerpt}
 									</p>
 								{:else}
 									<p class="mt-2 text-[13px] text-stone-400 italic dark:text-stone-500">
@@ -156,9 +242,9 @@
 									</p>
 								{/if}
 
-								{#if tags.length > 0}
+								{#if card.tags.length > 0}
 									<div class="mt-3 flex flex-wrap gap-1.5">
-										{#each tags as tag (tag)}
+										{#each card.tags as tag (tag)}
 											<span
 												class="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] text-stone-500 dark:bg-stone-800 dark:text-stone-400"
 											>
