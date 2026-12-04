@@ -2,6 +2,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { db } from '#lib/db/db';
 import type { Attachment, ImportBatch, Note } from '#lib/types';
 import { todayISO } from '#lib/utils/date';
+import { getTitle } from '#lib/utils/markdown';
 
 interface BackupManifest {
 	version: 1;
@@ -73,6 +74,59 @@ export async function createBackupBlob(): Promise<Blob> {
 export async function downloadBackup(prefix?: string): Promise<void> {
 	const blob = await createBackupBlob();
 	downloadBlob(blob, backupFilename(prefix));
+}
+
+export async function createMarkdownExportBlob(): Promise<Blob> {
+	const allNotes = await db.notes.toArray();
+	const notes = allNotes.filter((note) => !note.deletedAt);
+	const attachments = await db.attachments.toArray();
+	const referencedIds = new Set<string>();
+
+	for (const note of notes) {
+		for (const match of note.markdown.matchAll(/attachments\/([^/\s)"'<>]+)\//g)) {
+			referencedIds.add(match[1]);
+		}
+	}
+
+	const files: Record<string, Uint8Array> = {};
+	const metadata = notes.map((note) => ({
+		kind: note.kind,
+		slug: note.slug,
+		journalDate: note.journalDate,
+		title: note.kind === 'page' ? getTitle(note.markdown) : undefined,
+		bookmarked: Boolean(note.bookmarked),
+		createdAt: note.createdAt.toISOString(),
+		updatedAt: note.updatedAt.toISOString()
+	}));
+
+	files['mynotes-metadata.json'] = strToU8(
+		JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), notes: metadata }, null, 2)
+	);
+
+	for (const note of notes) {
+		if (note.kind === 'journal' && note.journalDate) {
+			files[`journal/${note.journalDate}.md`] = strToU8(note.markdown);
+			continue;
+		}
+
+		if (!note.slug) continue;
+		files[`notes/${note.slug}.md`] = strToU8(note.markdown);
+	}
+
+	for (const attachment of attachments) {
+		if (!referencedIds.has(attachment.id)) continue;
+		files[`attachments/${attachment.id}/${attachment.filename}`] = new Uint8Array(
+			await attachment.blob.arrayBuffer()
+		);
+	}
+
+	const zipped = zipSync(files, { level: 6 });
+	return new Blob([zipped], { type: 'application/zip' });
+}
+
+export async function downloadMarkdownExport(): Promise<void> {
+	const blob = await createMarkdownExportBlob();
+	downloadBlob(blob, `my-notes-markdown-${todayISO()}.zip`);
 }
 
 function reviveNote(row: Note): Note {

@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { marked } from 'marked';
 	import { resolveAttachmentUrl } from '#lib/db/attachments';
+	import { mermaidHelper } from '#lib/editor/extensions/wysiwygMarkdown/widgets/mermaidHelper';
 	import { toggleTaskAtIndex } from '#lib/utils/markdown';
 
 	interface Props {
@@ -26,6 +27,16 @@
 
 	function decorate(source: string) {
 		if (!container) return;
+
+		for (const codeBlock of container.querySelectorAll<HTMLElement>(
+			'pre > code.language-mermaid'
+		)) {
+			const pre = codeBlock.parentElement;
+			if (!pre) continue;
+			const diagram = mermaidHelper.text2SVG(codeBlock.textContent ?? '');
+			diagram.classList.add('mermaid-preview');
+			pre.replaceWith(diagram);
+		}
 
 		const inputs = [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
 		let taskIndex = 0;

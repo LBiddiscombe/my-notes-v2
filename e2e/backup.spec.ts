@@ -1,4 +1,6 @@
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { strFromU8, unzipSync } from 'fflate';
 import { expect, test } from '@playwright/test';
 
 const myNotesBackup = path.resolve('e2e/fixtures/v1-my-notes-backup.json');
@@ -42,4 +44,25 @@ test('full backup restores notes and attachments over current data', async ({ pa
 
 	await page.goto('/notes/welcome-note');
 	await expect(page.locator('.cm-renderBlock img').first()).toHaveAttribute('src', /^blob:/);
+});
+
+test('markdown export writes notes and metadata', async ({ page }) => {
+	await page.goto('/settings/backup');
+	const downloadPromise = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Export Markdown' }).click();
+	const download = await downloadPromise;
+	const downloadPath = await download.path();
+	expect(downloadPath).toBeTruthy();
+
+	const files = unzipSync(new Uint8Array(await readFile(downloadPath)));
+	const noteBytes = files['notes/welcome-to-my-notes.md'];
+	const metadataBytes = files['mynotes-metadata.json'];
+	expect(noteBytes).toBeTruthy();
+	expect(metadataBytes).toBeTruthy();
+
+	expect(strFromU8(noteBytes)).toContain('# Welcome to My Notes');
+	const metadata = JSON.parse(strFromU8(metadataBytes)) as {
+		notes: Array<{ kind: string; bookmarked: boolean }>;
+	};
+	expect(metadata.notes.some((note) => note.kind === 'page' && note.bookmarked)).toBe(true);
 });

@@ -1,10 +1,18 @@
 <script lang="ts">
-	import { DatabaseBackup, Download, Loader2, RotateCcw, TriangleAlert } from '@lucide/svelte';
+	import {
+		DatabaseBackup,
+		Download,
+		FileArchive,
+		Loader2,
+		RotateCcw,
+		TriangleAlert
+	} from '@lucide/svelte';
 	import { resolve } from '$app/paths';
-	import { downloadBackup, restoreBackup } from '#lib/backup/backup';
+	import { downloadBackup, downloadMarkdownExport, restoreBackup } from '#lib/backup/backup';
 	import { showNotice } from '#lib/stores/notice.svelte';
 
 	let exporting = $state(false);
+	let exportingMarkdown = $state(false);
 	let restoring = $state(false);
 	let error = $state('');
 	let restored = $state<{ notes: number; attachments: number } | null>(null);
@@ -20,6 +28,20 @@
 			error = cause instanceof Error ? cause.message : String(cause);
 		} finally {
 			exporting = false;
+		}
+	}
+
+	async function handleMarkdownExport() {
+		if (exportingMarkdown) return;
+		exportingMarkdown = true;
+		error = '';
+		try {
+			await downloadMarkdownExport();
+			showNotice('Markdown export downloaded');
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+		} finally {
+			exportingMarkdown = false;
 		}
 	}
 
@@ -66,8 +88,8 @@
 		<h1 class="mt-2 font-serif text-3xl font-semibold tracking-tight">Backup &amp; restore</h1>
 		<p class="mt-2 max-w-2xl text-sm leading-relaxed text-stone-500 dark:text-stone-400">
 			A full backup is a ZIP containing <code>database.json</code> and every attachment as a real file.
-			It restores everything: notes, journal entries, tags, bookmarks, Trash and import history. Markdown
-			ZIP export is part of the next milestone.
+			It restores everything: notes, journal entries, tags, bookmarks, Trash and import history. The Markdown
+			export is portable and readable outside the app.
 		</p>
 
 		<div class="mt-8 grid gap-3 sm:grid-cols-2">
@@ -133,6 +155,35 @@
 				/>
 			</section>
 		</div>
+
+		<section
+			class="mt-3 rounded-2xl border border-stone-200 bg-white/70 p-5 dark:border-stone-800 dark:bg-stone-900/40"
+		>
+			<div
+				class="grid h-10 w-10 place-items-center rounded-xl bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400"
+			>
+				<FileArchive size={18} strokeWidth={1.7} />
+			</div>
+			<h2 class="mt-4 font-serif text-lg font-semibold">Export Markdown ZIP</h2>
+			<p class="mt-1 max-w-2xl text-sm leading-relaxed text-stone-500 dark:text-stone-400">
+				Page Notes under <code>notes/</code>, Journal Entries under <code>journal/</code>,
+				referenced attachments and a small metadata sidecar for bookmarks and timestamps.
+			</p>
+			<button
+				type="button"
+				disabled={exportingMarkdown}
+				class="mt-4 inline-flex items-center gap-2 rounded-xl border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+				onclick={() => void handleMarkdownExport()}
+			>
+				{#if exportingMarkdown}
+					<Loader2 class="animate-spin" size={15} strokeWidth={2} />
+					Preparing…
+				{:else}
+					<FileArchive size={15} strokeWidth={2} />
+					Export Markdown
+				{/if}
+			</button>
+		</section>
 
 		{#if error}
 			<div
