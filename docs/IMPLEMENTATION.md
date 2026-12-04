@@ -39,7 +39,7 @@
 - Sidebar search hides the calendar while active, and the calendar hides on short screens to leave room for lists.
 - `[[` / `@` internal-link picker inserts Markdown links; unmatched queries offer creating a Page Note.
 - Page Notes show derived Backlinks from other notes.
-- Attachment upload via paste, drag/drop and `/image` / `/file` pickers; deduplicated Blob storage.
+- Attachment upload via paste, drag/drop and `/image` / `/file` pickers; content-hash deduplicated (identical files share one attachment, while different content gets a new id even with the same filename).
 - Images resize from a preview/editor handle and persist as HTML `<img width="…">`.
 - PDF and file attachments render as file cards that open their local Blob.
 - Missing attachments render as a broken-file card.
@@ -53,6 +53,7 @@ M2 is complete. Follow-ups for later milestones:
 - Broken-attachment repair/replace action.
 - Richer attachment insertion affordances (visible toolbar button outside slash commands).
 - Drag handles for resizing images beyond width.
+- **M4 (Safety & Polish): attachment garbage collection.** `cleanupOrphanAttachments()` exists but currently only runs after import undo. Wire it into permanent note deletion/purge, and decide whether removing the last Markdown reference should also prune immediately. Until then, removing a reference leaves the attachment row and Blob in IndexedDB.
 
 ## Key files
 
