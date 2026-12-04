@@ -81,24 +81,34 @@ body {
 	margin-left: 0.75rem;
 }
 
+/* Every journal day keeps the same minimum writing area, whether it is a preview,
+   the focused editor, or an empty placeholder. */
+.journal-day {
+	--journal-day-min-height: 18rem;
+}
+
+.journal-day-body {
+	min-height: var(--journal-day-min-height);
+}
+
 /* The journal editor grows with its content inside the long document. */
 .cm-auto-height .cm-editor {
 	height: auto !important;
-	min-height: 0 !important;
+	min-height: var(--journal-day-min-height, 0) !important;
 }
 
 .cm-auto-height .cm-scroller {
 	overflow: visible !important;
-	min-height: 0 !important;
+	min-height: var(--journal-day-min-height, 0) !important;
 }
 
 .cm-auto-height .cm-content {
 	padding-bottom: 1.5rem !important;
-	min-height: 0 !important;
+	min-height: var(--journal-day-min-height, 0) !important;
 }
 
 /* Off-screen journal days are skipped by rendering until they approach the viewport. */
 .journal-day:not(.journal-day-active) {
 	content-visibility: auto;
-	contain-intrinsic-size: 280px;
+	contain-intrinsic-size: 366px;
 }

@@ -27,6 +27,9 @@
 - Infinite scroll over a date window: starts ±14 days, extends by 30 days.
 - Calendar jump resets the window around the selected date.
 - Scroll anchoring on editor/preview hand-off.
+- Click-to-edit focuses the new editor and places the caret at the clicked point.
+- Scroll anchoring follows the clicked point while the active day and neighbouring previews settle.
+- Every day keeps the same minimum writing area as a preview, focused editor or empty placeholder.
 - Read-only previews use `marked` + lazily imported DOMPurify, with attachment image resolution.
 
 ## Remaining M2 work

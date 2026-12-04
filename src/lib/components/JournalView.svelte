@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { CalendarDays } from '@lucide/svelte';
 	import JournalDay from '#lib/components/JournalDay.svelte';
@@ -15,11 +15,26 @@
 	const WINDOW_DAYS = 14;
 	const LOAD_DAYS = 30;
 
+	type ActivationPoint = { x: number; y: number };
+
+	interface ScrollAnchor {
+		date: string;
+		/** Where inside the section the user clicked, from 0 (top) to 1 (bottom). */
+		fraction: number;
+		/** The viewport position that should keep holding that point. */
+		screenY: number;
+	}
+
 	let container: HTMLDivElement;
 	let activeDate = $state(untrack(() => focusDate));
 	let windowStart = $state(untrack(() => shiftISODate(focusDate, -WINDOW_DAYS)));
 	let windowEnd = $state(untrack(() => shiftISODate(focusDate, WINDOW_DAYS)));
 	let initialized = $state(false);
+	let activationPoint = $state<ActivationPoint | null>(null);
+	let scrollAnchor: ScrollAnchor | null = null;
+	let anchorTimer: ReturnType<typeof setTimeout> | undefined;
+	let anchorGeneration = 0;
+	let anchorFrame: number | undefined;
 	let loadingOlder = false;
 	let loadingNewer = false;
 
@@ -48,23 +63,80 @@
 		container.scrollTo({ top: element.offsetTop - 56, behavior });
 	}
 
-	async function activate(date: string) {
+	function cancelAnchor() {
+		anchorGeneration += 1;
+		scrollAnchor = null;
+		if (anchorTimer) clearTimeout(anchorTimer);
+		anchorTimer = undefined;
+		if (anchorFrame !== undefined) cancelAnimationFrame(anchorFrame);
+		anchorFrame = undefined;
+	}
+
+	function holdAnchor(anchor: ScrollAnchor, duration = 1500) {
+		const generation = ++anchorGeneration;
+
+		scrollAnchor = anchor;
+		if (anchorTimer) clearTimeout(anchorTimer);
+		if (anchorFrame !== undefined) cancelAnimationFrame(anchorFrame);
+
+		const follow = () => {
+			if (generation !== anchorGeneration) return;
+			stabilizeAnchor();
+			anchorFrame = requestAnimationFrame(follow);
+		};
+		anchorFrame = requestAnimationFrame(follow);
+
+		anchorTimer = setTimeout(() => {
+			if (generation !== anchorGeneration) return;
+			scrollAnchor = null;
+			anchorTimer = undefined;
+			if (anchorFrame !== undefined) cancelAnimationFrame(anchorFrame);
+			anchorFrame = undefined;
+		}, duration);
+	}
+
+	/**
+	 * Keeps the part of the day the user clicked at the same viewport position while the
+	 * section swaps between preview and editor and sibling previews finish rendering.
+	 */
+	function stabilizeAnchor() {
+		if (!scrollAnchor || !container) return;
+
+		const element = document.getElementById(`journal-day-${scrollAnchor.date}`);
+		if (!element) return;
+
+		const rect = element.getBoundingClientRect();
+		const current = rect.top + rect.height * scrollAnchor.fraction;
+		const delta = current - scrollAnchor.screenY;
+		if (Math.abs(delta) < 0.5) return;
+
+		container.scrollTop += delta;
+	}
+
+	async function activate(date: string, point?: ActivationPoint) {
 		if (date === activeDate) return;
 
 		const element = document.getElementById(`journal-day-${date}`);
-		const beforeTop = element?.getBoundingClientRect().top ?? 0;
+		const rect = element?.getBoundingClientRect();
+		let fraction = 0;
+		let screenY = rect?.top ?? 0;
+
+		if (rect && point) {
+			fraction = Math.min(1, Math.max(0, (point.y - rect.top) / Math.max(rect.height, 1)));
+			screenY = point.y;
+		}
+
+		holdAnchor({ date, fraction, screenY });
+		activationPoint = point ?? null;
 		activeDate = date;
 		await tick();
-
-		requestAnimationFrame(() => {
-			const afterTop = element?.getBoundingClientRect().top ?? 0;
-			if (container) container.scrollTop += afterTop - beforeTop;
-		});
+		stabilizeAnchor();
 	}
 
 	async function loadOlder() {
 		if (loadingOlder || windowStart <= minStart) return;
 
+		cancelAnchor();
 		loadingOlder = true;
 		const beforeHeight = container.scrollHeight;
 		const beforeTop = container.scrollTop;
@@ -98,11 +170,27 @@
 		if (remaining < 640) void loadNewer();
 	}
 
+	function handleUserScrollIntent() {
+		cancelAnchor();
+	}
+
+	onDestroy(cancelAnchor);
+
 	$effect(() => {
 		if (notesState.loading || initialized) return;
 
 		void tick().then(() => {
 			scrollToDate(focusDate);
+
+			const element = document.getElementById(`journal-day-${focusDate}`);
+			if (element) {
+				holdAnchor({
+					date: focusDate,
+					fraction: 0,
+					screenY: element.getBoundingClientRect().top
+				});
+			}
+
 			initialized = true;
 		});
 	});
@@ -112,6 +200,10 @@
 	bind:this={container}
 	class="relative h-full overflow-y-auto"
 	onscroll={handleScroll}
+	onwheel={handleUserScrollIntent}
+	ontouchstart={handleUserScrollIntent}
+	onpointerdown={handleUserScrollIntent}
+	onkeydown={handleUserScrollIntent}
 	role="presentation"
 >
 	<div
@@ -140,9 +232,10 @@
 					{date}
 					note={journalByDate[date]}
 					active={date === activeDate}
-					autofocus={date === focusDate}
-					onactivate={() => {
-						void activate(date);
+					autofocus={date === activeDate}
+					activationPoint={date === activeDate ? activationPoint : null}
+					onactivate={(point: ActivationPoint | undefined) => {
+						void activate(date, point);
 					}}
 				/>
 			{/each}

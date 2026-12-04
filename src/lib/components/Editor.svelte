@@ -8,6 +8,8 @@
 	interface Props {
 		content: string;
 		autofocus?: boolean;
+		/** Viewport coordinates of the click that opened the editor, used to place the caret. */
+		caretPoint?: { x: number; y: number } | null;
 		startAtBody?: boolean;
 		autoHeight?: boolean;
 		placeholder?: string;
@@ -18,6 +20,7 @@
 	let {
 		content,
 		autofocus = false,
+		caretPoint = null,
 		startAtBody = false,
 		autoHeight = false,
 		placeholder = 'Start writing…',
@@ -27,6 +30,7 @@
 
 	let host: HTMLDivElement;
 	let view: EditorView | undefined;
+	let focusFrame: number | undefined;
 
 	onMount(() => {
 		view = new EditorView({
@@ -76,9 +80,21 @@
 
 		if (autofocus) {
 			view.focus();
-			view.dispatch({
-				selection: { anchor: view.state.doc.length }
-			});
+
+			if (caretPoint) {
+				const point = caretPoint;
+				focusFrame = requestAnimationFrame(() => {
+					if (!view) return;
+					const position = view.posAtCoords({ x: point.x, y: point.y });
+					view.dispatch({
+						selection: { anchor: position ?? view.state.doc.length }
+					});
+				});
+			} else {
+				view.dispatch({
+					selection: { anchor: view.state.doc.length }
+				});
+			}
 		} else if (startAtBody) {
 			const firstLineEnd = content.indexOf('\n');
 			let position = firstLineEnd === -1 ? content.length : firstLineEnd + 1;
@@ -88,6 +104,7 @@
 	});
 
 	onDestroy(() => {
+		if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
 		view?.destroy();
 	});
 

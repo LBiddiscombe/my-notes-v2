@@ -14,10 +14,11 @@
 		note: Note | undefined;
 		active: boolean;
 		autofocus: boolean;
-		onactivate: () => void;
+		activationPoint?: { x: number; y: number } | null;
+		onactivate: (point?: { x: number; y: number }) => void;
 	}
 
-	let { date, note, active, autofocus, onactivate }: Props = $props();
+	let { date, note, active, autofocus, activationPoint = null, onactivate }: Props = $props();
 
 	let markdown = $state(untrack(() => note?.markdown ?? ''));
 	let status = $state<'saved' | 'dirty' | 'saving' | 'error'>('saved');
@@ -101,7 +102,7 @@
 	function handlePreviewClick(event: MouseEvent) {
 		const target = event.target as HTMLElement | null;
 		if (target?.closest('a, input, button')) return;
-		onactivate();
+		onactivate({ x: event.clientX, y: event.clientY });
 	}
 
 	onDestroy(() => {
@@ -117,7 +118,7 @@
 >
 	<header class="mx-auto flex max-w-[52rem] items-start justify-between gap-3 px-4 pt-6 pb-2">
 		<div class="flex min-w-0 flex-wrap items-center gap-2">
-			<button type="button" class="min-w-0 text-left" onclick={onactivate}>
+			<button type="button" class="min-w-0 text-left" onclick={() => onactivate()}>
 				<p class="text-[10px] font-semibold tracking-[0.16em] text-stone-400 uppercase">
 					{isToday ? 'Today' : 'Journal entry'}
 				</p>
@@ -175,21 +176,22 @@
 			<Editor
 				content={note?.markdown ?? markdown}
 				{autofocus}
+				caretPoint={activationPoint}
 				autoHeight
 				placeholder="Write about this day…"
 				onchange={handleChange}
 			/>
 		</div>
 	{:else if note?.markdown}
-		<div class="cursor-text" onclick={handlePreviewClick} role="presentation">
+		<div class="journal-day-body cursor-text" onclick={handlePreviewClick} role="presentation">
 			<MarkdownPreview markdown={note.markdown} onchange={handlePreviewChange} />
 		</div>
 	{:else}
-		<div class="mx-auto max-w-[52rem] px-4 pb-8">
+		<div class="journal-day-body mx-auto max-w-[52rem] px-4 pb-8">
 			<button
 				type="button"
-				class="min-h-16 w-full rounded-lg border border-dashed border-stone-200 px-3 text-left text-sm text-stone-400 transition hover:border-stone-300 hover:bg-stone-100/50 hover:text-stone-600 dark:border-stone-800 dark:hover:border-stone-700 dark:hover:bg-stone-900/60 dark:hover:text-stone-300"
-				onclick={onactivate}
+				class="min-h-64 w-full rounded-lg border border-dashed border-stone-200 px-3 text-left text-sm text-stone-400 transition hover:border-stone-300 hover:bg-stone-100/50 hover:text-stone-600 dark:border-stone-800 dark:hover:border-stone-700 dark:hover:bg-stone-900/60 dark:hover:text-stone-300"
+				onclick={(event) => onactivate({ x: event.clientX, y: event.clientY })}
 			>
 				Write about this day…
 			</button>
