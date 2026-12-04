@@ -1,4 +1,5 @@
 import { WidgetType } from '@codemirror/view';
+import { resolveAttachmentUrl } from '#lib/db/attachments';
 
 export class LinkWidget extends WidgetType {
 	constructor(
@@ -20,7 +21,20 @@ export class LinkWidget extends WidgetType {
 		link.textContent = this.text;
 		link.href = this.url;
 		link.target = '_blank';
-		link.className = 'font-sans underline cursor-pointer text-blue-600';
+		link.rel = 'noopener noreferrer';
+		link.className = 'cursor-pointer font-sans text-blue-600 underline';
+
+		if (this.url.startsWith('attachments/')) {
+			link.href = '#';
+			void resolveAttachmentUrl(this.url).then((url) => {
+				if (url) {
+					link.href = url;
+				} else {
+					link.classList.add('opacity-50');
+				}
+			});
+		}
+
 		return link;
 	}
 }

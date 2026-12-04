@@ -1,6 +1,6 @@
 # My Notes v2 — Product & Technical Specification
 
-**Status:** Draft for review
+**Status:** M1 implemented; M2 next
 **Last updated:** 2026-12-04
 
 ## 1. Purpose

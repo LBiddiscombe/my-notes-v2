@@ -24,23 +24,37 @@ This repo currently contains the **vertical slice**: the app shell, Page Note CR
   - slash command menu (`/`),
   - `Cmd/Ctrl+Enter` cycles `list → unchecked → checked → list`,
   - checking a task writes `@completed(YYYY-MM-DD)`.
-- Inline `#tags` extracted and shown in the sidebar and note header.
-- Notes list with basic search and Tag chips.
-- Sidebar calendar with date routes and marks for Journal Entries.
+- Title rename updates the slug, rewrites internal links and offers Undo.
+- Inline `#tags` extracted and shown in the sidebar and note header; Notes list supports tag filtering.
+- Single-day Journal with previous/next day and Today navigation.
+  - Journal Entries persist by date and are removed when their body is cleared.
+  - The sidebar calendar jumps to date-specific journal routes.
+- v1 import from Dexie JSON backups:
+  - multiple Spaces per run,
+  - Space→Tag mapping,
+  - HTML→Markdown, mentions→links, tasks, tables, Mermaid, Kanban→table,
+  - inline base64 images extracted into attachments,
+  - preview, idempotent re-import, batch undo.
+- Full ZIP backup and restore:
+  - `database.json` plus real attachment files,
+  - restores over current data,
+  - downloads a pre-restore backup first.
+- Attachments are stored as Dexie Blobs and rendered in the editor through local Blob URLs.
 - IndexedDB persistence via Dexie (`my-notes-v2`), with a seeded welcome note.
 - All note data stays in the browser; there are no network calls for notes.
 
 ## Not yet implemented
 
-The next M1 work:
+The next milestone (M2):
 
-- Slug rename + internal link rewriting.
-- Single-day Journal editor (the `/journal/[date]` route is a placeholder).
-- Full v1 JSON import with Space→Tag mapping, batch and undo.
-- Full ZIP backup / restore.
-- Attachment storage and extraction of v1 base64 images.
+- Windowed, infinite Journal with read-only neighbouring days.
+- Global search results and a dedicated Tags view.
+- Internal-link picker and derived Backlinks.
+- Bookmarks view and star controls.
+- Attachment upload via drag/drop, paste and slash commands.
+- Markdown ZIP export.
 
-Later milestones: windowed journal, global search, Tags view, backlinks, bookmarks, Tasks view, Trash, PWA.
+Later milestones: Tasks view, Trash, PWA/offline, print/PDF, theme toggle and storage status.
 
 ## Stack
 

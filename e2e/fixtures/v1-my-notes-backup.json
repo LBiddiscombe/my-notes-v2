@@ -1,0 +1,138 @@
+{
+	"formatName": "dexie",
+	"formatVersion": 1,
+	"data": {
+		"databaseName": "myNotesDB",
+		"databaseVersion": 2,
+		"tables": [
+			{
+				"name": "notes",
+				"schema": "++id,&slug,dailyNoteDate,lastUpdated",
+				"rowCount": 4
+			},
+			{
+				"name": "streaks",
+				"schema": "++id",
+				"rowCount": 1
+			}
+		],
+		"data": [
+			{
+				"tableName": "notes",
+				"inbound": true,
+				"rows": [
+					{
+						"id": 1,
+						"slug": "project-alpha",
+						"subject": "Project Alpha",
+						"text": "Project Alpha notes #work",
+						"html": "<p>Project Alpha notes #work</p><p>See the <span data-type=\"mention\" data-id=\"welcome-note\" data-label=\"Welcome Note\">@Welcome Note</span> page.</p><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\" data-todoid=\"todo-1\" data-todo-completed=\"2026-01-02T10:00:00.000Z\"><label><input type=\"checkbox\" checked><span></span></label><div><p>Done task</p></div></li><li data-type=\"taskItem\" data-checked=\"false\" data-todoid=\"todo-2\"><label><input type=\"checkbox\"><span></span></label><div><p>Open task @due(2026-12-11)</p></div></li></ul>",
+						"todos": [
+							{
+								"checked": true,
+								"completedDate": 1767348000000,
+								"level": 0,
+								"text": "Done task",
+								"todoId": "todo-1"
+							},
+							{
+								"checked": false,
+								"level": 0,
+								"text": "Open task @due(2026-12-11)",
+								"todoId": "todo-2"
+							}
+						],
+						"linksTo": ["welcome-note"],
+						"backlinks": [],
+						"bookmarked": true,
+						"createdDate": 1764579600000,
+						"lastUpdated": 1767348000000,
+						"$types": {
+							"todos": "arrayNonindexKeys",
+							"todos.0.completedDate": "date",
+							"linksTo": "arrayNonindexKeys",
+							"backlinks": "arrayNonindexKeys",
+							"createdDate": "date",
+							"lastUpdated": "date"
+						}
+					},
+					{
+						"id": 2,
+						"slug": "welcome-note",
+						"subject": "Welcome Note",
+						"text": "Welcome",
+						"html": "<h1>Welcome Note</h1><p>This note already had an H1.</p><p>Image: <img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2n0sAAAAASUVORK5CYII=\" alt=\"dot\"></p>",
+						"json": {},
+						"createdDate": 1763629200000,
+						"lastUpdated": 1763629200000,
+						"$types": {
+							"createdDate": "date",
+							"lastUpdated": "date"
+						}
+					},
+					{
+						"id": 3,
+						"slug": "2026-12-04",
+						"subject": "Fri, December 4th, 2026",
+						"dailyNoteDate": 1796342400000,
+						"text": "Today",
+						"html": "<p>Today I worked on <span data-type=\"mention\" data-id=\"project-alpha\" data-label=\"Project Alpha\">@Project Alpha</span>.</p><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\" data-todoid=\"todo-3\"><label><input type=\"checkbox\"><span></span></label><div><p>Journal task</p></div></li></ul><p><svelte-date-component date=\"2026-12-04\">2026-12-04</svelte-date-component></p><svelte-mermaid-component code=\"flowchart TD\nA[Start] --&gt; B[End]\" view=\"split\"></svelte-mermaid-component><svelte-kanban-component board=\"{&quot;id&quot;:&quot;board-1&quot;,&quot;columns&quot;:[{&quot;id&quot;:&quot;col-1&quot;,&quot;title&quot;:&quot;Todo&quot;,&quot;cards&quot;:[{&quot;id&quot;:&quot;card-1&quot;,&quot;title&quot;:&quot;Task one&quot;}]},{&quot;id&quot;:&quot;col-2&quot;,&quot;title&quot;:&quot;Done&quot;,&quot;cards&quot;:[{&quot;id&quot;:&quot;card-2&quot;,&quot;title&quot;:&quot;Task two&quot;}]}]}\"></svelte-kanban-component>",
+						"todos": [
+							{
+								"checked": false,
+								"level": 0,
+								"text": "Journal task",
+								"todoId": "todo-3"
+							}
+						],
+						"linksTo": ["project-alpha"],
+						"backlinks": [],
+						"createdDate": 1796371200000,
+						"lastUpdated": 1796405400000,
+						"$types": {
+							"dailyNoteDate": "date",
+							"todos": "arrayNonindexKeys",
+							"linksTo": "arrayNonindexKeys",
+							"backlinks": "arrayNonindexKeys",
+							"createdDate": "date",
+							"lastUpdated": "date"
+						}
+					},
+					{
+						"id": 4,
+						"slug": "empty-note",
+						"subject": "Empty Note",
+						"text": "   ",
+						"html": "",
+						"json": {},
+						"createdDate": 1759309200000,
+						"lastUpdated": 1759309200000,
+						"$types": {
+							"createdDate": "date",
+							"lastUpdated": "date"
+						}
+					}
+				]
+			},
+			{
+				"tableName": "streaks",
+				"inbound": true,
+				"rows": [
+					{
+						"id": 1,
+						"title": "Daily writing",
+						"dates": ["2026-12-01", "2026-12-02", "2026-12-03"],
+						"excludedDates": [],
+						"includesWeekends": true,
+						"strictEntry": false,
+						"status": "active",
+						"$types": {
+							"dates": "arrayNonindexKeys",
+							"excludedDates": "arrayNonindexKeys"
+						}
+					}
+				]
+			}
+		]
+	}
+}

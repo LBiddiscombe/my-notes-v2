@@ -7,6 +7,16 @@
 	import { getExcerpt, getTags, getTitle } from '#lib/utils/markdown';
 
 	let showNewNote = $state(false);
+	let activeTag = $state<string | null>(null);
+
+	const pageNotes = $derived(notesState.notes.filter((note) => note.kind === 'page'));
+	const allTags = $derived(
+		[...new Set(pageNotes.flatMap((note) => getTags(note.markdown)))].sort()
+	);
+	const visibleNotes = $derived.by(() => {
+		const tag = activeTag;
+		return tag ? pageNotes.filter((note) => getTags(note.markdown).includes(tag)) : pageNotes;
+	});
 </script>
 
 <svelte:head>
@@ -20,8 +30,8 @@
 				<p class="text-[11px] font-semibold tracking-[0.16em] text-stone-400 uppercase">Library</p>
 				<h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight">All notes</h1>
 				<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
-					{notesState.notes.length}
-					{notesState.notes.length === 1 ? 'note' : 'notes'} · Markdown, stored locally
+					{pageNotes.length}
+					{pageNotes.length === 1 ? 'note' : 'notes'} · Markdown, stored locally
 				</p>
 			</div>
 			<button
@@ -34,6 +44,31 @@
 			</button>
 		</div>
 
+		{#if allTags.length > 0}
+			<div class="mt-6 flex flex-wrap items-center gap-1.5">
+				<button
+					type="button"
+					class="rounded-full px-2.5 py-1 text-[11px] font-medium transition {activeTag === null
+						? 'bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-900'
+						: 'border border-stone-200 text-stone-500 hover:bg-stone-100 dark:border-stone-800 dark:text-stone-400 dark:hover:bg-stone-900'}"
+					onclick={() => (activeTag = null)}
+				>
+					All
+				</button>
+				{#each allTags as tag (tag)}
+					<button
+						type="button"
+						class="rounded-full px-2.5 py-1 text-[11px] font-medium transition {activeTag === tag
+							? 'bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-900'
+							: 'border border-stone-200 text-stone-500 hover:bg-stone-100 dark:border-stone-800 dark:text-stone-400 dark:hover:bg-stone-900'}"
+						onclick={() => (activeTag = activeTag === tag ? null : tag)}
+					>
+						#{tag}
+					</button>
+				{/each}
+			</div>
+		{/if}
+
 		<div class="mt-8">
 			{#if notesState.loading}
 				<div
@@ -41,7 +76,7 @@
 				>
 					Loading your notes…
 				</div>
-			{:else if notesState.notes.length === 0}
+			{:else if pageNotes.length === 0}
 				<div
 					class="rounded-3xl border border-dashed border-stone-300 bg-white/50 px-6 py-14 text-center dark:border-stone-700 dark:bg-stone-900/40"
 				>
@@ -63,9 +98,17 @@
 						Create your first note
 					</button>
 				</div>
+			{:else if visibleNotes.length === 0}
+				<div
+					class="rounded-2xl border border-dashed border-stone-200 px-6 py-10 text-center text-sm text-stone-400 dark:border-stone-800"
+				>
+					No notes tagged <span class="font-medium text-stone-600 dark:text-stone-300">
+						#{activeTag}
+					</span>.
+				</div>
 			{:else}
 				<ul class="grid gap-3 sm:grid-cols-2">
-					{#each notesState.notes as note (note.id)}
+					{#each visibleNotes as note (note.id)}
 						{@const title = getTitle(note.markdown)}
 						{@const excerpt = getExcerpt(note.markdown, 180)}
 						{@const tags = getTags(note.markdown)}

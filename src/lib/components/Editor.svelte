@@ -9,10 +9,19 @@
 		content: string;
 		autofocus?: boolean;
 		startAtBody?: boolean;
+		placeholder?: string;
 		onchange?: (value: string) => void;
+		oncommit?: (value: string) => void;
 	}
 
-	let { content, autofocus = false, startAtBody = false, onchange }: Props = $props();
+	let {
+		content,
+		autofocus = false,
+		startAtBody = false,
+		placeholder = 'Start writing…',
+		onchange,
+		oncommit
+	}: Props = $props();
 
 	let host: HTMLDivElement;
 	let view: EditorView | undefined;
@@ -25,7 +34,7 @@
 				extensions: [
 					...extensions,
 					theme,
-					cmPlaceholder('Start writing…'),
+					cmPlaceholder(placeholder),
 					EditorView.lineWrapping,
 					EditorView.contentAttributes.of({ spellcheck: 'true' }),
 					EditorView.theme({
@@ -34,6 +43,22 @@
 					}),
 					EditorView.updateListener.of((update) => {
 						if (update.docChanged) onchange?.(update.state.doc.toString());
+
+						if (oncommit && update.selectionSet) {
+							const previousLine = update.startState.doc.lineAt(
+								update.startState.selection.main.head
+							).number;
+							const nextLine = update.state.doc.lineAt(update.state.selection.main.head).number;
+							if (previousLine === 1 && nextLine !== 1) {
+								oncommit(update.state.doc.toString());
+							}
+						}
+					}),
+					EditorView.domEventHandlers({
+						blur: (_event, editorView) => {
+							oncommit?.(editorView.state.doc.toString());
+							return false;
+						}
 					})
 				]
 			})

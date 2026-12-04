@@ -1,0 +1,48 @@
+{
+	"formatName": "dexie",
+	"formatVersion": 1,
+	"data": {
+		"databaseName": "work_db",
+		"databaseVersion": 2,
+		"tables": [
+			{
+				"name": "notes",
+				"schema": "++id,&slug,dailyNoteDate,lastUpdated",
+				"rowCount": 1
+			},
+			{
+				"name": "streaks",
+				"schema": "++id",
+				"rowCount": 0
+			}
+		],
+		"data": [
+			{
+				"tableName": "notes",
+				"inbound": true,
+				"rows": [
+					{
+						"id": 10,
+						"slug": "work-note",
+						"subject": "Work Note",
+						"text": "Work notes #work",
+						"html": "<p>Work notes #work</p><p>This came from the Work space.</p>",
+						"json": {},
+						"bookmarked": false,
+						"createdDate": 1765357200000,
+						"lastUpdated": 1765357200000,
+						"$types": {
+							"createdDate": "date",
+							"lastUpdated": "date"
+						}
+					}
+				]
+			},
+			{
+				"tableName": "streaks",
+				"inbound": true,
+				"rows": []
+			}
+		]
+	}
+}

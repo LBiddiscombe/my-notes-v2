@@ -5,12 +5,29 @@ export function todayISO(date = new Date()): string {
 	return `${year}-${month}-${day}`;
 }
 
-export function formatJournalDate(iso: string): string {
+export function parseJournalDate(iso: string): Date {
 	const [year, month, day] = iso.split('-').map(Number);
+	return new Date(year, month - 1, day);
+}
+
+export function shiftISODate(iso: string, days: number): string {
+	const date = parseJournalDate(iso);
+	date.setDate(date.getDate() + days);
+	return todayISO(date);
+}
+
+export function isValidJournalDate(iso: string): boolean {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+	const date = parseJournalDate(iso);
+	return !Number.isNaN(date.getTime()) && todayISO(date) === iso;
+}
+
+export function formatJournalDate(iso: string): string {
+	const date = parseJournalDate(iso);
 	return new Intl.DateTimeFormat(undefined, {
 		weekday: 'long',
 		day: 'numeric',
 		month: 'long',
 		year: 'numeric'
-	}).format(new Date(year, month - 1, day));
+	}).format(date);
 }

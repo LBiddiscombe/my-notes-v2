@@ -5,6 +5,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 	import Sidebar from '#lib/components/Sidebar.svelte';
+	import Notice from '#lib/components/Notice.svelte';
 	import { startNotes } from '#lib/stores/notes.svelte';
 	import { seedIfEmpty } from '#lib/db/notes';
 
@@ -69,3 +70,5 @@
 		</aside>
 	</div>
 {/if}
+
+<Notice />

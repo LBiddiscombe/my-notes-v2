@@ -38,10 +38,11 @@
 	];
 
 	const filteredNotes = $derived.by(() => {
+		const pageNotes = notesState.notes.filter((note) => note.kind === 'page');
 		const term = query.trim().toLowerCase();
-		if (!term) return notesState.notes;
+		if (!term) return pageNotes;
 
-		return notesState.notes.filter((note) => {
+		return pageNotes.filter((note) => {
 			const title = getTitle(note.markdown).toLowerCase();
 			return title.includes(term) || note.markdown.toLowerCase().includes(term);
 		});

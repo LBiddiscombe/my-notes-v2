@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import { beforeNavigate } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Check, CircleAlert, Loader2 } from '@lucide/svelte';
 	import Editor from '#lib/components/Editor.svelte';
-	import { saveNoteMarkdown } from '#lib/db/notes';
+	import { renamePageNote, saveNoteMarkdown, undoPageNoteRename } from '#lib/db/notes';
+	import { showNotice } from '#lib/stores/notice.svelte';
 	import type { Note } from '#lib/types';
-	import { getTags, getTitle } from '#lib/utils/markdown';
+	import { getExplicitTitle, getTags, getTitle } from '#lib/utils/markdown';
 
 	interface Props {
 		note: Note;
@@ -19,6 +20,8 @@
 	let status = $state<'saved' | 'dirty' | 'saving' | 'error'>('saved');
 	let error = $state('');
 	let saveTimer: ReturnType<typeof setTimeout> | undefined;
+	let committedTitle = untrack(() => getTitle(note.markdown));
+	let renaming = $state(false);
 
 	const title = $derived(getTitle(markdown));
 	const tags = $derived(getTags(markdown));
@@ -51,6 +54,50 @@
 		status = 'dirty';
 		clearTimeout(saveTimer);
 		saveTimer = setTimeout(() => void save(), 600);
+	}
+
+	async function handleTitleCommit(value: string) {
+		if (renaming || !note.id) return;
+
+		const nextTitle = getExplicitTitle(value);
+		if (!nextTitle || nextTitle === committedTitle) return;
+
+		const id = note.id;
+		clearTimeout(saveTimer);
+		renaming = true;
+		markdown = value;
+		status = 'saving';
+		error = '';
+
+		try {
+			const result = await renamePageNote(id, value, nextTitle);
+			committedTitle = result.newTitle;
+			status = 'saved';
+
+			if (result.newSlug !== result.oldSlug) {
+				const { oldSlug, oldTitle, newSlug, updatedNotes } = result;
+				const linkSummary =
+					updatedNotes > 0
+						? ` · ${updatedNotes} ${updatedNotes === 1 ? 'note' : 'notes'} updated`
+						: '';
+
+				showNotice(`URL changed to /notes/${newSlug}${linkSummary}`, 'Undo', async () => {
+					try {
+						await undoPageNoteRename(id, oldSlug, oldTitle);
+						await goto(resolve('/notes/[slug]', { slug: oldSlug }), { replace: true });
+					} catch (cause) {
+						showNotice(cause instanceof Error ? cause.message : String(cause));
+					}
+				});
+
+				await goto(resolve('/notes/[slug]', { slug: newSlug }), { replace: true });
+			}
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+			status = 'error';
+		} finally {
+			renaming = false;
+		}
 	}
 
 	beforeNavigate(() => {
@@ -116,6 +163,7 @@
 			{autofocus}
 			startAtBody={note.kind === 'page'}
 			onchange={handleChange}
+			oncommit={handleTitleCommit}
 		/>
 	</div>
 

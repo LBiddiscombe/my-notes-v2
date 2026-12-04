@@ -29,9 +29,12 @@
 		"@tailwindcss/typography": "^0.5.20",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^26",
+		"@types/turndown": "^5.0.6",
+		"dexie-export-import": "^4.4.2",
 		"eslint": "^10.15.0",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.24.1",
+		"fake-indexeddb": "^6.2.8",
 		"globals": "^17.14.0",
 		"prettier": "^3.10.1",
 		"prettier-plugin-svelte": "^4.1.1",
@@ -61,7 +64,9 @@
 		"codemirror-lang-mermaid": "^0.5.0",
 		"date-fns": "^4.4.0",
 		"dexie": "^4.4.7",
+		"fflate": "^0.8.3",
 		"marked": "^18.4.0",
-		"mermaid": "^12.4.1"
+		"mermaid": "^12.4.1",
+		"turndown": "^7.2.5"
 	}
 }

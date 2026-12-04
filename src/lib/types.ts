@@ -20,3 +20,27 @@ export interface Note {
 	legacyId?: string;
 	importBatchId?: string;
 }
+
+export interface Attachment {
+	/** UUID; also used in the stable Markdown path. */
+	id: string;
+	filename: string;
+	mime: string;
+	size: number;
+	/** SHA-256 hex digest, used for deduplication. */
+	hash: string;
+	blob: Blob;
+	createdAt: Date;
+}
+
+export interface ImportBatch {
+	id: string;
+	createdAt: Date;
+	status: 'completed' | 'undone';
+	sourceFiles: string[];
+	counts: {
+		imported: number;
+		skipped: number;
+		attachments: number;
+	};
+}

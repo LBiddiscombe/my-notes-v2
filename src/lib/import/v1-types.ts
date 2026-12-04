@@ -1,0 +1,72 @@
+import type { Attachment, NoteKind } from '#lib/types';
+
+export interface PreparedAttachment extends Attachment {
+	/** Stable Markdown path, e.g. attachments/<id>/<filename>. */
+	path: string;
+}
+
+export interface V1Todo {
+	checked?: boolean;
+	completedDate?: Date;
+	level?: number;
+	text?: string;
+	todoId?: string;
+}
+
+export interface V1Note {
+	id?: number;
+	slug?: string;
+	subject?: string;
+	dailyNoteDate?: Date;
+	text?: string;
+	html?: string;
+	todos?: V1Todo[];
+	bookmarked?: boolean;
+	createdDate?: Date;
+	lastUpdated?: Date;
+}
+
+export interface V1Source {
+	fileName: string;
+	databaseName: string;
+	spaceName: string;
+	defaultTag: string;
+	notes: V1Note[];
+}
+
+export interface PreparedV1Note {
+	legacyId: string;
+	sourceIndex: number;
+	kind: NoteKind;
+	slug?: string;
+	journalDate?: string;
+	markdown: string;
+	bookmarked: boolean;
+	createdAt: Date;
+	updatedAt: Date;
+}
+
+export interface PreparedV1Source {
+	fileName: string;
+	databaseName: string;
+	spaceName: string;
+	defaultTag: string;
+	pageCount: number;
+	journalCount: number;
+	skippedEmpty: number;
+	skippedDuplicate: number;
+}
+
+export interface V1ImportPreview {
+	sources: PreparedV1Source[];
+	notes: PreparedV1Note[];
+	attachments: PreparedAttachment[];
+	warnings: string[];
+}
+
+export interface V1ImportResult {
+	batchId: string;
+	imported: number;
+	skipped: number;
+	attachments: number;
+}

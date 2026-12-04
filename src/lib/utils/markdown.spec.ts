@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getExcerpt, getTags, getTitle } from './markdown';
+import { getExcerpt, getTags, getTitle, rewriteInternalLinks, setTitle } from './markdown';
 
 describe('markdown helpers', () => {
 	it('reads the first H1 as the title', () => {
@@ -8,6 +8,22 @@ describe('markdown helpers', () => {
 
 	it('falls back when there is no H1', () => {
 		expect(getTitle('Body only', 'Fallback')).toBe('Fallback');
+	});
+
+	it('sets the first H1', () => {
+		expect(setTitle('# Old\n\nBody', 'New')).toBe('# New\n\nBody');
+	});
+
+	it('prepends an H1 when missing', () => {
+		expect(setTitle('Body', 'New')).toBe('# New\n\nBody\n');
+	});
+
+	it('rewrites internal links without touching similar slugs', () => {
+		const markdown =
+			'[A](/notes/old-slug) [B](/notes/old-slug#section) [C](/notes/old-slug-2) [D](/notes/other)';
+		expect(rewriteInternalLinks(markdown, 'old-slug', 'new-slug')).toBe(
+			'[A](/notes/new-slug) [B](/notes/new-slug#section) [C](/notes/old-slug-2) [D](/notes/other)'
+		);
 	});
 
 	it('extracts inline tags but not headings', () => {
