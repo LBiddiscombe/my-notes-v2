@@ -55,6 +55,10 @@ export async function saveNoteMarkdown(id: number, markdown: string): Promise<vo
 	await db.notes.update(id, { markdown, updatedAt: new Date() });
 }
 
+export async function setNoteBookmarked(id: number, bookmarked: boolean): Promise<void> {
+	await db.notes.update(id, { bookmarked, updatedAt: new Date() });
+}
+
 export async function getJournalEntry(date: string): Promise<Note | undefined> {
 	return db.notes.where('journalDate').equals(date).first();
 }

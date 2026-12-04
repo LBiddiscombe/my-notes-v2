@@ -21,6 +21,11 @@ test('create, edit, persist and list a Page Note', async ({ page }) => {
 	await page.reload();
 	await expect(page.locator('.cm-content')).toContainText('Hello from Playwright');
 
+	await page.getByRole('button', { name: 'Bookmark note' }).click();
+	await expect(page.getByRole('button', { name: 'Remove bookmark' })).toBeVisible();
+	await page.reload();
+	await expect(page.getByRole('button', { name: 'Remove bookmark' })).toBeVisible();
+
 	await page.goto('/notes');
 	await expect(page.getByText('Smoke Test Note').first()).toBeVisible();
 });

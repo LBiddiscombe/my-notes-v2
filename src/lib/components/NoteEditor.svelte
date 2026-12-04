@@ -2,9 +2,14 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Check, CircleAlert, Loader2 } from '@lucide/svelte';
+	import { Check, CircleAlert, Loader2, Star } from '@lucide/svelte';
 	import Editor from '#lib/components/Editor.svelte';
-	import { renamePageNote, saveNoteMarkdown, undoPageNoteRename } from '#lib/db/notes';
+	import {
+		renamePageNote,
+		saveNoteMarkdown,
+		setNoteBookmarked,
+		undoPageNoteRename
+	} from '#lib/db/notes';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import type { Note } from '#lib/types';
 	import { getExplicitTitle, getTags, getTitle } from '#lib/utils/markdown';
@@ -22,6 +27,8 @@
 	let saveTimer: ReturnType<typeof setTimeout> | undefined;
 	let committedTitle = untrack(() => getTitle(note.markdown));
 	let renaming = $state(false);
+	let bookmarked = $state(untrack(() => note.bookmarked ?? false));
+	let bookmarking = $state(false);
 
 	const title = $derived(getTitle(markdown));
 	const tags = $derived(getTags(markdown));
@@ -54,6 +61,21 @@
 		status = 'dirty';
 		clearTimeout(saveTimer);
 		saveTimer = setTimeout(() => void save(), 600);
+	}
+
+	async function toggleBookmark() {
+		if (!note.id || bookmarking) return;
+
+		bookmarking = true;
+		const next = !bookmarked;
+		try {
+			await setNoteBookmarked(note.id, next);
+			bookmarked = next;
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+		} finally {
+			bookmarking = false;
+		}
 	}
 
 	async function handleTitleCommit(value: string) {
@@ -144,15 +166,31 @@
 				{/if}
 			</div>
 
-			<div class="flex shrink-0 items-center gap-1.5 text-[11px] text-stone-400">
-				{#if status === 'saving'}
-					<Loader2 class="animate-spin" size={13} strokeWidth={2} />
-				{:else if status === 'error'}
-					<CircleAlert size={13} strokeWidth={2} />
-				{:else}
-					<Check size={13} strokeWidth={2} />
-				{/if}
-				<span>{statusLabel}</span>
+			<div class="flex shrink-0 items-center gap-2 text-[11px] text-stone-400">
+				<button
+					type="button"
+					class="rounded-md p-1 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+					onclick={() => void toggleBookmark()}
+					aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark note'}
+					aria-pressed={bookmarked}
+				>
+					<Star
+						size={15}
+						strokeWidth={1.8}
+						fill={bookmarked ? 'currentColor' : 'none'}
+						class={bookmarked ? 'text-amber-500' : ''}
+					/>
+				</button>
+				<div class="flex items-center gap-1.5">
+					{#if status === 'saving'}
+						<Loader2 class="animate-spin" size={13} strokeWidth={2} />
+					{:else if status === 'error'}
+						<CircleAlert size={13} strokeWidth={2} />
+					{:else}
+						<Check size={13} strokeWidth={2} />
+					{/if}
+					<span>{statusLabel}</span>
+				</div>
 			</div>
 		</div>
 	</header>

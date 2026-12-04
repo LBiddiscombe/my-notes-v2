@@ -8,10 +8,11 @@
 		ChevronLeft,
 		ChevronRight,
 		CircleAlert,
-		Loader2
+		Loader2,
+		Star
 	} from '@lucide/svelte';
 	import Editor from '#lib/components/Editor.svelte';
-	import { getJournalEntry, saveJournalEntry } from '#lib/db/notes';
+	import { getJournalEntry, saveJournalEntry, setNoteBookmarked } from '#lib/db/notes';
 	import { getTags } from '#lib/utils/markdown';
 	import { formatJournalDate, shiftISODate, todayISO } from '#lib/utils/date';
 
@@ -26,6 +27,9 @@
 	let status = $state<'saved' | 'dirty' | 'saving' | 'error'>('saved');
 	let error = $state('');
 	let saveTimer: ReturnType<typeof setTimeout> | undefined;
+	let entryId = $state<number | undefined>(undefined);
+	let bookmarked = $state(false);
+	let bookmarking = $state(false);
 
 	const label = $derived(formatJournalDate(date));
 	const previousDate = $derived(shiftISODate(date, -1));
@@ -50,11 +54,15 @@
 		markdown = '';
 		error = '';
 		status = 'saved';
+		entryId = undefined;
+		bookmarked = false;
 
 		getJournalEntry(currentDate)
 			.then((entry) => {
 				if (cancelled) return;
 				markdown = entry?.markdown ?? '';
+				entryId = entry?.id;
+				bookmarked = entry?.bookmarked ?? false;
 				loading = false;
 			})
 			.catch((cause) => {
@@ -73,11 +81,31 @@
 		status = 'saving';
 		error = '';
 		try {
-			await saveJournalEntry(date, markdown);
+			const saved = await saveJournalEntry(date, markdown);
+			if (saved?.id) entryId = saved.id;
+			if (!saved) {
+				entryId = undefined;
+				bookmarked = false;
+			}
 			status = 'saved';
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : String(cause);
 			status = 'error';
+		}
+	}
+
+	async function toggleBookmark() {
+		if (!entryId || bookmarking) return;
+
+		bookmarking = true;
+		const next = !bookmarked;
+		try {
+			await setNoteBookmarked(entryId, next);
+			bookmarked = next;
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+		} finally {
+			bookmarking = false;
 		}
 	}
 
@@ -148,6 +176,21 @@
 			</div>
 
 			<div class="flex items-center gap-3">
+				<button
+					type="button"
+					disabled={!entryId}
+					class="rounded-md p-1 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-30 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+					onclick={() => void toggleBookmark()}
+					aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark journal entry'}
+					aria-pressed={bookmarked}
+				>
+					<Star
+						size={15}
+						strokeWidth={1.8}
+						fill={bookmarked ? 'currentColor' : 'none'}
+						class={bookmarked ? 'text-amber-500' : ''}
+					/>
+				</button>
 				<div class="flex items-center gap-1.5 text-[11px] text-stone-400">
 					{#if status === 'saving'}
 						<Loader2 class="animate-spin" size={13} strokeWidth={2} />

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { formatDistanceToNow } from 'date-fns';
-	import { FileText, Plus, Sparkles } from '@lucide/svelte';
+	import { FileText, Plus, Sparkles, Star } from '@lucide/svelte';
 	import NewNoteDialog from '#lib/components/NewNoteDialog.svelte';
 	import { notesState } from '#lib/stores/notes.svelte';
 	import { getExcerpt, getTags, getTitle } from '#lib/utils/markdown';
@@ -127,6 +127,14 @@
 										<h2 class="truncate font-serif text-lg font-semibold tracking-tight">
 											{title}
 										</h2>
+										{#if note.bookmarked}
+											<Star
+												size={13}
+												strokeWidth={1.8}
+												fill="currentColor"
+												class="shrink-0 text-amber-500"
+											/>
+										{/if}
 									</div>
 									<time
 										class="shrink-0 text-[10px] text-stone-400 dark:text-stone-500"
