@@ -18,7 +18,7 @@
 	import { notesState } from '#lib/stores/notes.svelte';
 	import type { Note } from '#lib/types';
 	import { getExcerpt, getTags, getTitle } from '#lib/utils/markdown';
-	import { searchNotes } from '#lib/utils/search';
+	import { getNoteTitle, searchNotes } from '#lib/utils/search';
 	import { activeTagsFromUrl } from '#lib/utils/tags';
 	import NewNoteDialog from '#lib/components/NewNoteDialog.svelte';
 	import Calendar from '#lib/components/Calendar.svelte';
@@ -44,6 +44,7 @@
 	];
 
 	const pageNotes = $derived(notesState.notes.filter((note) => note.kind === 'page'));
+	const bookmarks = $derived(notesState.notes.filter((note) => note.bookmarked));
 	const filterTags = $derived(activeTagsFromUrl(page.url.pathname, page.url.searchParams));
 	const searchResults = $derived(searchNotes(notesState.notes, debouncedQuery, filterTags));
 	const isSearching = $derived(debouncedQuery.trim().length > 0);
@@ -178,7 +179,47 @@
 	</nav>
 
 	{#if !isSearching}
-		<Calendar {journalDates} {onNavigate} />
+		<div class="sidebar-calendar">
+			<Calendar {journalDates} {onNavigate} />
+		</div>
+	{/if}
+
+	{#if !isSearching && bookmarks.length > 0}
+		<div class="mt-4 px-3">
+			<div class="mb-1.5 flex items-center justify-between px-1">
+				<p
+					class="text-[10px] font-semibold tracking-[0.16em] text-stone-400 uppercase dark:text-stone-500"
+				>
+					Bookmarks
+				</p>
+				<a
+					href={resolve('/bookmarks')}
+					onclick={closeAfterNavigate}
+					class="text-[10px] text-stone-400 transition hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200"
+				>
+					All
+				</a>
+			</div>
+			<ul class="space-y-0.5">
+				{#each bookmarks.slice(0, 3) as note (note.id)}
+					<li>
+						<a
+							href={noteHref(note)}
+							onclick={closeAfterNavigate}
+							class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] transition hover:bg-stone-200/60 dark:hover:bg-stone-800/60"
+						>
+							<Star
+								size={11}
+								strokeWidth={1.8}
+								fill="currentColor"
+								class="shrink-0 text-amber-500"
+							/>
+							<span class="truncate">{getNoteTitle(note)}</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</div>
 	{/if}
 
 	<div class="mt-5 flex min-h-0 flex-1 flex-col px-3">

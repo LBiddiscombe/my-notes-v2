@@ -7,6 +7,7 @@ import { mermaidLanguageDescription } from 'codemirror-lang-mermaid';
 import { wysiwygDecorations } from './decorations';
 import { wysiwygKeymap } from './keyMap';
 import { wysiwygCompletions } from './completions';
+import { noteLinkCompletions } from './noteLinks';
 import { Mark } from './lezerExtensions';
 import { code } from './codePlugin';
 import { theme, wysiwygStyle } from './theme';
@@ -24,6 +25,9 @@ export function wysiwygMarkdown() {
 		}),
 		markdownLanguage.data.of({
 			autocomplete: wysiwygCompletions
+		}),
+		markdownLanguage.data.of({
+			autocomplete: noteLinkCompletions
 		}),
 		keymap.of([...wysiwygKeymap, ...markdownKeymap])
 	];

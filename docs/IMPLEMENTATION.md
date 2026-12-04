@@ -35,29 +35,24 @@
 - Tags view with counts, tag detail pages, related-tag narrowing and Notes tag filters using AND.
 - Tag rename/delete with an affected-note preview, rewriting Markdown outside code, links and URLs.
 - Notes list supports `?q=` search results and multi-tag `?tags=` filtering.
+- Bookmarks view with note cards, bookmark removal and a compact sidebar section.
+- Sidebar search hides the calendar while active, and the calendar hides on short screens to leave room for lists.
+- `[[` / `@` internal-link picker inserts Markdown links; unmatched queries offer creating a Page Note.
+- Page Notes show derived Backlinks from other notes.
 
 ## Remaining M2 work
 
 Recommended order and file ownership:
 
-1. **Internal link picker + Backlinks**
-   - `[[` and `@` pickers in the editor.
-   - Derived backlink index.
-   - `src/lib/editor/extensions`, `src/lib/utils/markdown.ts`, note/journal headers.
-
-2. **Bookmarks view**
-   - `src/routes/bookmarks/+page.svelte`.
-   - Stars already exist on Page Notes and Journal Entries.
-
-3. **Attachment upload**
+1. **Attachment upload**
    - Drag/drop, paste, slash commands and image resizing.
    - `src/lib/components/Editor.svelte`, `src/lib/db/attachments.ts`, slash completions.
 
-4. **Markdown ZIP export**
+2. **Markdown ZIP export**
    - `src/lib/backup/backup.ts`, `src/routes/settings/backup/+page.svelte`.
    - `database.json` + attachments already exist for the full backup.
 
-5. **Mermaid rendering**
+3. **Mermaid rendering**
    - Fenced `mermaid` blocks rendered in previews.
 
 ## Key files
@@ -70,6 +65,7 @@ Recommended order and file ownership:
 - `src/lib/components/MarkdownPreview.svelte` — sanitized preview, task toggles, attachment URLs.
 - `src/lib/utils/search.ts` — ranked global search and note links/snippets.
 - `src/lib/utils/tags.ts` — tag summaries, AND filters and safe tag rewriting.
+- `src/lib/utils/backlinks.ts` — internal-link parsing and derived Backlinks.
 - `src/lib/db/tags.ts` — tag rename/delete transactions.
 - `src/lib/import/` — v1 Dexie parser, HTML→Markdown, preview/apply/undo.
 - `src/lib/backup/backup.ts` — full ZIP backup/restore.

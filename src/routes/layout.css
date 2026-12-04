@@ -112,3 +112,10 @@ body {
 	content-visibility: auto;
 	contain-intrinsic-size: 366px;
 }
+
+/* On short laptop screens the calendar would squeeze the sidebar lists to nothing. */
+@media (max-height: 780px) {
+	.sidebar-calendar {
+		display: none;
+	}
+}

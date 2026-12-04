@@ -10,8 +10,11 @@
 		setNoteBookmarked,
 		undoPageNoteRename
 	} from '#lib/db/notes';
+	import { notesState } from '#lib/stores/notes.svelte';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import type { Note } from '#lib/types';
+	import { getBacklinks } from '#lib/utils/backlinks';
+	import { formatJournalDate } from '#lib/utils/date';
 	import { getExplicitTitle, getTags, getTitle } from '#lib/utils/markdown';
 
 	interface Props {
@@ -32,6 +35,7 @@
 
 	const title = $derived(getTitle(markdown));
 	const tags = $derived(getTags(markdown));
+	const backlinks = $derived(getBacklinks(notesState.notes, note));
 	const statusLabel = $derived(
 		status === 'saving'
 			? 'Saving…'
@@ -122,6 +126,19 @@
 		}
 	}
 
+	function sourceTitle(note: Note) {
+		if (note.kind === 'journal' && note.journalDate) return formatJournalDate(note.journalDate);
+		return getTitle(note.markdown);
+	}
+
+	function sourceHref(note: Note) {
+		if (note.kind === 'journal' && note.journalDate) {
+			return resolve('/journal/[date]', { date: note.journalDate });
+		}
+		if (note.slug) return resolve('/notes/[slug]', { slug: note.slug });
+		return resolve('/notes');
+	}
+
 	beforeNavigate(() => {
 		if (status === 'dirty') void save();
 	});
@@ -204,6 +221,37 @@
 			oncommit={handleTitleCommit}
 		/>
 	</div>
+
+	{#if backlinks.length > 0}
+		<section
+			class="shrink-0 border-t border-stone-200/80 bg-white/50 px-4 py-3 dark:border-stone-800/80 dark:bg-stone-950/40"
+			aria-label="Backlinks"
+		>
+			<div class="mx-auto max-w-[52rem]">
+				<h2 class="text-[10px] font-semibold tracking-[0.16em] text-stone-400 uppercase">
+					Backlinks
+					<span class="ml-1 font-normal tracking-normal normal-case">{backlinks.length}</span>
+				</h2>
+				<ul class="mt-2 flex flex-wrap gap-1.5">
+					{#each backlinks as source (source.id)}
+						<li>
+							<a
+								href={sourceHref(source)}
+								class="inline-flex max-w-[16rem] items-center gap-1.5 rounded-full border border-stone-200 px-2.5 py-1 text-[11px] text-stone-600 transition hover:border-stone-300 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-800 dark:text-stone-400 dark:hover:border-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+							>
+								{#if source.kind === 'journal'}
+									<span class="text-stone-400">Journal</span>
+								{:else}
+									<span class="text-stone-400">Note</span>
+								{/if}
+								<span class="truncate">{sourceTitle(source)}</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		</section>
+	{/if}
 
 	{#if error}
 		<div
