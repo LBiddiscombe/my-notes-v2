@@ -1,6 +1,7 @@
 import type { Note } from '#lib/types';
-import { isValidJournalDate, todayISO } from './date';
+import { isValidJournalDate, shiftISODate, todayISO } from './date';
 import { getTags } from './markdown';
+import { normalizeTag } from './tags';
 
 export type TaskMarker = '-' | '*' | '+';
 
@@ -29,6 +30,19 @@ export interface Task extends ParsedTask {
 }
 
 export type TaskBucket = 'today' | 'upcoming' | 'no-date' | 'completed';
+export type CompletedRange = 'any' | '7' | '30';
+
+export interface TodayTaskGroups {
+	overdue: Task[];
+	dueToday: Task[];
+	plannedToday: Task[];
+	carriedOver: Task[];
+}
+
+export interface UpcomingTaskGroup {
+	date: string;
+	tasks: Task[];
+}
 
 const TASK_LINE_RE = /^(\s*)([-*+])\s+\[([ xX])\](?:[ \t]+(.*))?$/;
 const DUE_RE = /@due\((\d{4}-\d{2}-\d{2})\)/g;
@@ -118,6 +132,130 @@ export function getTaskBucket(task: Task, today = todayISO()): TaskBucket {
 	if (task.plannedDay) return task.plannedDay <= today ? 'today' : 'upcoming';
 
 	return 'no-date';
+}
+
+/** The date a task is grouped under: its Due Date, else its Planned Day. */
+export function getTaskDate(task: Task): string | undefined {
+	return task.dueDate ?? task.plannedDay;
+}
+
+/** Narrows tasks by the Tags of their containing Notes, using AND. */
+export function filterTasksByTags(tasks: Task[], tags: string[]): Task[] {
+	const required = tags.map(normalizeTag).filter(Boolean);
+	if (required.length === 0) return tasks;
+
+	return tasks.filter((task) => required.every((tag) => task.tags.includes(tag)));
+}
+
+/** Every Tag carried by the containing Notes, for the Tasks tag filter. */
+export function getTaskTags(tasks: Task[]): string[] {
+	return [...new Set(tasks.flatMap((task) => task.tags))].sort();
+}
+
+/**
+ * The Today filter: overdue work, tasks due or planned today, and unfinished
+ * tasks carried over from earlier Journal days. Completed tasks participate
+ * only when `includeCompleted` is set.
+ */
+export function groupTasksForToday(
+	tasks: Task[],
+	today = todayISO(),
+	options: { includeCompleted?: boolean } = {}
+): TodayTaskGroups {
+	const groups: TodayTaskGroups = {
+		overdue: [],
+		dueToday: [],
+		plannedToday: [],
+		carriedOver: []
+	};
+	const includeCompleted = options.includeCompleted ?? false;
+
+	for (const task of tasks) {
+		if (task.checked) {
+			if (!includeCompleted) continue;
+			if (task.dueDate === today) groups.dueToday.push(task);
+			else if (!task.dueDate && task.plannedDay === today) groups.plannedToday.push(task);
+			continue;
+		}
+
+		if (task.dueDate) {
+			if (task.dueDate < today) groups.overdue.push(task);
+			else if (task.dueDate === today) groups.dueToday.push(task);
+			continue;
+		}
+
+		if (task.plannedDay === today) groups.plannedToday.push(task);
+		else if (task.plannedDay !== undefined && task.plannedDay < today) {
+			groups.carriedOver.push(task);
+		}
+	}
+
+	groups.overdue.sort((a, b) => compareDates(a.dueDate, b.dueDate) || compareText(a, b));
+	groups.dueToday.sort(compareText);
+	groups.plannedToday.sort(compareText);
+	groups.carriedOver.sort((a, b) => compareDates(a.plannedDay, b.plannedDay) || compareText(a, b));
+
+	return groups;
+}
+
+/** The Upcoming filter, grouped by the task's Due Date or Planned Day. */
+export function groupUpcomingTasks(
+	tasks: Task[],
+	today = todayISO(),
+	options: { includeCompleted?: boolean } = {}
+): UpcomingTaskGroup[] {
+	const includeCompleted = options.includeCompleted ?? false;
+	const groups = new Map<string, Task[]>();
+
+	for (const task of tasks) {
+		if (task.checked && !includeCompleted) continue;
+
+		const date = getTaskDate(task);
+		if (!date || date <= today) continue;
+
+		const group = groups.get(date) ?? [];
+		group.push(task);
+		groups.set(date, group);
+	}
+
+	return [...groups.entries()]
+		.sort(([a], [b]) => a.localeCompare(b))
+		.map(([date, group]) => ({ date, tasks: group.sort(compareText) }));
+}
+
+/** Incomplete tasks with neither a Due Date nor a Planned Day. */
+export function getNoDateTasks(tasks: Task[]): Task[] {
+	return tasks
+		.filter((task) => !task.checked && !task.dueDate && !task.plannedDay)
+		.sort(compareText);
+}
+
+/** Checked tasks, newest Completed Date first; unknown dates sort last. */
+export function getCompletedTasks(
+	tasks: Task[],
+	range: CompletedRange = 'any',
+	today = todayISO()
+): Task[] {
+	const days = range === 'any' ? 0 : Number(range);
+	const cutoff = days > 0 ? shiftISODate(today, -(days - 1)) : undefined;
+
+	return tasks
+		.filter(
+			(task) =>
+				task.checked &&
+				(!cutoff || (task.completedDate !== undefined && task.completedDate >= cutoff))
+		)
+		.sort(
+			(a, b) => (b.completedDate ?? '').localeCompare(a.completedDate ?? '') || compareText(a, b)
+		);
+}
+
+function compareDates(a: string | undefined, b: string | undefined): number {
+	return (a ?? '').localeCompare(b ?? '');
+}
+
+function compareText(a: Task, b: Task): number {
+	return a.text.localeCompare(b.text);
 }
 
 function getNoteKey(note: Note): string {

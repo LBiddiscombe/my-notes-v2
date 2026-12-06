@@ -2,8 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { Note } from '#lib/types';
 import {
 	collectTasks,
+	filterTasksByTags,
+	getCompletedTasks,
 	getNoteTasks,
+	getNoDateTasks,
 	getTaskBucket,
+	getTaskDate,
+	getTaskTags,
+	groupTasksForToday,
+	groupUpcomingTasks,
 	isCarriedOver,
 	isOverdue,
 	parseTaskLines,
@@ -190,5 +197,129 @@ describe('task classification', () => {
 		expect(isCarriedOver(task({ plannedDay: '2026-12-05', checked: true }), '2026-12-06')).toBe(
 			false
 		);
+	});
+});
+
+describe('task filters', () => {
+	const today = '2026-12-06';
+
+	it('narrows by Tags with AND and normalises them', () => {
+		const tasks = [
+			task({ text: 'Both', tags: ['work', 'home'] }),
+			task({ text: 'Work', tags: ['work'] }),
+			task({ text: 'Home', tags: ['home'] })
+		];
+
+		expect(filterTasksByTags(tasks, ['work']).map((item) => item.text)).toEqual(['Both', 'Work']);
+		expect(filterTasksByTags(tasks, ['#WORK', 'home']).map((item) => item.text)).toEqual(['Both']);
+		expect(filterTasksByTags(tasks, [])).toEqual(tasks);
+	});
+
+	it('lists the distinct Tags of the containing Notes', () => {
+		const tasks = [
+			task({ tags: ['work', 'home'] }),
+			task({ tags: ['work'] }),
+			task({ tags: ['errand'] })
+		];
+
+		expect(getTaskTags(tasks)).toEqual(['errand', 'home', 'work']);
+	});
+
+	it('partitions the Today filter', () => {
+		const tasks = [
+			task({ text: 'Overdue', dueDate: '2026-12-05' }),
+			task({ text: 'Due today', dueDate: today }),
+			task({ text: 'Planned today', plannedDay: today }),
+			task({ text: 'Carried', plannedDay: '2026-12-04' }),
+			task({ text: 'Future', dueDate: '2026-12-08' }),
+			task({ text: 'Undated' }),
+			task({ text: 'Done', dueDate: today, checked: true })
+		];
+
+		const groups = groupTasksForToday(tasks, today);
+
+		expect(groups.overdue.map((item) => item.text)).toEqual(['Overdue']);
+		expect(groups.dueToday.map((item) => item.text)).toEqual(['Due today']);
+		expect(groups.plannedToday.map((item) => item.text)).toEqual(['Planned today']);
+		expect(groups.carriedOver.map((item) => item.text)).toEqual(['Carried']);
+	});
+
+	it('includes completed tasks in Today only when asked', () => {
+		const tasks = [task({ text: 'Done', dueDate: today, checked: true })];
+
+		expect(groupTasksForToday(tasks, today).dueToday).toEqual([]);
+		expect(
+			groupTasksForToday(tasks, today, { includeCompleted: true }).dueToday.map((item) => item.text)
+		).toEqual(['Done']);
+	});
+
+	it('groups Upcoming by Due Date, falling back to the Planned Day', () => {
+		const tasks = [
+			task({ text: 'Planned', plannedDay: '2026-12-07' }),
+			task({ text: 'Due later', dueDate: '2026-12-08' }),
+			task({ text: 'Both', dueDate: '2026-12-08', plannedDay: '2026-12-01' }),
+			task({ text: 'Today', dueDate: today }),
+			task({ text: 'Done later', dueDate: '2026-12-09', checked: true })
+		];
+
+		const groups = groupUpcomingTasks(tasks, today);
+
+		expect(groups.map((group) => group.date)).toEqual(['2026-12-07', '2026-12-08']);
+		expect(groups[0].tasks.map((item) => item.text)).toEqual(['Planned']);
+		expect(groups[1].tasks.map((item) => item.text)).toEqual(['Both', 'Due later']);
+
+		const withCompleted = groupUpcomingTasks(tasks, today, { includeCompleted: true });
+		expect(withCompleted.map((group) => group.date)).toEqual([
+			'2026-12-07',
+			'2026-12-08',
+			'2026-12-09'
+		]);
+	});
+
+	it('prefers the Due Date when choosing a task date', () => {
+		expect(getTaskDate(task({ dueDate: '2026-12-08', plannedDay: '2026-12-01' }))).toBe(
+			'2026-12-08'
+		);
+		expect(getTaskDate(task({ plannedDay: '2026-12-01' }))).toBe('2026-12-01');
+		expect(getTaskDate(task())).toBeUndefined();
+	});
+
+	it('lists only incomplete undated tasks under No date', () => {
+		const tasks = [
+			task({ text: 'Undated' }),
+			task({ text: 'Planned', plannedDay: today }),
+			task({ text: 'Due', dueDate: today }),
+			task({ text: 'Done', checked: true })
+		];
+
+		expect(getNoDateTasks(tasks).map((item) => item.text)).toEqual(['Undated']);
+	});
+
+	it('filters Completed by timeframe and sorts newest first', () => {
+		const tasks = [
+			task({ text: 'Today', checked: true, completedDate: today }),
+			task({ text: 'Six days ago', checked: true, completedDate: '2026-11-30' }),
+			task({ text: 'Seven days ago', checked: true, completedDate: '2026-11-29' }),
+			task({ text: 'Old', checked: true, completedDate: '2026-10-01' }),
+			task({ text: 'Unknown', checked: true }),
+			task({ text: 'Open', completedDate: today })
+		];
+
+		expect(getCompletedTasks(tasks, 'any', today).map((item) => item.text)).toEqual([
+			'Today',
+			'Six days ago',
+			'Seven days ago',
+			'Old',
+			'Unknown'
+		]);
+		expect(getCompletedTasks(tasks, '7', today).map((item) => item.text)).toEqual([
+			'Today',
+			'Six days ago'
+		]);
+		expect(getCompletedTasks(tasks, '30', today).map((item) => item.text)).toEqual([
+			'Today',
+			'Six days ago',
+			'Seven days ago'
+		]);
 	});
 });

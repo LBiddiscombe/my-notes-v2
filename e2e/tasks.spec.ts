@@ -1,5 +1,96 @@
 import { expect, test } from '@playwright/test';
 
+function todayISO() {
+	const date = new Date();
+	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function shiftDate(iso: string, days: number) {
+	const [year, month, day] = iso.split('-').map(Number);
+	const date = new Date(year, month - 1, day);
+	date.setDate(date.getDate() + days);
+	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+async function addJournalTasks(
+	page: import('@playwright/test').Page,
+	date: string,
+	markdown: string
+) {
+	await page.goto(`/journal/${date}`);
+	const editor = page.locator('.cm-content');
+	await expect(editor).toBeVisible();
+	await editor.click();
+	await page.keyboard.insertText(markdown);
+	await page.waitForTimeout(900);
+}
+
+async function seedTasks(page: import('@playwright/test').Page) {
+	const today = todayISO();
+	const yesterday = shiftDate(today, -1);
+	const tomorrow = shiftDate(today, 1);
+	const dayAfter = shiftDate(today, 2);
+	const twoDaysAgo = shiftDate(today, -2);
+
+	await addJournalTasks(
+		page,
+		yesterday,
+		[
+			'- [ ] Carried over item',
+			`- [ ] Overdue item @due(${twoDaysAgo})`,
+			`- [ ] Past planned with future due @due(${dayAfter})`
+		].join('\n')
+	);
+	await addJournalTasks(
+		page,
+		today,
+		['- [ ] Planned today item', `- [ ] Due today item @due(${today})`].join('\n')
+	);
+	await addJournalTasks(
+		page,
+		tomorrow,
+		['- [ ] Upcoming planned item', `- [ ] Upcoming due item @due(${dayAfter})`].join('\n')
+	);
+
+	await page.goto('/notes');
+	await page.getByRole('button', { name: 'New Note' }).first().click();
+	await page.locator('#note-title').fill('Task page');
+	await page.getByRole('button', { name: 'Create note' }).click();
+	await expect(page).toHaveURL(/\/notes\/task-page/);
+
+	await page.locator('.cm-content').click();
+	await page.keyboard.insertText(
+		['- [ ] Undated page task', `- [x] Done recently @completed(${today})`, '', '#work'].join('\n')
+	);
+	await page.keyboard.press('Escape');
+	await page.waitForTimeout(900);
+
+	return { today, yesterday, tomorrow, dayAfter, twoDaysAgo };
+}
+
+async function readJournalMarkdown(page: import('@playwright/test').Page, date: string) {
+	return page.evaluate(async (journalDate) => {
+		return new Promise<string | undefined>((resolve, reject) => {
+			const request = indexedDB.open('my-notes-v2');
+			request.onerror = () =>
+				reject(new Error(request.error?.message ?? 'Could not open the database'));
+			request.onsuccess = () => {
+				const db = request.result;
+				const transaction = db.transaction('notes', 'readonly');
+				const store = transaction.objectStore('notes');
+				const all = store.getAll();
+				all.onerror = () => reject(new Error(all.error?.message ?? 'Could not read notes'));
+				all.onsuccess = () => {
+					const note = (all.result as Array<{ journalDate?: string; markdown: string }>).find(
+						(candidate) => candidate.journalDate === journalDate
+					);
+					resolve(note?.markdown);
+				};
+			};
+		});
+	}, date);
+}
+
 async function readNoteMarkdown(page: import('@playwright/test').Page, slug: string) {
 	return page.evaluate(async (noteSlug) => {
 		return new Promise<string | undefined>((resolve, reject) => {
@@ -49,4 +140,61 @@ test('Ctrl/Cmd+Enter cycles list → unchecked → checked → list', async ({ p
 	const markdown = await readNoteMarkdown(page, 'task-cycle-test');
 	expect(markdown).toContain('- a task');
 	expect(markdown).not.toContain('@completed');
+});
+
+test('the Tasks view groups Today, Upcoming, No date and Completed', async ({ page }) => {
+	await seedTasks(page);
+	await page.goto('/tasks');
+	const main = page.locator('main');
+
+	await expect(main.getByText('Overdue item')).toBeVisible();
+	await expect(main.getByText('Due today item')).toBeVisible();
+	await expect(main.getByText('Planned today item')).toBeVisible();
+	await expect(main.getByText('Carried over item')).toBeVisible();
+	await expect(main.getByText('Upcoming planned item')).toHaveCount(0);
+
+	await expect(main.getByRole('heading', { name: 'Overdue' })).toBeVisible();
+	await expect(main.getByRole('heading', { name: 'Due today' })).toBeVisible();
+	await expect(main.getByRole('heading', { name: 'Planned today' })).toBeVisible();
+	await expect(main.getByRole('heading', { name: 'Carried over' })).toBeVisible();
+
+	await main.getByRole('button', { name: /^Upcoming/ }).click();
+	await expect(main.getByText('Upcoming planned item')).toBeVisible();
+	await expect(main.getByText('Upcoming due item')).toBeVisible();
+	await expect(main.getByText('Past planned with future due')).toBeVisible();
+
+	await main.getByRole('button', { name: /^No date/ }).click();
+	await expect(main.getByText('Undated page task')).toBeVisible();
+	await expect(main.getByText('Carried over item')).toHaveCount(0);
+
+	await main.getByRole('button', { name: /^Completed/ }).click();
+	await expect(main.getByText('Done recently')).toBeVisible();
+});
+
+test('the Tag filter narrows tasks by the containing Note', async ({ page }) => {
+	await seedTasks(page);
+	await page.goto('/tasks');
+	const main = page.locator('main');
+
+	await main.getByRole('button', { name: '#work' }).click();
+	await expect(main.getByText('Nothing is due or planned for today.')).toBeVisible();
+
+	await main.getByRole('button', { name: /^No date/ }).click();
+	await expect(main.getByText('Undated page task')).toBeVisible();
+});
+
+test('toggling a task from the view writes the Markdown', async ({ page }) => {
+	const { today } = await seedTasks(page);
+	await page.goto('/tasks');
+	const main = page.locator('main');
+
+	await main.getByRole('checkbox', { name: /Due today item/ }).check();
+	await page.waitForTimeout(700);
+
+	await expect(main.getByText('Due today item')).toHaveCount(0);
+	await main.getByRole('button', { name: /^Completed/ }).click();
+	await expect(main.getByText('Due today item')).toBeVisible();
+
+	const markdown = await readJournalMarkdown(page, today);
+	expect(markdown).toMatch(/- \[x\] Due today item .*@completed\(/);
 });

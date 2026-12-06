@@ -44,6 +44,11 @@ describe('markdown helpers', () => {
 		expect(toggleTaskAtIndex(checked, 1)).toBe('- [ ] First\n- [ ] Second');
 	});
 
+	it('counts + tasks alongside - and * tasks', () => {
+		const markdown = '+ [ ] First\n* [ ] Second';
+		expect(toggleTaskAtIndex(markdown, 1)).toMatch(/\* \[x\] Second/);
+	});
+
 	it('ignores tags in code and link destinations', () => {
 		const markdown = '`#inline`\n\n```\n#code\n```\n\n[link](https://example.com/#anchor) #real';
 		expect(getTags(markdown)).toEqual(['real']);

@@ -29,7 +29,7 @@ export function rewriteInternalLinks(markdown: string, oldSlug: string, newSlug:
 	return markdown.replace(pattern, `(/notes/${newSlug}`);
 }
 
-const TASK_LINE_RE = /^(\s*)([-*]) \[([ xX])\](.*)$/;
+const TASK_LINE_RE = /^(\s*)([-*+]) \[([ xX])\](.*)$/;
 const COMPLETED_RE = /\s*@completed\(\d{4}-\d{2}-\d{2}\)/g;
 
 /** Toggles the nth task checkbox in a Markdown document. */
