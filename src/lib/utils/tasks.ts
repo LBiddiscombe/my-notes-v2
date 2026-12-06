@@ -37,6 +37,7 @@ export interface TodayTaskGroups {
 	dueToday: Task[];
 	plannedToday: Task[];
 	carriedOver: Task[];
+	completedToday: Task[];
 }
 
 export interface UpcomingTaskGroup {
@@ -166,7 +167,8 @@ export function groupTasksForToday(
 		overdue: [],
 		dueToday: [],
 		plannedToday: [],
-		carriedOver: []
+		carriedOver: [],
+		completedToday: []
 	};
 	const includeCompleted = options.includeCompleted ?? false;
 
@@ -175,6 +177,7 @@ export function groupTasksForToday(
 			if (!includeCompleted) continue;
 			if (task.dueDate === today) groups.dueToday.push(task);
 			else if (!task.dueDate && task.plannedDay === today) groups.plannedToday.push(task);
+			else if (task.completedDate === today) groups.completedToday.push(task);
 			continue;
 		}
 
@@ -194,6 +197,7 @@ export function groupTasksForToday(
 	groups.dueToday.sort(compareText);
 	groups.plannedToday.sort(compareText);
 	groups.carriedOver.sort((a, b) => compareDates(a.plannedDay, b.plannedDay) || compareText(a, b));
+	groups.completedToday.sort(compareText);
 
 	return groups;
 }

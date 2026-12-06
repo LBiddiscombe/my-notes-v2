@@ -52,9 +52,9 @@
 - Derived tasks from active Notes with source Note, Tags and Planned Day.
 - Bucket (`today` / `upcoming` / `no-date` / `completed`), overdue and carried-over helpers.
 - Tasks view (`/tasks`): Today groups (Overdue, Due today, Planned today, Carried over), Upcoming grouped by date, No date, and Completed with Any time / 7 days / 30 days.
-- Tag filter uses AND across the Tags of the containing Notes; Show completed toggles dated completed tasks into Today/Upcoming.
+- Tag filter uses AND across the Tags of the containing Notes; Show completed reveals dated completed tasks and a Completed today group, including tasks completed from earlier days or undated tasks.
 - Task rows link back to their Note, show Planned/Due/Completed badges and toggle completion from the view.
-- 21 unit tests in `src/lib/utils/tasks.spec.ts`, plus 3 Tasks e2e tests.
+- 22 unit tests in `src/lib/utils/tasks.spec.ts`, plus 4 Tasks e2e tests.
 - Next: reschedule carried-over tasks, add a task to a future Journal day, then run the M3 acceptance checklist.
 
 ## Post-M2 follow-ups

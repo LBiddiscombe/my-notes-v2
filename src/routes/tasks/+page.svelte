@@ -59,7 +59,8 @@
 		todayGroups.overdue.length +
 			todayGroups.dueToday.length +
 			todayGroups.plannedToday.length +
-			todayGroups.carriedOver.length
+			todayGroups.carriedOver.length +
+			todayGroups.completedToday.length
 	);
 	const upcomingCount = $derived(
 		upcomingGroups.reduce((total, group) => total + group.tasks.length, 0)
@@ -289,6 +290,7 @@
 				{@render taskSection('Due today', todayGroups.dueToday, 'neutral')}
 				{@render taskSection('Planned today', todayGroups.plannedToday, 'neutral')}
 				{@render taskSection('Carried over', todayGroups.carriedOver, 'neutral')}
+				{@render taskSection('Completed today', todayGroups.completedToday, 'neutral')}
 			{:else if filter === 'upcoming'}
 				{#each upcomingGroups as group (group.date)}
 					{@render upcomingGroup(group)}

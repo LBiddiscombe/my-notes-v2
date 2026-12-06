@@ -253,6 +253,19 @@ describe('task filters', () => {
 		).toEqual(['Done']);
 	});
 
+	it('collects tasks completed today from other dates and undated tasks', () => {
+		const tasks = [
+			task({ text: 'Carried', plannedDay: '2026-12-04', checked: true, completedDate: today }),
+			task({ text: 'Undated', checked: true, completedDate: today }),
+			task({ text: 'Older', plannedDay: '2026-12-04', checked: true, completedDate: '2026-12-05' }),
+			task({ text: 'No completion date', checked: true })
+		];
+
+		const groups = groupTasksForToday(tasks, today, { includeCompleted: true });
+
+		expect(groups.completedToday.map((item) => item.text)).toEqual(['Carried', 'Undated']);
+	});
+
 	it('groups Upcoming by Due Date, falling back to the Planned Day', () => {
 		const tasks = [
 			task({ text: 'Planned', plannedDay: '2026-12-07' }),

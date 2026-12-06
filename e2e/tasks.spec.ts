@@ -198,3 +198,24 @@ test('toggling a task from the view writes the Markdown', async ({ page }) => {
 	const markdown = await readJournalMarkdown(page, today);
 	expect(markdown).toMatch(/- \[x\] Due today item .*@completed\(/);
 });
+
+test('Show completed reveals tasks completed today', async ({ page }) => {
+	await seedTasks(page);
+	await page.goto('/tasks');
+	const main = page.locator('main');
+
+	await main.getByRole('checkbox', { name: /Carried over item/ }).check();
+	await main.getByRole('checkbox', { name: /Due today item/ }).check();
+	await page.waitForTimeout(700);
+	await expect(main.getByText('Carried over item')).toHaveCount(0);
+	await expect(main.getByText('Due today item')).toHaveCount(0);
+
+	await main.getByRole('button', { name: 'Show completed' }).click();
+
+	await expect(main.getByRole('heading', { name: 'Completed today' })).toBeVisible();
+	await expect(main.getByText('Carried over item')).toBeVisible();
+	await expect(main.getByText('Due today item')).toBeVisible();
+
+	const carriedRow = main.locator('li').filter({ hasText: 'Carried over item' });
+	await expect(carriedRow.getByText('Completed today')).toBeVisible();
+});
