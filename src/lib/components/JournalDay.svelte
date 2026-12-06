@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { Check, CircleAlert, Loader2, Star, Trash2 } from '@lucide/svelte';
+	import { Check, CircleAlert, Loader2, Printer, Star, Trash2 } from '@lucide/svelte';
 	import Editor from '#lib/components/Editor.svelte';
 	import MarkdownPreview from '#lib/components/MarkdownPreview.svelte';
 	import {
@@ -145,6 +145,24 @@
 		}
 	}
 
+	function printDay() {
+		const section = document.getElementById(`journal-day-${date}`);
+		if (!section) return;
+
+		document.body.classList.add('printing-journal');
+		section.classList.add('print-journal-day');
+
+		const cleanup = () => {
+			section.classList.remove('print-journal-day');
+			document.body.classList.remove('printing-journal');
+			window.removeEventListener('afterprint', cleanup);
+		};
+
+		window.addEventListener('afterprint', cleanup);
+		window.print();
+		setTimeout(cleanup, 1000);
+	}
+
 	function handlePreviewClick(event: MouseEvent) {
 		const target = event.target as HTMLElement | null;
 		if (target?.closest('a, input, button')) return;
@@ -186,7 +204,7 @@
 			{/if}
 		</div>
 
-		<div class="flex shrink-0 items-center gap-2 text-[11px] text-stone-400">
+		<div class="flex shrink-0 items-center gap-2 text-[11px] text-stone-400 print:hidden">
 			{#if active}
 				<div class="flex items-center gap-1.5">
 					{#if status === 'saving'}
@@ -215,6 +233,15 @@
 				/>
 			</button>
 			{#if entryId}
+				<button
+					type="button"
+					class="rounded-md p-1 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+					onclick={printDay}
+					aria-label="Print journal entry"
+					title="Print journal entry"
+				>
+					<Printer size={15} strokeWidth={1.8} />
+				</button>
 				<button
 					type="button"
 					disabled={deleting}
@@ -260,7 +287,7 @@
 
 	{#if error}
 		<div
-			class="border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300"
+			class="border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300 print:hidden"
 		>
 			Could not save: {error}
 		</div>

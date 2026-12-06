@@ -198,7 +198,7 @@
 
 <div
 	bind:this={container}
-	class="relative h-full overflow-y-auto"
+	class="relative h-full overflow-y-auto print:h-auto print:overflow-visible"
 	onscroll={handleScroll}
 	onwheel={handleUserScrollIntent}
 	ontouchstart={handleUserScrollIntent}
@@ -207,7 +207,7 @@
 	role="presentation"
 >
 	<div
-		class="sticky top-0 z-20 border-b border-stone-200/80 bg-stone-50/90 px-4 py-2 backdrop-blur dark:border-stone-800/80 dark:bg-stone-950/90"
+		class="sticky top-0 z-20 border-b border-stone-200/80 bg-stone-50/90 px-4 py-2 backdrop-blur dark:border-stone-800/80 dark:bg-stone-950/90 print:hidden"
 	>
 		<div class="mx-auto flex max-w-[52rem] items-center justify-between">
 			<div class="flex items-center gap-2 text-sm font-semibold tracking-tight">
@@ -226,7 +226,7 @@
 	{#if notesState.loading}
 		<div class="mx-auto max-w-[52rem] px-4 py-8 text-sm text-stone-400">Loading journal…</div>
 	{:else}
-		<div class="pb-32">
+		<div class="pb-32 print:pb-0">
 			{#each days as date (date)}
 				<JournalDay
 					{date}

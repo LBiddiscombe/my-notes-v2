@@ -37,16 +37,16 @@
 	<title>My Notes</title>
 </svelte:head>
 
-<div class="flex h-dvh overflow-hidden">
+<div class="app-shell flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible">
 	<aside
-		class="hidden w-72 shrink-0 border-r border-stone-200/80 md:block dark:border-stone-800/80"
+		class="app-sidebar hidden w-72 shrink-0 border-r border-stone-200/80 md:block dark:border-stone-800/80 print:hidden"
 	>
 		<Sidebar />
 	</aside>
 
-	<div class="flex min-w-0 flex-1 flex-col">
+	<div class="app-content flex min-w-0 flex-1 flex-col print:block">
 		<header
-			class="flex items-center gap-3 border-b border-stone-200/80 px-3 py-2 md:hidden dark:border-stone-800/80"
+			class="app-mobile-header flex items-center gap-3 border-b border-stone-200/80 px-3 py-2 md:hidden dark:border-stone-800/80 print:hidden"
 		>
 			<button
 				type="button"
@@ -59,14 +59,14 @@
 			<span class="text-sm font-semibold tracking-tight">My Notes</span>
 		</header>
 
-		<main class="min-h-0 flex-1 overflow-hidden">
+		<main class="app-main min-h-0 flex-1 overflow-hidden print:block print:overflow-visible">
 			{@render children()}
 		</main>
 	</div>
 </div>
 
 {#if mobileOpen}
-	<div class="fixed inset-0 z-40 md:hidden">
+	<div class="fixed inset-0 z-40 md:hidden print:hidden">
 		<button
 			type="button"
 			class="absolute inset-0 h-full w-full cursor-default bg-stone-950/25 backdrop-blur-sm"

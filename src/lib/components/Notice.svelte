@@ -20,7 +20,7 @@
 
 {#if noticeState.message}
 	<div
-		class="fixed bottom-4 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-xl border border-stone-700 bg-stone-900 px-4 py-3 text-stone-100 shadow-2xl dark:border-stone-700"
+		class="fixed bottom-4 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-xl border border-stone-700 bg-stone-900 px-4 py-3 text-stone-100 shadow-2xl dark:border-stone-700 print:hidden"
 		role="status"
 	>
 		<p class="min-w-0 flex-1 text-sm">{noticeState.message}</p>

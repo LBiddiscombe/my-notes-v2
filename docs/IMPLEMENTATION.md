@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-06
 **Branch:** `main`
-**Current milestone:** M4 in progress (steps 1–3 complete; step 4 next)
+**Current milestone:** M4 in progress (steps 1–4 complete; step 5 next)
 
 ## Done
 
@@ -77,10 +77,14 @@
 - Light, dark and system themes, persisted in `settings` and mirrored to localStorage for a flash-free first paint.
 - Tailwind's `dark:` variant and editor CSS variables follow `data-theme`, and system mode reacts to device changes.
 - Theme picker in Settings; 3 theme unit tests and 1 theme e2e test.
+- Print actions on Page Notes and Journal Entries.
+- Print stylesheet hides the sidebar, mobile header, note chrome, actions and backlinks, forces a light page and expands the CodeMirror content.
+- The journal prints only the day whose Print action was used.
+- 2 print e2e tests covering the actions, print-media chrome and single-day isolation.
 
 ## M4 — Safety & Polish plan
 
-Ordered so each step ships independently and ends with checks plus tests. Steps 1–3 are complete; step 4 is next.
+Ordered so each step ships independently and ends with checks plus tests. Steps 1–4 are complete; step 5 is next.
 
 ### 1. Trash, permanent delete and attachment GC
 
@@ -105,8 +109,8 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 
 ### 4. Print / PDF
 
-- [ ] Print action for a Page Note and the focused Journal day.
-- [ ] `@media print` stylesheet hides sidebar, chrome and editing handles, and keeps content readable on paper.
+- [x] Print action for a Page Note and the focused Journal day.
+- [x] `@media print` stylesheet hides sidebar, chrome and editing handles, and keeps content readable on paper.
 
 ### 5. PWA
 
@@ -169,6 +173,7 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 - `e2e/trash.spec.ts` — delete, restore and permanent-delete flows.
 - `e2e/settings.spec.ts` — storage status and backup-reminder flows.
 - `e2e/theme.spec.ts` — theme selection, persistence and system changes.
+- `e2e/print.spec.ts` — note and journal print actions and print-media layout.
 - `src/lib/import/` — v1 Dexie parser, HTML→Markdown, preview/apply/undo.
 - `src/lib/backup/backup.ts` — full ZIP backup/restore and Markdown ZIP export.
 - `src/lib/db/db.ts` — Dexie v1→v3 schema (`notes`, `attachments`, `importBatches`, `settings`).

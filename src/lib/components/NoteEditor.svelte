@@ -2,7 +2,7 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Check, CircleAlert, Loader2, Star, Trash2 } from '@lucide/svelte';
+	import { Check, CircleAlert, Loader2, Printer, Star, Trash2 } from '@lucide/svelte';
 	import Editor from '#lib/components/Editor.svelte';
 	import {
 		renamePageNote,
@@ -184,9 +184,9 @@
 	<title>{title} · My Notes</title>
 </svelte:head>
 
-<div class="flex h-full flex-col">
+<div class="flex h-full flex-col print:block">
 	<header
-		class="shrink-0 border-b border-stone-200/80 bg-white/60 px-4 py-2.5 backdrop-blur sm:px-6 dark:border-stone-800/80 dark:bg-stone-950/60"
+		class="shrink-0 border-b border-stone-200/80 bg-white/60 px-4 py-2.5 backdrop-blur sm:px-6 dark:border-stone-800/80 dark:bg-stone-950/60 print:hidden"
 	>
 		<div class="mx-auto flex max-w-[52rem] items-center justify-between gap-4">
 			<div class="min-w-0">
@@ -215,6 +215,15 @@
 			</div>
 
 			<div class="flex shrink-0 items-center gap-2 text-[11px] text-stone-400">
+				<button
+					type="button"
+					class="rounded-md p-1 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+					onclick={() => window.print()}
+					aria-label="Print note"
+					title="Print note"
+				>
+					<Printer size={15} strokeWidth={1.8} />
+				</button>
 				<button
 					type="button"
 					class="rounded-md p-1 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
@@ -253,7 +262,7 @@
 		</div>
 	</header>
 
-	<div class="min-h-0 flex-1">
+	<div class="min-h-0 flex-1 print:block">
 		<Editor
 			content={note.markdown}
 			{autofocus}
@@ -265,7 +274,7 @@
 
 	{#if backlinks.length > 0}
 		<section
-			class="shrink-0 border-t border-stone-200/80 bg-white/50 px-4 py-3 dark:border-stone-800/80 dark:bg-stone-950/40"
+			class="shrink-0 border-t border-stone-200/80 bg-white/50 px-4 py-3 dark:border-stone-800/80 dark:bg-stone-950/40 print:hidden"
 			aria-label="Backlinks"
 		>
 			<div class="mx-auto max-w-[52rem]">
@@ -296,7 +305,7 @@
 
 	{#if error}
 		<div
-			class="shrink-0 border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300"
+			class="shrink-0 border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300 print:hidden"
 		>
 			Could not save: {error}
 		</div>
