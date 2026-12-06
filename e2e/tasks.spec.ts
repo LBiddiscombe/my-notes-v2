@@ -219,3 +219,63 @@ test('Show completed reveals tasks completed today', async ({ page }) => {
 	const carriedRow = main.locator('li').filter({ hasText: 'Carried over item' });
 	await expect(carriedRow.getByText('Completed today')).toBeVisible();
 });
+
+test('reschedules a carried-over task onto another Journal day', async ({ page }) => {
+	const { yesterday, tomorrow } = await seedTasks(page);
+	await page.goto('/tasks');
+	const main = page.locator('main');
+
+	const row = main.locator('li').filter({ hasText: 'Carried over item' });
+	await row.getByRole('button', { name: 'Reschedule' }).click();
+	await row.getByLabel('Move to Journal day').fill(tomorrow);
+	await row.getByRole('button', { name: 'Move task' }).click();
+	await page.waitForTimeout(700);
+
+	await expect(main.getByText('Carried over item')).toHaveCount(0);
+	await main.getByRole('button', { name: /^Upcoming/ }).click();
+	await expect(main.getByText('Carried over item')).toBeVisible();
+
+	expect(await readJournalMarkdown(page, yesterday)).not.toContain('Carried over item');
+	expect(await readJournalMarkdown(page, tomorrow)).toContain('- [ ] Carried over item');
+});
+
+test('adds a task to a future Journal day', async ({ page }) => {
+	const { dayAfter } = await seedTasks(page);
+	await page.goto('/tasks');
+	const main = page.locator('main');
+
+	await main.getByRole('button', { name: 'Add task' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Add Task' });
+	await dialog.getByLabel('Task').fill('Plan the launch');
+	await dialog.getByLabel('Journal day').fill(dayAfter);
+	await dialog.getByRole('button', { name: 'Add task' }).click();
+	await page.waitForTimeout(700);
+
+	await main.getByRole('button', { name: /^Upcoming/ }).click();
+	await expect(main.getByText('Plan the launch')).toBeVisible();
+
+	expect(await readJournalMarkdown(page, dayAfter)).toContain('- [ ] Plan the launch');
+});
+
+test('task date pickers update the Due and Completed Dates', async ({ page }) => {
+	const { tomorrow, yesterday } = await seedTasks(page);
+	await page.goto('/tasks');
+	const main = page.locator('main');
+
+	const dueRow = main.locator('li').filter({ hasText: 'Planned today item' });
+	await dueRow.getByRole('button', { name: /Edit dates for.*Planned today item/ }).click();
+	await dueRow.getByLabel('Due date').fill(tomorrow);
+	await page.waitForTimeout(700);
+
+	await main.getByRole('button', { name: /^Upcoming/ }).click();
+	await expect(main.getByText('Planned today item')).toBeVisible();
+
+	await main.getByRole('button', { name: /^Completed/ }).click();
+	const completedRow = main.locator('li').filter({ hasText: 'Done recently' });
+	await completedRow.getByRole('button', { name: /Edit dates for.*Done recently/ }).click();
+	await completedRow.getByLabel('Completed date').fill(yesterday);
+	await page.waitForTimeout(700);
+
+	const markdown = await readNoteMarkdown(page, 'task-page');
+	expect(markdown).toContain(`- [x] Done recently @completed(${yesterday})`);
+});

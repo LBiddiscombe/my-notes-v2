@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { CalendarDays, CheckSquare } from '@lucide/svelte';
+	import { CalendarDays, CheckSquare, Plus } from '@lucide/svelte';
+	import AddTaskDialog from '#lib/components/AddTaskDialog.svelte';
 	import TaskRow from '#lib/components/TaskRow.svelte';
 	import { saveNoteMarkdown } from '#lib/db/notes';
+	import { rescheduleTask } from '#lib/db/tasks';
 	import { notesState } from '#lib/stores/notes.svelte';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import { formatJournalDate, todayISO } from '#lib/utils/date';
@@ -15,6 +17,8 @@
 		getTaskTags,
 		groupTasksForToday,
 		groupUpcomingTasks,
+		setTaskCompletedDate,
+		setTaskDueDate,
 		type CompletedRange,
 		type Task,
 		type UpcomingTaskGroup
@@ -42,6 +46,7 @@
 	let showCompleted = $state(false);
 	let completedRange = $state<CompletedRange>('any');
 	let busyKey = $state<string | null>(null);
+	let showAddTask = $state(false);
 
 	const allTasks = $derived(collectTasks(notesState.notes));
 	const tagOptions = $derived([...new Set([...getTaskTags(allTasks), ...activeTags])].sort());
@@ -90,13 +95,38 @@
 			: [...activeTags, tag];
 	}
 
-	async function toggleTask(task: Task) {
+	async function updateTask(task: Task, change: (markdown: string) => string) {
 		if (task.note.id === undefined || busyKey !== null) return;
 
 		busyKey = task.key;
 		try {
-			const markdown = toggleTaskAtIndex(task.note.markdown, task.taskIndex);
-			await saveNoteMarkdown(task.note.id, markdown);
+			await saveNoteMarkdown(task.note.id, change(task.note.markdown));
+		} catch (cause) {
+			showNotice(cause instanceof Error ? cause.message : String(cause));
+		} finally {
+			busyKey = null;
+		}
+	}
+
+	function toggleTask(task: Task) {
+		return updateTask(task, (markdown) => toggleTaskAtIndex(markdown, task.taskIndex));
+	}
+
+	function setDue(task: Task, date: string | null) {
+		return updateTask(task, (markdown) => setTaskDueDate(markdown, task.taskIndex, date));
+	}
+
+	function setCompleted(task: Task, date: string | null) {
+		return updateTask(task, (markdown) => setTaskCompletedDate(markdown, task.taskIndex, date));
+	}
+
+	async function reschedule(task: Task, date: string) {
+		if (busyKey !== null) return;
+
+		busyKey = task.key;
+		try {
+			await rescheduleTask(task, date);
+			showNotice(`Moved task to ${formatJournalDate(date)}`);
 		} catch (cause) {
 			showNotice(cause instanceof Error ? cause.message : String(cause));
 		} finally {
@@ -126,7 +156,15 @@
 			</div>
 			<ul class="mt-3 space-y-2">
 				{#each tasks as item (item.key)}
-					<TaskRow task={item} {today} busy={busyKey === item.key} ontoggle={toggleTask} />
+					<TaskRow
+						task={item}
+						{today}
+						busy={busyKey === item.key}
+						ontoggle={toggleTask}
+						ondue={setDue}
+						oncompleted={setCompleted}
+						onreschedule={reschedule}
+					/>
 				{/each}
 			</ul>
 		</section>
@@ -147,13 +185,23 @@
 					{openCount} open {openCount === 1 ? 'task' : 'tasks'} · {completedTotal} completed
 				</p>
 			</div>
-			<a
-				href={resolve('/journal/[date]', { date: today })}
-				class="inline-flex items-center gap-2 rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-medium text-stone-600 transition hover:bg-stone-100 dark:border-stone-800 dark:text-stone-300 dark:hover:bg-stone-900"
-			>
-				<CalendarDays size={14} strokeWidth={2} />
-				Today's Journal
-			</a>
+			<div class="flex shrink-0 items-center gap-2">
+				<button
+					type="button"
+					class="inline-flex items-center gap-2 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-medium text-stone-50 shadow-sm transition hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300"
+					onclick={() => (showAddTask = true)}
+				>
+					<Plus size={14} strokeWidth={2.2} />
+					Add task
+				</button>
+				<a
+					href={resolve('/journal/[date]', { date: today })}
+					class="inline-flex items-center gap-2 rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-medium text-stone-600 transition hover:bg-stone-100 dark:border-stone-800 dark:text-stone-300 dark:hover:bg-stone-900"
+				>
+					<CalendarDays size={14} strokeWidth={2} />
+					Today's Journal
+				</a>
+			</div>
 		</div>
 
 		<div
@@ -298,19 +346,39 @@
 			{:else if filter === 'no-date'}
 				<ul class="space-y-2">
 					{#each noDateTasks as item (item.key)}
-						<TaskRow task={item} {today} busy={busyKey === item.key} ontoggle={toggleTask} />
+						<TaskRow
+							task={item}
+							{today}
+							busy={busyKey === item.key}
+							ontoggle={toggleTask}
+							ondue={setDue}
+							oncompleted={setCompleted}
+							onreschedule={reschedule}
+						/>
 					{/each}
 				</ul>
 			{:else}
 				<ul class="space-y-2">
 					{#each completedTasks as item (item.key)}
-						<TaskRow task={item} {today} busy={busyKey === item.key} ontoggle={toggleTask} />
+						<TaskRow
+							task={item}
+							{today}
+							busy={busyKey === item.key}
+							ontoggle={toggleTask}
+							ondue={setDue}
+							oncompleted={setCompleted}
+							onreschedule={reschedule}
+						/>
 					{/each}
 				</ul>
 			{/if}
 		</div>
 	</div>
 </div>
+
+{#if showAddTask}
+	<AddTaskDialog onclose={() => (showAddTask = false)} />
+{/if}
 
 {#snippet upcomingGroup(group: UpcomingTaskGroup)}
 	<section class="mt-7 first:mt-0">
@@ -324,7 +392,15 @@
 		</div>
 		<ul class="mt-3 space-y-2">
 			{#each group.tasks as item (item.key)}
-				<TaskRow task={item} {today} busy={busyKey === item.key} ontoggle={toggleTask} />
+				<TaskRow
+					task={item}
+					{today}
+					busy={busyKey === item.key}
+					ontoggle={toggleTask}
+					ondue={setDue}
+					oncompleted={setCompleted}
+					onreschedule={reschedule}
+				/>
 			{/each}
 		</ul>
 	</section>

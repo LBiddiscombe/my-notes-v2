@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-06
 **Branch:** `main`
-**Current milestone:** M3 in progress
+**Current milestone:** M3 complete; M4 next
 
 ## Done
 
@@ -46,7 +46,7 @@
 - Markdown ZIP export: `notes/`, `journal/`, referenced attachments and `mynotes-metadata.json`.
 - Mermaid fenced blocks render as SVG in read-only previews.
 
-## In progress: M3 — Tasks
+### M3 — Tasks
 
 - Task parser (`src/lib/utils/tasks.ts`): checklist lines with `-`/`*`/`+`, nesting, `@due(...)` and `@completed(...)`, fenced-code exclusion and CRLF handling.
 - Derived tasks from active Notes with source Note, Tags and Planned Day.
@@ -54,12 +54,14 @@
 - Tasks view (`/tasks`): Today groups (Overdue, Due today, Planned today, Carried over), Upcoming grouped by date, No date, and Completed with Any time / 7 days / 30 days.
 - Tag filter uses AND across the Tags of the containing Notes; Show completed reveals dated completed tasks and a Completed today group, including tasks completed from earlier days or undated tasks.
 - Task rows link back to their Note, show Planned/Due/Completed badges and toggle completion from the view.
-- 22 unit tests in `src/lib/utils/tasks.spec.ts`, plus 4 Tasks e2e tests.
-- Next: reschedule carried-over tasks, add a task to a future Journal day, then run the M3 acceptance checklist.
+- Due Date and Completed Date pickers in each task row, with Clear actions.
+- Reschedule a carried-over task to another Journal day: the Markdown line is moved transactionally, the target entry is created when missing, and the source entry is deleted if it becomes empty.
+- Add Task dialog appends a new `- [ ]` task to a chosen future Journal day.
+- 27 unit tests in `src/lib/utils/tasks.spec.ts`, plus 7 Tasks e2e tests.
 
-## Post-M2 follow-ups
+## Post-M3 follow-ups
 
-M2 is complete. Follow-ups for later milestones:
+M3 is complete. Follow-ups for later milestones:
 
 - Broken-attachment repair/replace action.
 - Richer attachment insertion affordances (visible toolbar button outside slash commands).
@@ -78,9 +80,11 @@ M2 is complete. Follow-ups for later milestones:
 - `src/lib/utils/tags.ts` — tag summaries, AND filters and safe tag rewriting.
 - `src/lib/utils/backlinks.ts` — internal-link parsing and derived Backlinks.
 - `src/lib/utils/markdownImages.ts` — rewrites image references to sized HTML.
-- `src/lib/utils/tasks.ts` — task parsing, Planned Day, buckets, grouping, overdue and carried-over rules.
-- `src/routes/tasks/+page.svelte` — Today/Upcoming/No date/Completed filters, tag filter and completion toggles.
-- `src/lib/components/TaskRow.svelte` — one task row with badges, Note link and checkbox.
+- `src/lib/utils/tasks.ts` — task parsing, Planned Day, buckets, grouping, date edits and carried-over rules.
+- `src/routes/tasks/+page.svelte` — Today/Upcoming/No date/Completed filters, tag filter, completion toggles and rescheduling.
+- `src/lib/components/TaskRow.svelte` — one task row with badges, Note link, checkbox and date pickers.
+- `src/lib/components/AddTaskDialog.svelte` — append a task to a future Journal day.
+- `src/lib/db/tasks.ts` — transactional reschedule and add-to-Journal actions.
 - `src/lib/db/tags.ts` — tag rename/delete transactions.
 - `src/lib/db/attachments.ts` — attachment dedupe, lookup, Blob URLs and file cards.
 - `src/lib/import/` — v1 Dexie parser, HTML→Markdown, preview/apply/undo.

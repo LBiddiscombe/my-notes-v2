@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { CalendarDays, FileText } from '@lucide/svelte';
+	import { CalendarClock, CalendarDays, FileText } from '@lucide/svelte';
 	import { parseJournalDate } from '#lib/utils/date';
 	import { getNoteTitle } from '#lib/utils/search';
 	import { isCarriedOver, isOverdue, type Task } from '#lib/utils/tasks';
@@ -9,13 +9,22 @@
 		task,
 		today,
 		busy = false,
-		ontoggle
+		ontoggle,
+		ondue,
+		oncompleted,
+		onreschedule
 	}: {
 		task: Task;
 		today: string;
 		busy?: boolean;
 		ontoggle: (task: Task) => void;
+		ondue: (task: Task, date: string | null) => void | Promise<void>;
+		oncompleted: (task: Task, date: string | null) => void | Promise<void>;
+		onreschedule: (task: Task, date: string) => void | Promise<void>;
 	} = $props();
+
+	let editing = $state(false);
+	let moveDate = $state('');
 
 	const shortDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
 
@@ -43,6 +52,12 @@
 			return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300';
 		}
 		return 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400';
+	}
+
+	async function handleMove() {
+		if (!moveDate || busy) return;
+		await onreschedule(task, moveDate);
+		editing = false;
 	}
 </script>
 
@@ -96,6 +111,16 @@
 						Completed {task.completedDate ? formatDate(task.completedDate) : 'date unknown'}
 					</span>
 				{/if}
+
+				{#if carried}
+					<button
+						type="button"
+						class="text-[10px] font-medium text-amber-700 underline-offset-2 transition hover:underline dark:text-amber-300"
+						onclick={() => (editing = true)}
+					>
+						Reschedule
+					</button>
+				{/if}
 			</div>
 
 			<div
@@ -121,5 +146,111 @@
 				{/if}
 			</div>
 		</div>
+
+		<button
+			type="button"
+			class="shrink-0 rounded-md p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-40 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+			aria-label={`Edit dates for “${task.text || 'task'}”`}
+			aria-expanded={editing}
+			disabled={busy}
+			onclick={() => (editing = !editing)}
+		>
+			<CalendarClock size={15} strokeWidth={1.8} />
+		</button>
 	</div>
+
+	{#if editing}
+		<div
+			class="mt-3 rounded-xl border border-stone-200 bg-stone-50/80 p-3 pl-10 dark:border-stone-800 dark:bg-stone-950/60"
+		>
+			<div class="flex flex-wrap items-end gap-x-4 gap-y-3">
+				<label class="flex flex-col gap-1">
+					<span class="text-[10px] font-semibold tracking-[0.12em] text-stone-400 uppercase">
+						Due date
+					</span>
+					<span class="flex items-center gap-1.5">
+						<input
+							type="date"
+							value={task.dueDate ?? ''}
+							disabled={busy}
+							onchange={(event) => void ondue(task, event.currentTarget.value || null)}
+							class="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs text-stone-700 outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-500/15 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+						/>
+						{#if task.dueDate}
+							<button
+								type="button"
+								class="text-[10px] text-stone-500 transition hover:text-stone-800 disabled:opacity-40 dark:text-stone-400 dark:hover:text-stone-100"
+								disabled={busy}
+								onclick={() => void ondue(task, null)}
+							>
+								Clear
+							</button>
+						{/if}
+					</span>
+				</label>
+
+				{#if task.checked}
+					<label class="flex flex-col gap-1">
+						<span class="text-[10px] font-semibold tracking-[0.12em] text-stone-400 uppercase">
+							Completed date
+						</span>
+						<span class="flex items-center gap-1.5">
+							<input
+								type="date"
+								value={task.completedDate ?? ''}
+								disabled={busy}
+								onchange={(event) => void oncompleted(task, event.currentTarget.value || null)}
+								class="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs text-stone-700 outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-500/15 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+							/>
+							{#if task.completedDate}
+								<button
+									type="button"
+									class="text-[10px] text-stone-500 transition hover:text-stone-800 disabled:opacity-40 dark:text-stone-400 dark:hover:text-stone-100"
+									disabled={busy}
+									onclick={() => void oncompleted(task, null)}
+								>
+									Clear
+								</button>
+							{/if}
+						</span>
+					</label>
+				{/if}
+
+				{#if carried}
+					<label class="flex flex-col gap-1">
+						<span class="text-[10px] font-semibold tracking-[0.12em] text-stone-400 uppercase">
+							Move to Journal day
+						</span>
+						<span class="flex items-center gap-1.5">
+							<input
+								type="date"
+								bind:value={moveDate}
+								min={today}
+								disabled={busy}
+								class="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs text-stone-700 outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-500/15 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+							/>
+							<button
+								type="button"
+								class="rounded-lg bg-stone-900 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300"
+								disabled={busy || !moveDate}
+								onclick={() => void handleMove()}
+							>
+								Move task
+							</button>
+						</span>
+					</label>
+				{/if}
+			</div>
+
+			<div class="mt-3 flex justify-end">
+				<button
+					type="button"
+					class="text-[10px] font-medium text-stone-500 transition hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100"
+					onclick={() => (editing = false)}
+				>
+					Done
+				</button>
+			</div>
+		</div>
+	{/if}
 </li>

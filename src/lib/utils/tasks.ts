@@ -50,6 +50,8 @@ const DUE_RE = /@due\((\d{4}-\d{2}-\d{2})\)/g;
 const COMPLETED_RE = /@completed\((\d{4}-\d{2}-\d{2})\)/g;
 const DUE_TOKEN_RE = /\s*@due\((\d{4}-\d{2}-\d{2})\)/g;
 const COMPLETED_TOKEN_RE = /\s*@completed\((\d{4}-\d{2}-\d{2})\)/g;
+const DUE_ANY_RE = /\s*@due\([^)]*\)/g;
+const COMPLETED_ANY_RE = /\s*@completed\([^)]*\)/g;
 const FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 
 /**
@@ -133,6 +135,44 @@ export function getTaskBucket(task: Task, today = todayISO()): TaskBucket {
 	if (task.plannedDay) return task.plannedDay <= today ? 'today' : 'upcoming';
 
 	return 'no-date';
+}
+
+/** Sets, replaces or clears a task's Due Date. */
+export function setTaskDueDate(markdown: string, taskIndex: number, date: string | null): string {
+	return updateTaskAtIndex(markdown, taskIndex, (rest) => withTaskDate(rest, 'due', date));
+}
+
+/** Sets, replaces or clears a task's Completed Date. */
+export function setTaskCompletedDate(
+	markdown: string,
+	taskIndex: number,
+	date: string | null
+): string {
+	return updateTaskAtIndex(markdown, taskIndex, (rest) => withTaskDate(rest, 'completed', date));
+}
+
+/**
+ * Removes a task line from Markdown and returns it, ready to be appended to
+ * another Journal Entry. The remaining body is tidied but not otherwise changed.
+ */
+export function takeTaskAtIndex(
+	markdown: string,
+	taskIndex: number
+): { line: string; markdown: string } | undefined {
+	const parsed = parseTaskLines(markdown)[taskIndex];
+	if (!parsed) return undefined;
+
+	const lines = markdown.split(/\r?\n/);
+	const [line] = lines.splice(parsed.line, 1);
+	if (line === undefined) return undefined;
+
+	return { line, markdown: tidyJournalMarkdown(lines.join('\n')) };
+}
+
+/** Appends a task line to a Journal body with a blank line between blocks. */
+export function appendTaskLine(markdown: string, line: string): string {
+	const body = markdown.trim();
+	return body ? `${body}\n\n${line.trim()}\n` : `${line.trim()}\n`;
 }
 
 /** The date a task is grouped under: its Due Date, else its Planned Day. */
@@ -260,6 +300,37 @@ function compareDates(a: string | undefined, b: string | undefined): number {
 
 function compareText(a: Task, b: Task): number {
 	return a.text.localeCompare(b.text);
+}
+
+function updateTaskAtIndex(
+	markdown: string,
+	taskIndex: number,
+	update: (rest: string) => string
+): string {
+	const parsed = parseTaskLines(markdown)[taskIndex];
+	if (!parsed) return markdown;
+
+	const lines = markdown.split(/\r?\n/);
+	const line = lines[parsed.line];
+	const match = line?.match(TASK_LINE_RE);
+	if (line === undefined || !match) return markdown;
+
+	const rest = match[4] ?? '';
+	const prefix = line.slice(0, line.length - rest.length);
+	lines[parsed.line] = `${prefix}${update(rest)}`.trimEnd();
+	return lines.join('\n');
+}
+
+function withTaskDate(rest: string, kind: 'due' | 'completed', date: string | null): string {
+	if (date !== null && !isValidJournalDate(date)) return rest;
+
+	const pattern = kind === 'due' ? DUE_ANY_RE : COMPLETED_ANY_RE;
+	const text = rest.replace(pattern, '').trim();
+	return date ? `${text} @${kind}(${date})`.trim() : text;
+}
+
+function tidyJournalMarkdown(markdown: string): string {
+	return markdown.replace(/\n{3,}/g, '\n\n').trim();
 }
 
 function getNoteKey(note: Note): string {

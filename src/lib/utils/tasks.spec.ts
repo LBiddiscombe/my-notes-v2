@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Note } from '#lib/types';
 import {
+	appendTaskLine,
 	collectTasks,
 	filterTasksByTags,
 	getCompletedTasks,
@@ -14,6 +15,9 @@ import {
 	isCarriedOver,
 	isOverdue,
 	parseTaskLines,
+	setTaskCompletedDate,
+	setTaskDueDate,
+	takeTaskAtIndex,
 	type Task
 } from './tasks';
 
@@ -123,6 +127,55 @@ describe('task parser', () => {
 		);
 
 		expect(tasks.map((parsed) => parsed.text)).toEqual(['Real']);
+	});
+});
+
+describe('task Markdown edits', () => {
+	it('sets, replaces and clears a Due Date', () => {
+		const markdown = '- [ ] Ship it';
+
+		const added = setTaskDueDate(markdown, 0, '2026-12-11');
+		expect(added).toBe('- [ ] Ship it @due(2026-12-11)');
+
+		const replaced = setTaskDueDate(`${added}\n- [x] Done @completed(2026-12-01)`, 0, '2026-12-12');
+		expect(replaced).toContain('- [ ] Ship it @due(2026-12-12)');
+		expect(replaced).toContain('- [x] Done @completed(2026-12-01)');
+
+		expect(setTaskDueDate(added, 0, null)).toBe('- [ ] Ship it');
+		expect(setTaskDueDate(markdown, 0, '2026-13-40')).toBe(markdown);
+	});
+
+	it('sets and clears a Completed Date', () => {
+		const checked = '- [x] Done';
+
+		expect(setTaskCompletedDate(checked, 0, '2026-12-06')).toBe(
+			'- [x] Done @completed(2026-12-06)'
+		);
+		expect(setTaskCompletedDate('- [x] Done @completed(2026-12-06)', 0, null)).toBe('- [x] Done');
+	});
+
+	it('edits the right task when a fenced code block contains a fake task', () => {
+		const markdown = ['```md', '- [ ] Fake', '```', '', '- [ ] Real'].join('\n');
+
+		expect(setTaskDueDate(markdown, 0, '2026-12-11')).toContain('```md\n- [ ] Fake\n```');
+		expect(setTaskDueDate(markdown, 0, '2026-12-11')).toContain('- [ ] Real @due(2026-12-11)');
+	});
+
+	it('takes a task out of Markdown and returns the line', () => {
+		const markdown = ['#journal', '', '- [ ] First', '- [ ] Second', '', 'Tail'].join('\n');
+		const taken = takeTaskAtIndex(markdown, 0);
+
+		expect(taken?.line).toBe('- [ ] First');
+		expect(taken?.markdown).toBe(['#journal', '', '- [ ] Second', '', 'Tail'].join('\n'));
+		expect(takeTaskAtIndex('- [ ] Only', 0)?.markdown).toBe('');
+		expect(takeTaskAtIndex(markdown, 5)).toBeUndefined();
+	});
+
+	it('appends a task with one blank line between blocks', () => {
+		expect(appendTaskLine('', '- [ ] First')).toBe('- [ ] First\n');
+		expect(appendTaskLine('#journal\n\nBody\n\n', '- [ ] Next')).toBe(
+			'#journal\n\nBody\n\n- [ ] Next\n'
+		);
 	});
 });
 
