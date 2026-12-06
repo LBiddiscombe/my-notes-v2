@@ -167,12 +167,32 @@ body {
 	border-color: rgb(168 162 158);
 }
 
+/* A full static Markdown render used for printing; CodeMirror only keeps visible lines. */
+.print-document {
+	position: fixed;
+	top: 0;
+	left: -10000px;
+	width: 52rem;
+	background: #fff;
+	color: #111;
+}
+
 /* Printing keeps only the note or journal entry content, on a light page. */
 @page {
 	margin: 18mm;
 }
 
 @media print {
+	.print-document {
+		position: static;
+		left: auto;
+		width: auto;
+	}
+
+	.note-printing .note-editor-live,
+	.journal-day-printing .journal-day-editor {
+		display: none !important;
+	}
 	html,
 	body {
 		height: auto !important;
@@ -192,6 +212,26 @@ body {
 		--editor-inline-code-bg: #f5f5f4;
 		--editor-inline-code-fg: #1c1917;
 		--editor-table-head: #f5f5f4;
+	}
+
+	/* Keep prose readable on paper even when the app is in dark mode. */
+	.prose {
+		--tw-prose-body: #1c1917;
+		--tw-prose-headings: #0c0a09;
+		--tw-prose-lead: #44403c;
+		--tw-prose-links: #1d4ed8;
+		--tw-prose-bold: #0c0a09;
+		--tw-prose-counters: #57534e;
+		--tw-prose-bullets: #a8a29e;
+		--tw-prose-hr: #e7e5e4;
+		--tw-prose-quotes: #44403c;
+		--tw-prose-quote-borders: #d6d3d1;
+		--tw-prose-captions: #57534e;
+		--tw-prose-code: #1c1917;
+		--tw-prose-pre-code: #1c1917;
+		--tw-prose-pre-bg: #f5f5f4;
+		--tw-prose-th-borders: #d6d3d1;
+		--tw-prose-td-borders: #e7e5e4;
 	}
 
 	/* The journal prints only the day whose Print action was used. */

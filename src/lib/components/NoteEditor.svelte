@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Check, CircleAlert, Loader2, Printer, Star, Trash2 } from '@lucide/svelte';
 	import Editor from '#lib/components/Editor.svelte';
+	import MarkdownPreview from '#lib/components/MarkdownPreview.svelte';
 	import {
 		renamePageNote,
 		restoreNote,
@@ -18,6 +19,7 @@
 	import { getBacklinks } from '#lib/utils/backlinks';
 	import { formatJournalDate } from '#lib/utils/date';
 	import { getExplicitTitle, getTags, getTitle } from '#lib/utils/markdown';
+	import { waitForPrintableContent } from '#lib/utils/print';
 
 	interface Props {
 		note: Note;
@@ -35,6 +37,9 @@
 	let bookmarked = $state(untrack(() => note.bookmarked ?? false));
 	let bookmarking = $state(false);
 	let deleting = $state(false);
+	let printing = $state(false);
+	let printMarkdown = $state<string | null>(null);
+	let printRoot = $state<HTMLElement>();
 
 	const title = $derived(getTitle(markdown));
 	const tags = $derived(getTags(markdown));
@@ -83,6 +88,27 @@
 		} finally {
 			bookmarking = false;
 		}
+	}
+
+	async function printNote() {
+		if (printing) return;
+
+		printing = true;
+		printMarkdown = markdown;
+		await tick();
+		if (printRoot) await waitForPrintableContent(printRoot);
+
+		const cleanup = () => {
+			clearTimeout(timer);
+			printMarkdown = null;
+			printing = false;
+			window.removeEventListener('afterprint', cleanup);
+		};
+
+		let timer: ReturnType<typeof setTimeout>;
+		window.addEventListener('afterprint', cleanup);
+		window.print();
+		timer = setTimeout(cleanup, 3000);
 	}
 
 	async function moveToTrash() {
@@ -184,7 +210,7 @@
 	<title>{title} · My Notes</title>
 </svelte:head>
 
-<div class="flex h-full flex-col print:block">
+<div class="flex h-full flex-col print:block" class:note-printing={printMarkdown !== null}>
 	<header
 		class="shrink-0 border-b border-stone-200/80 bg-white/60 px-4 py-2.5 backdrop-blur sm:px-6 dark:border-stone-800/80 dark:bg-stone-950/60 print:hidden"
 	>
@@ -218,7 +244,8 @@
 				<button
 					type="button"
 					class="rounded-md p-1 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
-					onclick={() => window.print()}
+					onclick={() => void printNote()}
+					disabled={printing}
 					aria-label="Print note"
 					title="Print note"
 				>
@@ -262,7 +289,7 @@
 		</div>
 	</header>
 
-	<div class="min-h-0 flex-1 print:block">
+	<div class="note-editor-live min-h-0 flex-1 print:block">
 		<Editor
 			content={note.markdown}
 			{autofocus}
@@ -308,6 +335,12 @@
 			class="shrink-0 border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300 print:hidden"
 		>
 			Could not save: {error}
+		</div>
+	{/if}
+
+	{#if printMarkdown !== null}
+		<div class="print-document" bind:this={printRoot} aria-hidden="true">
+			<MarkdownPreview markdown={printMarkdown} />
 		</div>
 	{/if}
 </div>

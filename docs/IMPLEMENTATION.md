@@ -79,8 +79,9 @@
 - Theme picker in Settings; 3 theme unit tests and 1 theme e2e test.
 - Print actions on Page Notes and Journal Entries.
 - Print stylesheet hides the sidebar, mobile header, note chrome, actions and backlinks, forces a light page and expands the CodeMirror content.
+- Printing uses a full static Markdown render instead of the CodeMirror viewport, so long notes, off-screen images and Mermaid diagrams survive.
 - The journal prints only the day whose Print action was used.
-- 2 print e2e tests covering the actions, print-media chrome and single-day isolation.
+- 2 print e2e tests covering the actions, print-media chrome, single-day isolation, images and Mermaid.
 
 ## M4 — Safety & Polish plan
 
@@ -164,6 +165,7 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 - `src/lib/utils/storage.ts` — persistent-storage request, storage status/quota and byte formatting.
 - `src/lib/utils/backupStatus.ts` — 7-day backup reminder rule.
 - `src/lib/utils/theme.ts` — theme values, system resolution, localStorage mirror and pre-paint application.
+- `src/lib/utils/print.ts` — waits for previews, attachments and Mermaid before printing.
 - `src/app.html` — inline theme bootstrap before the first paint.
 - `src/routes/layout.css` — `data-theme` dark variant and editor colour variables.
 - `src/routes/settings/+page.svelte` — storage status, last backup and reminder.

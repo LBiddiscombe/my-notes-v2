@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { Check, CircleAlert, Loader2, Printer, Star, Trash2 } from '@lucide/svelte';
 	import Editor from '#lib/components/Editor.svelte';
@@ -15,6 +15,7 @@
 	import type { Note } from '#lib/types';
 	import { formatJournalDate, todayISO } from '#lib/utils/date';
 	import { getTags } from '#lib/utils/markdown';
+	import { waitForPrintableContent } from '#lib/utils/print';
 
 	interface Props {
 		date: string;
@@ -36,6 +37,9 @@
 	let bookmarking = $state(false);
 	let deleting = $state(false);
 	let editorVersion = $state(0);
+	let printing = $state(false);
+	let printMarkdown = $state<string | null>(null);
+	let printRoot = $state<HTMLElement>();
 	let wasActive = untrack(() => active);
 
 	const label = $derived(formatJournalDate(date));
@@ -145,22 +149,38 @@
 		}
 	}
 
-	function printDay() {
+	async function printDay() {
+		if (printing) return;
+
 		const section = document.getElementById(`journal-day-${date}`);
 		if (!section) return;
+
+		printing = true;
+
+		if (active) {
+			printMarkdown = markdown;
+			await tick();
+			if (printRoot) await waitForPrintableContent(printRoot);
+		} else {
+			await waitForPrintableContent(section);
+		}
 
 		document.body.classList.add('printing-journal');
 		section.classList.add('print-journal-day');
 
 		const cleanup = () => {
+			clearTimeout(timer);
 			section.classList.remove('print-journal-day');
 			document.body.classList.remove('printing-journal');
+			printMarkdown = null;
+			printing = false;
 			window.removeEventListener('afterprint', cleanup);
 		};
 
+		let timer: ReturnType<typeof setTimeout>;
 		window.addEventListener('afterprint', cleanup);
 		window.print();
-		setTimeout(cleanup, 1000);
+		timer = setTimeout(cleanup, 3000);
 	}
 
 	function handlePreviewClick(event: MouseEvent) {
@@ -179,6 +199,7 @@
 	id={`journal-day-${date}`}
 	class="journal-day scroll-mt-14 border-b border-stone-200/70 dark:border-stone-800/70"
 	class:journal-day-active={active}
+	class:journal-day-printing={printMarkdown !== null}
 >
 	<header class="mx-auto flex max-w-[52rem] items-start justify-between gap-3 px-4 pt-6 pb-2">
 		<div class="flex min-w-0 flex-wrap items-center gap-2">
@@ -236,7 +257,7 @@
 				<button
 					type="button"
 					class="rounded-md p-1 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
-					onclick={printDay}
+					onclick={() => void printDay()}
 					aria-label="Print journal entry"
 					title="Print journal entry"
 				>
@@ -290,6 +311,12 @@
 			class="border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300 print:hidden"
 		>
 			Could not save: {error}
+		</div>
+	{/if}
+
+	{#if printMarkdown !== null}
+		<div class="print-document" bind:this={printRoot} aria-hidden="true">
+			<MarkdownPreview markdown={printMarkdown} />
 		</div>
 	{/if}
 </section>

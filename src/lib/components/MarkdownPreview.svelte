@@ -204,6 +204,8 @@
 		const source = markdown;
 		let cancelled = false;
 
+		if (container) container.dataset.previewReady = 'false';
+
 		void getPurify().then((purify) => {
 			if (cancelled) return;
 
@@ -219,7 +221,11 @@
 				ADD_ATTR: ['checked', 'disabled', 'type', 'data-attachment-src', 'width']
 			});
 
-			void tick().then(() => decorate(source));
+			void tick().then(() => {
+				if (cancelled) return;
+				decorate(source);
+				if (container) container.dataset.previewReady = 'true';
+			});
 		});
 
 		return () => {
