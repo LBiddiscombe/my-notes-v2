@@ -7,7 +7,7 @@
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import { startNotes } from '#lib/stores/notes.svelte';
-	import { seedIfEmpty } from '#lib/db/notes';
+	import { seedIfEmpty } from '#lib/db/seed';
 
 	let { children }: LayoutProps = $props();
 	let mobileOpen = $state(false);

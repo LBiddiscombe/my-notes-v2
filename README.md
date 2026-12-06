@@ -34,6 +34,7 @@ A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ord
 - Bookmarks view, star controls and a compact sidebar section.
 - Global sidebar search across titles, dates, tags and bodies, with ranked results, snippets and `Cmd/Ctrl+K`.
 - Mermaid fenced blocks render as SVG in read-only previews.
+- Fresh databases include a Welcome note and a linked **Kitchen Sink** note covering every supported Markdown element, plus a sample image and file attachment.
 
 ### Journal
 
@@ -123,4 +124,4 @@ NO_PROXY='*' npm run test:e2e
 
 ## Data
 
-The database is `my-notes-v2` in IndexedDB. To reset during development, open DevTools → Application → IndexedDB → delete `my-notes-v2`, then reload. The seeded welcome note will be recreated on the next load.
+The database is `my-notes-v2` in IndexedDB. To reset during development, open DevTools → Application → IndexedDB → delete `my-notes-v2`, then reload. The seeded Welcome and Kitchen Sink notes will be recreated on the next load.

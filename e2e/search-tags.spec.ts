@@ -9,11 +9,11 @@ test('global search finds a body match and opens the note', async ({ page }) => 
 
 	const result = page.locator('aside a', { hasText: 'Welcome to My Notes' }).first();
 	await expect(result).toBeVisible();
-	await expect(page.locator('aside')).toContainText('WYSIWYG decorations');
+	await expect(page.locator('aside')).toContainText('WYSIWYG');
 
 	await result.click();
 	await expect(page).toHaveURL(/\/notes\/welcome-to-my-notes$/);
-	await expect(page.locator('.cm-content')).toContainText('WYSIWYG decorations');
+	await expect(page.locator('.cm-content')).toContainText('WYSIWYG');
 });
 
 test('the Tags view counts, filters and renames tags', async ({ page }) => {

@@ -217,31 +217,3 @@ export async function undoPageNoteRename(
 export async function softDeleteNote(id: number): Promise<void> {
 	await db.notes.update(id, { deletedAt: new Date() });
 }
-
-export async function seedIfEmpty(): Promise<void> {
-	if ((await db.notes.count()) > 0) return;
-
-	const now = new Date();
-	await db.notes.add({
-		kind: 'page',
-		slug: 'welcome-to-my-notes',
-		bookmarked: true,
-		createdAt: now,
-		updatedAt: now,
-		markdown: `# Welcome to My Notes
-
-This is the v2 vertical slice. **Markdown is the source of truth**, and this editor is CodeMirror with WYSIWYG decorations.
-
-## Try it
-
-- Write in this note and reload the page: your content persists in IndexedDB.
-- Type \`/\` on a new line for the slash command menu.
-- Press \`Cmd/Ctrl+Enter\` on a list item to cycle list → unchecked task → checked task.
-
-- [ ] Turn this into a checked task
-- [x] Delete this welcome note when you are ready
-
-#getting-started
-`
-	});
-}

@@ -23,7 +23,7 @@ const codeBlockPlugin = ViewPlugin.define(
 );
 
 const decorate = (view: EditorView) => {
-	const builder = new RangeSetBuilder<Decoration>();
+	const ranges: Array<{ from: number; to: number; decoration: Decoration }> = [];
 
 	for (const visibleRange of view.visibleRanges) {
 		for (let position = visibleRange.from; position < visibleRange.to;) {
@@ -34,17 +34,25 @@ const decorate = (view: EditorView) => {
 				to: line.to,
 				enter({ type, from, to }) {
 					if (type.name === 'FencedCode' || type.name === 'CodeBlock') {
-						builder.add(line.from, line.from, codeBlockDecoration);
+						ranges.push({ from: line.from, to: line.from, decoration: codeBlockDecoration });
 
 						const openLine = view.state.doc.lineAt(from);
 						const closeLine = view.state.doc.lineAt(to);
 
 						if (openLine.number === line.number) {
-							builder.add(line.from, line.from, codeBlockOpenDecoration);
+							ranges.push({
+								from: line.from,
+								to: line.from,
+								decoration: codeBlockOpenDecoration
+							});
 						}
 
 						if (closeLine.number === line.number) {
-							builder.add(line.from, line.from, codeBlockCloseDecoration);
+							ranges.push({
+								from: line.from,
+								to: line.from,
+								decoration: codeBlockCloseDecoration
+							});
 						}
 
 						return false;
@@ -61,12 +69,24 @@ const decorate = (view: EditorView) => {
 									if (markFrom === inlineCode.from) {
 										inlineCode.innerFrom = markTo;
 
-										builder.add(markFrom, markTo, codeOpenDecoration);
+										ranges.push({
+											from: markFrom,
+											to: markTo,
+											decoration: codeOpenDecoration
+										});
 									} else if (markTo === inlineCode.to) {
 										inlineCode.innerTo = markFrom;
 
-										builder.add(inlineCode.innerFrom, inlineCode.innerTo, codeDecoration);
-										builder.add(markFrom, markTo, codeCloseDecoration);
+										ranges.push({
+											from: inlineCode.innerFrom,
+											to: inlineCode.innerTo,
+											decoration: codeDecoration
+										});
+										ranges.push({
+											from: markFrom,
+											to: markTo,
+											decoration: codeCloseDecoration
+										});
 									}
 								}
 							}
@@ -79,6 +99,10 @@ const decorate = (view: EditorView) => {
 		}
 	}
 
+	ranges.sort((a, b) => a.from - b.from || a.decoration.startSide - b.decoration.startSide);
+
+	const builder = new RangeSetBuilder<Decoration>();
+	for (const { from, to, decoration } of ranges) builder.add(from, to, decoration);
 	return builder.finish();
 };
 

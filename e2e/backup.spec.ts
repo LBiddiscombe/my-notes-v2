@@ -36,7 +36,7 @@ test('full backup restores notes and attachments over current data', async ({ pa
 	await page.goto('/settings/backup');
 	await page.locator('#restore-backup').setInputFiles(backupPath);
 	await preRestorePromise;
-	await expect(page.getByText(/Restored 5 notes/).first()).toBeVisible();
+	await expect(page.getByText(/Restored 6 notes/).first()).toBeVisible();
 
 	await page.goto('/notes');
 	await expect(page.getByText('Project Alpha').first()).toBeVisible();

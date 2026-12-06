@@ -17,6 +17,7 @@
 - v1 Dexie JSON import: preview, Space→Tag, HTML→Markdown, journals, bookmarks, links, images, idempotency and undo.
 - Attachment Blob store, SHA-256 dedupe, stable paths and Blob URL rendering.
 - Full ZIP backup/restore with attachments and a pre-restore backup.
+- Fresh databases seed a Welcome note and a linked Kitchen Sink note demonstrating every renderer feature, with a sample image and file attachment.
 
 ### M2 — Windowed Journal
 
@@ -86,6 +87,8 @@ M3 is complete. Follow-ups for later milestones:
 - `src/lib/components/TaskRow.svelte` — one task row with badges, Note link, checkbox and date pickers.
 - `src/lib/components/AddTaskDialog.svelte` — append a task to a future Journal day.
 - `src/lib/db/tasks.ts` — transactional reschedule and add-to-Journal actions.
+- `src/lib/db/seed.ts` — default Welcome/Kitchen Sink notes and sample attachments.
+- `src/lib/db/seed/kitchen-sink.md` — the seeded renderer tour, with attachment/date placeholders.
 - `src/lib/editor/extensions/wysiwygMarkdown/dueDates.ts` — the `@` Due Date completion and custom-picker hand-off.
 - `src/lib/db/tags.ts` — tag rename/delete transactions.
 - `src/lib/db/attachments.ts` — attachment dedupe, lookup, Blob URLs and file cards.
