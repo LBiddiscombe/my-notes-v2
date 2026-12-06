@@ -7,8 +7,10 @@
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import { startNotes } from '#lib/stores/notes.svelte';
+	import { startSettings } from '#lib/stores/settings.svelte';
 	import { seedIfEmpty } from '#lib/db/seed';
 	import { purgeExpiredTrash } from '#lib/db/notes';
+	import { ensurePersistentStorageRequested } from '#lib/utils/storage';
 
 	let { children }: LayoutProps = $props();
 	let mobileOpen = $state(false);
@@ -24,7 +26,9 @@
 		} catch (error) {
 			console.error('Unable to purge expired Trash', error);
 		}
+		void ensurePersistentStorageRequested();
 		startNotes();
+		startSettings();
 	});
 </script>
 

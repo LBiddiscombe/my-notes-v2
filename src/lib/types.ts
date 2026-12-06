@@ -44,3 +44,9 @@ export interface ImportBatch {
 		attachments: number;
 	};
 }
+
+/** A key/value app setting. */
+export interface Setting {
+	key: string;
+	value: unknown;
+}

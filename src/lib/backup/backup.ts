@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { db } from '#lib/db/db';
-import type { Attachment, ImportBatch, Note } from '#lib/types';
+import { recordBackup, LOCAL_ONLY_SETTING_KEYS } from '#lib/db/settings';
+import type { Attachment, ImportBatch, Note, Setting } from '#lib/types';
 import { todayISO } from '#lib/utils/date';
 import { getTitle } from '#lib/utils/markdown';
 
@@ -10,6 +11,7 @@ interface BackupManifest {
 	notes: Note[];
 	attachments: Array<Omit<Attachment, 'blob'>>;
 	importBatches: ImportBatch[];
+	settings?: Setting[];
 }
 
 export interface RestoreResult {
@@ -36,10 +38,11 @@ export function downloadBlob(blob: Blob, filename: string) {
 }
 
 export async function createBackupBlob(): Promise<Blob> {
-	const [notes, attachments, importBatches] = await Promise.all([
+	const [notes, attachments, importBatches, settings] = await Promise.all([
 		db.notes.toArray(),
 		db.attachments.toArray(),
-		db.importBatches.toArray()
+		db.importBatches.toArray(),
+		db.settings.toArray()
 	]);
 
 	const manifest: BackupManifest = {
@@ -54,7 +57,8 @@ export async function createBackupBlob(): Promise<Blob> {
 			hash: attachment.hash,
 			createdAt: attachment.createdAt
 		})),
-		importBatches
+		importBatches,
+		settings
 	};
 
 	const files: Record<string, Uint8Array> = {
@@ -74,6 +78,12 @@ export async function createBackupBlob(): Promise<Blob> {
 export async function downloadBackup(prefix?: string): Promise<void> {
 	const blob = await createBackupBlob();
 	downloadBlob(blob, backupFilename(prefix));
+
+	try {
+		await recordBackup();
+	} catch (error) {
+		console.error('Unable to record the backup time', error);
+	}
 }
 
 export async function createMarkdownExportBlob(): Promise<Blob> {
@@ -185,11 +195,24 @@ export async function restoreBackup(file: File): Promise<RestoreResult> {
 		});
 	}
 
-	await db.transaction('rw', db.notes, db.attachments, db.importBatches, async () => {
+	await db.transaction('rw', db.notes, db.attachments, db.importBatches, db.settings, async () => {
 		await Promise.all([db.notes.clear(), db.attachments.clear(), db.importBatches.clear()]);
 		if (notes.length > 0) await db.notes.bulkAdd(notes);
 		if (attachments.length > 0) await db.attachments.bulkAdd(attachments);
 		if (batches.length > 0) await db.importBatches.bulkAdd(batches);
+
+		// Older backups have no settings; keep the current ones rather than wiping them.
+		if (Array.isArray(manifest.settings)) {
+			const localOnly = await db.settings
+				.filter((setting) => LOCAL_ONLY_SETTING_KEYS.has(setting.key))
+				.toArray();
+			const restoredSettings = manifest.settings.filter(
+				(setting) => !LOCAL_ONLY_SETTING_KEYS.has(setting.key)
+			);
+			await db.settings.clear();
+			const merged = [...localOnly, ...restoredSettings];
+			if (merged.length > 0) await db.settings.bulkPut(merged);
+		}
 	});
 
 	return {

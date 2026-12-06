@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-06
 **Branch:** `main`
-**Current milestone:** M4 in progress (step 1 complete; step 2 next)
+**Current milestone:** M4 in progress (steps 1–2 complete; step 3 next)
 
 ## Done
 
@@ -68,10 +68,16 @@
 - Permanent delete and Empty Trash remove Attachments no remaining Note references, including Notes still in Trash.
 - Notes deleted more than 30 days ago are purged on app start.
 - 4 database unit tests for soft delete, restore, permanent delete, expiry and attachment GC, plus 4 Trash e2e tests.
+- Dexie `settings` table (schema v3) for app preferences and the last backup time.
+- Persistent storage is requested once on first run; Settings shows persisted status, usage and quota.
+- Every successful full backup records its time; Settings shows the last backup.
+- The sidebar and Settings show a non-blocking reminder when there has been no backup in 7 days.
+- Backups now include settings, while browser-local settings (backup time, storage request) are preserved on restore.
+- 4 settings database tests and 4 backup-reminder unit tests, plus 2 Settings e2e tests.
 
 ## M4 — Safety & Polish plan
 
-Ordered so each step ships independently and ends with checks plus tests. Step 1 is complete; step 2 is next.
+Ordered so each step ships independently and ends with checks plus tests. Steps 1–2 are complete; step 3 is next.
 
 ### 1. Trash, permanent delete and attachment GC
 
@@ -84,10 +90,10 @@ Ordered so each step ships independently and ends with checks plus tests. Step 1
 
 ### 2. Settings table, persistent storage and backup reminder
 
-- [ ] Add a Dexie `settings` table (version 3) for theme and `lastBackupAt`.
-- [ ] Request `navigator.storage.persist()` on first run; show persisted status, usage and quota in Settings.
-- [ ] Record the time of each successful full backup.
-- [ ] Show a non-blocking reminder when the last backup is older than 7 days (or none exists).
+- [x] Add a Dexie `settings` table (version 3) for theme and `lastBackupAt`.
+- [x] Request `navigator.storage.persist()` on first run; show persisted status, usage and quota in Settings.
+- [x] Record the time of each successful full backup.
+- [x] Show a non-blocking reminder when the last backup is older than 7 days (or none exists).
 
 ### 3. Theme control
 
@@ -146,12 +152,19 @@ Ordered so each step ships independently and ends with checks plus tests. Step 1
 - `src/lib/db/tags.ts` — tag rename/delete transactions.
 - `src/lib/db/attachments.ts` — attachment dedupe, lookup, Blob URLs and file cards.
 - `src/lib/db/notes.ts` — Note CRUD, rename, soft delete, restore, permanent delete and Trash expiry.
+- `src/lib/db/settings.ts` — key/value settings, last backup time and local-only setting keys.
+- `src/lib/stores/settings.svelte.ts` — live last-backup state for Settings and the sidebar.
+- `src/lib/utils/storage.ts` — persistent-storage request, storage status/quota and byte formatting.
+- `src/lib/utils/backupStatus.ts` — 7-day backup reminder rule.
+- `src/routes/settings/+page.svelte` — storage status, last backup and reminder.
 - `src/routes/trash/+page.svelte` — Trash list, restore, permanent delete and Empty Trash.
 - `src/lib/db/trash.spec.ts` — Trash and attachment-GC database tests.
+- `src/lib/db/settings.spec.ts` — settings and storage-request tests.
 - `e2e/trash.spec.ts` — delete, restore and permanent-delete flows.
+- `e2e/settings.spec.ts` — storage status and backup-reminder flows.
 - `src/lib/import/` — v1 Dexie parser, HTML→Markdown, preview/apply/undo.
 - `src/lib/backup/backup.ts` — full ZIP backup/restore and Markdown ZIP export.
-- `src/lib/db/db.ts` — Dexie v1→v2 schema (`notes`, `attachments`, `importBatches`).
+- `src/lib/db/db.ts` — Dexie v1→v3 schema (`notes`, `attachments`, `importBatches`, `settings`).
 
 ## Verification
 

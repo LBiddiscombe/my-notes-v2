@@ -12,11 +12,14 @@
 		Settings,
 		Star,
 		Tags,
-		Trash2
+		Trash2,
+		TriangleAlert
 	} from '@lucide/svelte';
 	import { formatDistanceToNow } from 'date-fns';
 	import { notesState } from '#lib/stores/notes.svelte';
+	import { settingsState } from '#lib/stores/settings.svelte';
 	import type { Note } from '#lib/types';
+	import { isBackupStale } from '#lib/utils/backupStatus';
 	import { getExcerpt, getTags, getTitle } from '#lib/utils/markdown';
 	import { getNoteTitle, searchNotes } from '#lib/utils/search';
 	import { activeTagsFromUrl } from '#lib/utils/tags';
@@ -48,6 +51,7 @@
 	const filterTags = $derived(activeTagsFromUrl(page.url.pathname, page.url.searchParams));
 	const searchResults = $derived(searchNotes(notesState.notes, debouncedQuery, filterTags));
 	const isSearching = $derived(debouncedQuery.trim().length > 0);
+	const needsBackup = $derived(!settingsState.loading && isBackupStale(settingsState.lastBackupAt));
 
 	$effect(() => {
 		const value = query;
@@ -341,6 +345,16 @@
 	</div>
 
 	<footer class="border-t border-stone-200/70 px-4 py-3 dark:border-stone-800">
+		{#if needsBackup}
+			<a
+				href={resolve('/settings/backup')}
+				onclick={closeAfterNavigate}
+				class="mb-2 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-800 transition hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200 dark:hover:bg-amber-950/50"
+			>
+				<TriangleAlert size={13} strokeWidth={2} class="shrink-0" />
+				Back up your notes
+			</a>
+		{/if}
 		<a
 			href={resolve('/settings')}
 			onclick={closeAfterNavigate}

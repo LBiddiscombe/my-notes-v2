@@ -1,6 +1,61 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { DatabaseBackup, FileUp, HardDrive, ShieldCheck } from '@lucide/svelte';
+	import { formatDistanceToNow } from 'date-fns';
+	import {
+		DatabaseBackup,
+		FileUp,
+		HardDrive,
+		Loader2,
+		ShieldCheck,
+		TriangleAlert
+	} from '@lucide/svelte';
+	import { showNotice } from '#lib/stores/notice.svelte';
+	import { settingsState } from '#lib/stores/settings.svelte';
+	import { BACKUP_REMINDER_DAYS, isBackupStale } from '#lib/utils/backupStatus';
+	import {
+		formatBytes,
+		getStorageStatus,
+		requestPersistentStorage,
+		type StorageStatus
+	} from '#lib/utils/storage';
+
+	let storage = $state<StorageStatus | null>(null);
+	let storageError = $state('');
+	let requesting = $state(false);
+
+	const needsBackup = $derived(!settingsState.loading && isBackupStale(settingsState.lastBackupAt));
+
+	onMount(() => {
+		void refreshStorage();
+	});
+
+	async function refreshStorage() {
+		storageError = '';
+		try {
+			storage = await getStorageStatus();
+		} catch (cause) {
+			storageError = cause instanceof Error ? cause.message : String(cause);
+		}
+	}
+
+	async function handlePersist() {
+		if (requesting) return;
+
+		requesting = true;
+		storageError = '';
+		try {
+			const persisted = await requestPersistentStorage();
+			await refreshStorage();
+			showNotice(
+				persisted ? 'Persistent storage is on' : 'The browser did not grant persistent storage'
+			);
+		} catch (cause) {
+			storageError = cause instanceof Error ? cause.message : String(cause);
+		} finally {
+			requesting = false;
+		}
+	}
 </script>
 
 <svelte:head>
@@ -51,11 +106,61 @@
 				<div class="flex items-center gap-2 text-sm font-medium">
 					<HardDrive size={16} strokeWidth={1.7} class="text-stone-400" />
 					Storage
+					{#if storage?.persisted}
+						<span
+							class="ml-auto rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+						>
+							persistent
+						</span>
+					{:else if storage?.supported}
+						<span
+							class="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+						>
+							best effort
+						</span>
+					{/if}
 				</div>
-				<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
-					All notes live in IndexedDB in this browser. Persistence status and quota arrive with the
-					PWA and polish milestone.
-				</p>
+
+				{#if !storage}
+					<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">Checking storage…</p>
+				{:else if !storage.supported}
+					<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
+						This browser does not expose persistent storage or quota information. Notes still live
+						in IndexedDB.
+					</p>
+				{:else}
+					<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
+						{#if storage.usage !== undefined && storage.quota !== undefined}
+							Using {formatBytes(storage.usage)} of {formatBytes(storage.quota)} available.
+						{:else}
+							Usage is not reported by this browser.
+						{/if}
+					</p>
+					<p class="mt-1 text-sm text-stone-500 dark:text-stone-400">
+						{storage.persisted
+							? 'This browser should keep your notes even when disk space is low.'
+							: 'The browser may evict local data when disk space is low. Persistent storage asks it not to.'}
+					</p>
+					{#if !storage.persisted}
+						<button
+							type="button"
+							class="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-stone-300 px-3 py-2 text-xs font-medium text-stone-700 transition hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+							onclick={() => void handlePersist()}
+							disabled={requesting}
+						>
+							{#if requesting}
+								<Loader2 class="animate-spin" size={14} strokeWidth={2} />
+							{:else}
+								<HardDrive size={14} strokeWidth={1.8} />
+							{/if}
+							Keep data safe
+						</button>
+					{/if}
+				{/if}
+
+				{#if storageError}
+					<p class="mt-2 text-xs text-red-600 dark:text-red-300">{storageError}</p>
+				{/if}
 			</div>
 			<div
 				class="rounded-2xl border border-stone-200/80 bg-white/40 p-5 dark:border-stone-800 dark:bg-stone-900/20"
@@ -69,5 +174,45 @@
 				</p>
 			</div>
 		</div>
+
+		<section
+			class="mt-3 rounded-2xl border border-stone-200/80 bg-white/40 p-5 dark:border-stone-800 dark:bg-stone-900/20"
+		>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<div class="flex items-center gap-2 text-sm font-medium">
+					<DatabaseBackup size={16} strokeWidth={1.7} class="text-stone-400" />
+					Last full backup
+				</div>
+				<a
+					href={resolve('/settings/backup')}
+					class="text-xs font-medium text-stone-500 underline-offset-2 transition hover:text-stone-800 hover:underline dark:text-stone-400 dark:hover:text-stone-100"
+				>
+					Back up now
+				</a>
+			</div>
+
+			{#if settingsState.loading}
+				<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">Checking backups…</p>
+			{:else if settingsState.lastBackupAt}
+				<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
+					Last exported
+					{formatDistanceToNow(settingsState.lastBackupAt, { addSuffix: true })}.
+				</p>
+			{:else}
+				<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">No full backup yet.</p>
+			{/if}
+
+			{#if needsBackup}
+				<div
+					class="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
+				>
+					<TriangleAlert size={14} strokeWidth={2} class="mt-0.5 shrink-0" />
+					<span>
+						There has been no full backup in the last {BACKUP_REMINDER_DAYS} days. Download one to keep
+						your notes recoverable outside this browser.
+					</span>
+				</div>
+			{/if}
+		</section>
 	</div>
 </div>
