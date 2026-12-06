@@ -16,7 +16,7 @@ test('the [[ picker links notes and backlinks appear', async ({ page }) => {
 
 	await expect(page.locator('.cm-tooltip-autocomplete')).toContainText('Link Target');
 	await page.keyboard.press('Enter');
-	await page.waitForTimeout(900);
+	await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
 	await page.goto('/notes/link-target');
 	await expect(page.locator('section[aria-label="Backlinks"]')).toContainText(

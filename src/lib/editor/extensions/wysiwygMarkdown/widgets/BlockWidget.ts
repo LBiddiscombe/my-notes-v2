@@ -1,7 +1,15 @@
 import { EditorView, WidgetType } from '@codemirror/view';
 import { marked } from 'marked';
 import { resolveAttachmentUrl } from '#lib/db/attachments';
-import { replaceAttachmentImageWidth } from '#lib/utils/markdownImages';
+import { createBrokenAttachmentCard } from '#lib/utils/attachmentCards';
+import { attachImageResizeHandles } from '#lib/utils/imageResize';
+import { replaceAttachmentImageSize } from '#lib/utils/markdownImages';
+
+function requestRepair(element: HTMLElement, path: string) {
+	element.dispatchEvent(
+		new CustomEvent('my-notes:repair-attachment', { bubbles: true, detail: { path } })
+	);
+}
 
 function addResizeHandle(
 	image: HTMLImageElement,
@@ -9,52 +17,16 @@ function addResizeHandle(
 	view: EditorView,
 	container: HTMLElement,
 	source: string
-) {
+): HTMLElement {
 	const wrapper = document.createElement('span');
 	wrapper.className = 'attachment-image group relative inline-block max-w-full';
 	image.replaceWith(wrapper);
 	wrapper.appendChild(image);
 
-	const handle = document.createElement('button');
-	handle.type = 'button';
-	handle.className = 'attachment-resize';
-	handle.setAttribute('aria-label', 'Resize image');
-	wrapper.appendChild(handle);
-
-	let resizing = false;
-	let startX = 0;
-	let startWidth = 0;
-
-	handle.addEventListener('pointerdown', (event) => {
-		event.preventDefault();
-		event.stopPropagation();
-		resizing = true;
-		startX = event.clientX;
-		startWidth = image.getBoundingClientRect().width;
-		handle.setPointerCapture(event.pointerId);
-	});
-
-	handle.addEventListener('pointermove', (event) => {
-		if (!resizing) return;
-		event.preventDefault();
-		event.stopPropagation();
-		const width = Math.max(120, Math.min(1400, Math.round(startWidth + event.clientX - startX)));
-		image.style.width = `${width}px`;
-	});
-
-	handle.addEventListener('pointerup', (event) => {
-		if (!resizing) return;
-		resizing = false;
-		event.preventDefault();
-		event.stopPropagation();
-		if (handle.hasPointerCapture(event.pointerId)) {
-			handle.releasePointerCapture(event.pointerId);
-		}
-
-		const width = Math.round(image.getBoundingClientRect().width);
+	attachImageResizeHandles(image, wrapper, ({ width, height }) => {
 		const start = view.posAtDOM(container);
 		const current = view.state.doc.sliceString(start, start + source.length);
-		const next = replaceAttachmentImageWidth(current, path, width, image.alt);
+		const next = replaceAttachmentImageSize(current, path, width, height, image.alt);
 		if (next !== current) {
 			view.dispatch({
 				changes: { from: start, to: start + current.length, insert: next }
@@ -62,10 +34,7 @@ function addResizeHandle(
 		}
 	});
 
-	handle.addEventListener('click', (event) => {
-		event.preventDefault();
-		event.stopPropagation();
-	});
+	return wrapper;
 }
 
 export class BlockWidget extends WidgetType {
@@ -90,13 +59,23 @@ export class BlockWidget extends WidgetType {
 		for (const image of template.content.querySelectorAll('img')) {
 			const src = image.getAttribute('src') ?? '';
 			if (!src.startsWith('attachments/')) continue;
-			addResizeHandle(image, src, view, containerElement, this.source);
+			const wrapper = addResizeHandle(image, src, view, containerElement, this.source);
 			image.setAttribute(
 				'src',
 				'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='
 			);
 			void resolveAttachmentUrl(src).then((url) => {
-				if (url) image.src = url;
+				if (url) {
+					image.src = url;
+					return;
+				}
+
+				const card = createBrokenAttachmentCard({
+					path: src,
+					kind: 'image',
+					onReplace: (path) => requestRepair(card, path)
+				});
+				wrapper.replaceWith(card);
 			});
 		}
 

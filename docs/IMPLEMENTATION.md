@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-06
 **Branch:** `main`
-**Current milestone:** M4 complete (steps 1–7); next are the post-M4 follow-ups
+**Current milestone:** M4 and the post-M4 attachment polish are complete; M5 is optional
 
 ## Done
 
@@ -61,7 +61,7 @@
 - Add Task dialog appends a new `- [ ]` task to a chosen future Journal day.
 - 27 unit tests in `src/lib/utils/tasks.spec.ts`, plus 7 Tasks e2e tests.
 
-### M4 — Safety & Polish (in progress)
+### M4 — Safety & Polish
 
 - Trash with soft delete from both Page Notes and Journal Entries, plus an Undo notice.
 - `/trash` lists deleted Notes with type, excerpt and deletion time; Restore, Delete forever and Empty Trash.
@@ -96,6 +96,15 @@
 - Dialogs stay inside short viewports and scroll internally; the drawer has a close button, responds to Escape and closes after creating a Note.
 - 2 mobile e2e tests cover every main page at 320px, drawer behaviour, dialog bounds and horizontal overflow.
 - Full M4 acceptance list passed from `docs/SPEC.md` §21.
+
+### Post-M4 attachment polish
+
+- Broken file and image references render as cards with a Replace action in Journal previews and the Page Note editor.
+- Replacing a missing attachment stores the chosen file, rewrites every reference to its stable path and refreshes the note.
+- A visible paperclip button in Page Notes and the active Journal day opens the attachment picker outside slash commands.
+- Images now have four corner drag handles and persist both width and height. Shift keeps the original proportions.
+- Inserted attachments leave the caret on the next line so the rendered image appears immediately.
+- 4 markdown image unit tests and 2 attachment repair/resize e2e tests cover the new behaviour.
 
 ## M4 — Safety & Polish plan
 
@@ -155,9 +164,13 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 
 ## Post-M4 follow-ups
 
-- Broken-attachment repair/replace action.
-- Richer attachment insertion affordances (visible toolbar button outside slash commands).
-- Drag handles for resizing images beyond width.
+All three planned follow-ups are complete:
+
+- [x] Broken-attachment repair/replace action.
+- [x] Richer attachment insertion affordances (visible toolbar button outside slash commands).
+- [x] Drag handles for resizing images beyond width.
+
+M5 candidates: Snippets and a Timer.
 
 ## Key files
 
@@ -170,7 +183,9 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 - `src/lib/utils/search.ts` — ranked global search and note links/snippets.
 - `src/lib/utils/tags.ts` — tag summaries, AND filters and safe tag rewriting.
 - `src/lib/utils/backlinks.ts` — internal-link parsing and derived Backlinks.
-- `src/lib/utils/markdownImages.ts` — rewrites image references to sized HTML.
+- `src/lib/utils/markdownImages.ts` — rewrites image references to sized HTML and repairs attachment paths.
+- `src/lib/utils/imageResize.ts` — four-handle image resizing with width/height and Shift aspect lock.
+- `src/lib/utils/attachmentCards.ts` — shared missing-attachment card with a Replace action.
 - `src/lib/utils/tasks.ts` — task parsing, Planned Day, buckets, grouping, date edits and carried-over rules.
 - `src/routes/tasks/+page.svelte` — Today/Upcoming/No date/Completed filters, tag filter, completion toggles and rescheduling.
 - `src/lib/components/TaskRow.svelte` — one task row with badges, Note link, checkbox and date pickers.
@@ -202,6 +217,7 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 - `src/lib/db/settings.spec.ts` — settings and storage-request tests.
 - `src/lib/import/v1.spec.ts` — v1 manifest validation, per-Note failures, duplicate handling, reports and rollback.
 - `src/lib/backup/backup.spec.ts` — backup manifest validation, attachment checks and no-write rejection.
+- `src/lib/utils/markdownImages.spec.ts` — sized image rewriting and attachment path repair.
 - `e2e/trash.spec.ts` — delete, restore and permanent-delete flows.
 - `e2e/settings.spec.ts` — storage status and backup-reminder flows.
 - `e2e/theme.spec.ts` — theme selection, persistence and system changes.

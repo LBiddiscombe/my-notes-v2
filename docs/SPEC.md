@@ -1,6 +1,6 @@
 # My Notes v2 — Product & Technical Specification
 
-**Status:** M1–M4 complete; M5 optional carryovers
+**Status:** M1–M4 and post-M4 attachment polish complete; M5 optional carryovers
 **Last updated:** 2026-12-06
 
 ## 1. Purpose
@@ -352,16 +352,16 @@ Requirements:
 
 - Stable path: `attachments/<id>/<filename>`.
 - Unsized image: `![alt](attachments/<id>/<filename>)`
-- Sized image: `<img src="attachments/<id>/<filename>" alt="alt" width="300">`
+- Sized image: `<img src="attachments/<id>/<filename>" alt="alt" width="300" height="200">` (both dimensions optional)
 - PDF or other document: a normal Markdown link to the stable path.
 - The renderer resolves stable paths to local Blobs.
 - Markdown ZIP export writes files at the same relative paths.
 
 ### 13.3 UI
 
-- Insert via drag-and-drop, paste, a slash command, or a file picker.
-- Images render inline with resize handles.
-- Resizing an image writes an HTML `<img>` tag with a `width`.
+- Insert via drag-and-drop, paste, a slash command, a visible toolbar button, or a file picker.
+- Images render inline with four corner resize handles.
+- Resizing an image writes an HTML `<img>` tag with `width` and `height`; Shift preserves proportions.
 - PDFs and other documents render as a compact file card with name, type and size.
 - Clicking a file card opens the file in a new browser tab.
 - A missing Attachment renders as a broken-file card with a repair/replace action.
@@ -556,22 +556,22 @@ Tags, Tasks and Backlinks are derived from `markdown`; they are not columns.
 
 ## 19. Markdown conventions
 
-| Concept                 | Syntax                                                          |
-| ----------------------- | --------------------------------------------------------------- |
-| Page Note title         | First H1: `# Title`                                             |
-| Journal date            | Metadata only; no title H1                                      |
-| Tag                     | `#tag` (no space after `#`)                                     |
-| Task                    | `- [ ] text` / `- [x] text`                                     |
-| Due Date                | `@due(YYYY-MM-DD)`                                              |
-| Completed Date          | `@completed(YYYY-MM-DD)`                                        |
-| Internal Link (page)    | `[Title](/notes/slug)`                                          |
-| Internal Link (journal) | `[Date](/journal/YYYY-MM-DD)`                                   |
-| Image                   | `![alt](attachments/<id>/<filename>)`                           |
-| Sized image             | `<img src="attachments/<id>/<filename>" alt="alt" width="300">` |
-| Document                | `[file.pdf](attachments/<id>/file.pdf)`                         |
-| Mermaid                 | Fenced ` ```mermaid ` block                                     |
-| Table                   | GFM table                                                       |
-| Code                    | Fenced block with language info                                 |
+| Concept                 | Syntax                                                                       |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| Page Note title         | First H1: `# Title`                                                          |
+| Journal date            | Metadata only; no title H1                                                   |
+| Tag                     | `#tag` (no space after `#`)                                                  |
+| Task                    | `- [ ] text` / `- [x] text`                                                  |
+| Due Date                | `@due(YYYY-MM-DD)`                                                           |
+| Completed Date          | `@completed(YYYY-MM-DD)`                                                     |
+| Internal Link (page)    | `[Title](/notes/slug)`                                                       |
+| Internal Link (journal) | `[Date](/journal/YYYY-MM-DD)`                                                |
+| Image                   | `![alt](attachments/<id>/<filename>)`                                        |
+| Sized image             | `<img src="attachments/<id>/<filename>" alt="alt" width="300" height="200">` |
+| Document                | `[file.pdf](attachments/<id>/file.pdf)`                                      |
+| Mermaid                 | Fenced ` ```mermaid ` block                                                  |
+| Table                   | GFM table                                                                    |
+| Code                    | Fenced block with language info                                              |
 
 No YAML frontmatter. Machine-readable dates use ISO `YYYY-MM-DD`; display dates use the user's locale.
 

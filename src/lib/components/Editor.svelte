@@ -5,6 +5,7 @@
 	import { attachmentPath, saveAttachment } from '#lib/db/attachments';
 	import { extensions } from '#lib/editor/extensions';
 	import { theme } from '#lib/editor/extensions/wysiwygMarkdown/theme';
+	import { replaceAttachmentPath } from '#lib/utils/markdownImages';
 
 	interface Props {
 		content: string;
@@ -35,6 +36,8 @@
 	let focusFrame: number | undefined;
 	let attachHandler: ((event: Event) => void) | undefined;
 	let dueHandler: ((event: Event) => void) | undefined;
+	let repairHandler: ((event: Event) => void) | undefined;
+	let pendingRepairPath: string | null = null;
 
 	let dueRange = $state<{ from: number; to: number } | null>(null);
 	let dueDate = $state('');
@@ -60,20 +63,64 @@
 			});
 			at += markdown.length;
 		}
+
+		if (!view) return;
+		const line = view.state.doc.lineAt(at);
+		if (line.to === at) {
+			view.dispatch({
+				changes: { from: at, insert: '\n' },
+				selection: { anchor: at + 1 }
+			});
+		}
+		view.focus();
 	}
 
 	function handleFileInput(event: Event) {
 		const input = event.target as HTMLInputElement;
 		const files = [...(input.files ?? [])];
 		input.value = '';
+
+		if (pendingRepairPath) {
+			const path = pendingRepairPath;
+			pendingRepairPath = null;
+			const file = files[0];
+			if (file) void repairAttachment(path, file);
+			return;
+		}
+
 		void insertFiles(files);
 	}
 
-	export function pickFiles(accept = '*/*') {
+	async function repairAttachment(path: string, file: File) {
+		if (!view) return;
+
+		try {
+			const attachment = await saveAttachment(file, file.name || 'attachment');
+			const current = view.state.doc.toString();
+			const next = replaceAttachmentPath(current, path, attachmentPath(attachment));
+			if (next === current) return;
+
+			const anchor = Math.min(view.state.selection.main.head, next.length);
+			view.dispatch({
+				changes: { from: 0, to: current.length, insert: next },
+				selection: { anchor }
+			});
+			view.focus();
+		} catch (error) {
+			console.error('Unable to replace the attachment', error);
+		}
+	}
+
+	function openFilePicker(accept = '*/*', repairPath: string | null = null) {
+		pendingRepairPath = repairPath;
 		if (!fileInput) return;
 		fileInput.accept = accept;
 		fileInput.value = '';
 		fileInput.click();
+	}
+
+	export function pickFiles(accept = '*/*') {
+		openFilePicker(accept);
 	}
 
 	function openDuePicker(range: { from: number; to: number }) {
@@ -211,12 +258,19 @@
 			if (detail) openDuePicker(detail);
 		};
 		host.addEventListener('my-notes:due-date', dueHandler);
+
+		repairHandler = (event) => {
+			const path = (event as CustomEvent<{ path?: string }>).detail?.path;
+			if (path) openFilePicker('*/*', path);
+		};
+		host.addEventListener('my-notes:repair-attachment', repairHandler);
 	});
 
 	onDestroy(() => {
 		if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
 		if (attachHandler) host.removeEventListener('my-notes:attach', attachHandler);
 		if (dueHandler) host.removeEventListener('my-notes:due-date', dueHandler);
+		if (repairHandler) host.removeEventListener('my-notes:repair-attachment', repairHandler);
 		view?.destroy();
 	});
 

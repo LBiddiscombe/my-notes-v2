@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { Check, CircleAlert, Loader2, Printer, Star, Trash2 } from '@lucide/svelte';
+	import { Check, CircleAlert, Loader2, Paperclip, Printer, Star, Trash2 } from '@lucide/svelte';
 	import Editor from '#lib/components/Editor.svelte';
 	import MarkdownPreview from '#lib/components/MarkdownPreview.svelte';
 	import {
@@ -40,6 +40,7 @@
 	let printing = $state(false);
 	let printMarkdown = $state<string | null>(null);
 	let printRoot = $state<HTMLElement>();
+	let editorRef = $state<{ pickFiles: (accept?: string) => void }>();
 	let wasActive = untrack(() => active);
 
 	const label = $derived(formatJournalDate(date));
@@ -235,8 +236,17 @@
 					{:else}
 						<Check size={13} strokeWidth={2} />
 					{/if}
-					<span>{statusLabel}</span>
+					<span class="sr-only sm:not-sr-only">{statusLabel}</span>
 				</div>
+				<button
+					type="button"
+					class="rounded-md p-1.5 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+					onclick={() => editorRef?.pickFiles()}
+					aria-label="Insert image or file"
+					title="Insert image or file"
+				>
+					<Paperclip size={15} strokeWidth={1.8} />
+				</button>
 			{/if}
 			<button
 				type="button"
@@ -281,6 +291,7 @@
 		<div class="journal-day-editor">
 			{#key editorVersion}
 				<Editor
+					bind:this={editorRef}
 					content={note?.markdown ?? markdown}
 					{autofocus}
 					caretPoint={activationPoint}

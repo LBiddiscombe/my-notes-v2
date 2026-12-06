@@ -12,6 +12,41 @@ function shiftDate(iso: string, days: number) {
 	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
+async function seedJournalNote(
+	page: import('@playwright/test').Page,
+	journalDate: string,
+	markdown: string
+) {
+	await page.evaluate(
+		({ journalDate, markdown }) =>
+			new Promise<void>((resolve, reject) => {
+				const request = indexedDB.open('my-notes-v2');
+				request.onerror = () =>
+					reject(request.error ?? new Error('Could not open the notes database'));
+				request.onsuccess = () => {
+					const database = request.result;
+					const transaction = database.transaction('notes', 'readwrite');
+					transaction.objectStore('notes').add({
+						kind: 'journal',
+						journalDate,
+						markdown,
+						createdAt: new Date(),
+						updatedAt: new Date()
+					});
+					transaction.oncomplete = () => {
+						database.close();
+						resolve();
+					};
+					transaction.onerror = () => {
+						database.close();
+						reject(transaction.error ?? new Error('Could not seed a journal note'));
+					};
+				};
+			}),
+		{ journalDate, markdown }
+	);
+}
+
 const png = Buffer.from(
 	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lp3JXwAAAABJRU5ErkJggg==',
 	'base64'
@@ -39,7 +74,7 @@ test('attachments upload into the journal, render previews and can be resized', 
 	await expect(day.locator('.attachment-image img')).toHaveAttribute('src', /^blob:/);
 	await expect(day.locator('.attachment-file')).toContainText('report.pdf');
 
-	const handle = day.locator('.attachment-resize');
+	const handle = day.locator('.attachment-resize-handle.se');
 	await handle.hover();
 	const box = await handle.boundingBox();
 	expect(box).toBeTruthy();
@@ -50,13 +85,19 @@ test('attachments upload into the journal, render previews and can be resized', 
 	await page.mouse.up();
 
 	await expect(day.locator('.attachment-image img')).toHaveAttribute('width', /\d+/);
+	await expect(day.locator('.attachment-image img')).toHaveAttribute('height', /\d+/);
 	const width = await day.locator('.attachment-image img').getAttribute('width');
+	const height = await day.locator('.attachment-image img').getAttribute('height');
 
 	await page.reload();
 	await page.waitForTimeout(500);
 	await expect(page.locator(`#journal-day-${yesterday} .attachment-image img`)).toHaveAttribute(
 		'width',
 		width ?? ''
+	);
+	await expect(page.locator(`#journal-day-${yesterday} .attachment-image img`)).toHaveAttribute(
+		'height',
+		height ?? ''
 	);
 });
 
@@ -67,7 +108,10 @@ test('image resizing persists in the page note editor', async ({ page }) => {
 	await page.getByRole('button', { name: 'Create note' }).click();
 	await expect(page.locator('.cm-content')).toBeVisible();
 
-	await page.locator('input[type="file"]').first().setInputFiles({
+	const chooserPromise = page.waitForEvent('filechooser');
+	await page.getByRole('button', { name: 'Insert image or file' }).click();
+	const chooser = await chooserPromise;
+	await chooser.setFiles({
 		name: 'editor.png',
 		mimeType: 'image/png',
 		buffer: png
@@ -77,7 +121,7 @@ test('image resizing persists in the page note editor', async ({ page }) => {
 	const image = page.locator('.cm-renderBlock img').first();
 	await expect(image).toBeVisible();
 
-	const handle = page.locator('.attachment-resize').first();
+	const handle = page.locator('.attachment-resize-handle.se').first();
 	await handle.hover();
 	const box = await handle.boundingBox();
 	expect(box).toBeTruthy();
@@ -88,11 +132,109 @@ test('image resizing persists in the page note editor', async ({ page }) => {
 	await page.mouse.up();
 
 	await expect(image).toHaveAttribute('width', /\d+/);
+	await expect(image).toHaveAttribute('height', /\d+/);
 	const width = await image.getAttribute('width');
+	const height = await image.getAttribute('height');
 	await page.waitForTimeout(900);
 
 	await page.reload();
 	await page.waitForTimeout(500);
 	await page.locator('.cm-content').click({ position: { x: 10, y: 10 } });
 	await expect(page.locator('.cm-renderBlock img').first()).toHaveAttribute('width', width ?? '');
+	await expect(page.locator('.cm-renderBlock img').first()).toHaveAttribute('height', height ?? '');
+});
+
+test('broken file and image attachments can be replaced from a preview', async ({ page }) => {
+	const yesterday = shiftDate(todayISO(), -1);
+	const markdown = [
+		'A missing file and image.',
+		'',
+		'[Old report](attachments/missing-id/report.pdf)',
+		'',
+		'![Old image](attachments/missing-id/photo.png)'
+	].join('\n');
+
+	await page.goto('/notes');
+	await expect(page.getByRole('heading', { name: 'All notes' })).toBeVisible();
+	await seedJournalNote(page, yesterday, markdown);
+
+	await page.goto('/journal');
+	await page.locator('.journal-day').first().waitFor();
+
+	const day = page.locator(`#journal-day-${yesterday}`);
+	await expect(day.getByText('A missing file and image.')).toBeVisible();
+	await expect(day.locator('.attachment-broken')).toHaveCount(2);
+
+	const fileCard = day.locator('.attachment-broken').filter({ hasText: 'report.pdf' });
+	const fileChooserPromise = page.waitForEvent('filechooser');
+	await fileCard.getByRole('button', { name: /Replace missing file/ }).click();
+	const fileChooser = await fileChooserPromise;
+	await fileChooser.setFiles({
+		name: 'replacement.pdf',
+		mimeType: 'application/pdf',
+		buffer: Buffer.from('%PDF-1.4 replacement')
+	});
+
+	await expect(day.locator('.attachment-file')).toContainText('replacement.pdf');
+	await expect(day.locator('.attachment-broken').filter({ hasText: 'report.pdf' })).toHaveCount(0);
+
+	const imageCard = day.locator('.attachment-broken').filter({ hasText: 'photo.png' });
+	const imageChooserPromise = page.waitForEvent('filechooser');
+	await imageCard.getByRole('button', { name: /Replace missing image/ }).click();
+	const imageChooser = await imageChooserPromise;
+	await imageChooser.setFiles({
+		name: 'replacement.png',
+		mimeType: 'image/png',
+		buffer: png
+	});
+
+	await expect(day.locator('.attachment-image img')).toHaveAttribute('src', /^blob:/);
+	await expect(day.locator('.attachment-broken')).toHaveCount(0);
+});
+
+test('broken attachments can be replaced from the page note editor', async ({ page }) => {
+	await page.goto('/notes');
+	await page.getByRole('button', { name: 'New Note' }).first().click();
+	await page.locator('#note-title').fill('Repair In Editor');
+	await page.getByRole('button', { name: 'Create note' }).click();
+	await expect(page.locator('.cm-content')).toBeVisible();
+
+	await page.locator('.cm-content').click();
+	await page.keyboard.type('[Old report](attachments/missing-id/report.pdf)');
+	await page.locator('.cm-content').click({ position: { x: 10, y: 10 } });
+
+	const card = page.locator('.attachment-broken').filter({ hasText: 'report.pdf' });
+	await expect(card).toBeVisible();
+
+	const chooserPromise = page.waitForEvent('filechooser');
+	await card.getByRole('button', { name: /Replace missing file/ }).click();
+	const chooser = await chooserPromise;
+	await chooser.setFiles({
+		name: 'replacement.pdf',
+		mimeType: 'application/pdf',
+		buffer: Buffer.from('%PDF-1.4 replacement')
+	});
+
+	await expect(page.locator('.attachment-broken')).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Old report' })).toBeVisible();
+
+	await page.locator('.cm-content').click();
+	await page.keyboard.press('ControlOrMeta+End');
+	await page.keyboard.type('\n\n![Missing](attachments/missing-id/pic.png)');
+	await page.locator('.cm-content').click({ position: { x: 10, y: 10 } });
+
+	const imageCard = page.locator('.attachment-broken').filter({ hasText: 'pic.png' });
+	await expect(imageCard).toBeVisible();
+
+	const imageChooserPromise = page.waitForEvent('filechooser');
+	await imageCard.getByRole('button', { name: /Replace missing image/ }).click();
+	const imageChooser = await imageChooserPromise;
+	await imageChooser.setFiles({
+		name: 'replacement-image.png',
+		mimeType: 'image/png',
+		buffer: png
+	});
+
+	await expect(page.locator('.attachment-broken')).toHaveCount(0);
+	await expect(page.locator('.attachment-image img')).toHaveAttribute('src', /^blob:/);
 });

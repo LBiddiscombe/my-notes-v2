@@ -2,7 +2,7 @@
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Check, CircleAlert, Loader2, Printer, Star, Trash2 } from '@lucide/svelte';
+	import { Check, CircleAlert, Loader2, Paperclip, Printer, Star, Trash2 } from '@lucide/svelte';
 	import Editor from '#lib/components/Editor.svelte';
 	import MarkdownPreview from '#lib/components/MarkdownPreview.svelte';
 	import {
@@ -40,6 +40,7 @@
 	let printing = $state(false);
 	let printMarkdown = $state<string | null>(null);
 	let printRoot = $state<HTMLElement>();
+	let editorRef = $state<{ pickFiles: (accept?: string) => void }>();
 
 	const title = $derived(getTitle(markdown));
 	const tags = $derived(getTags(markdown));
@@ -223,8 +224,8 @@
 					>
 						Notes
 					</a>
-					<span class="text-stone-300 dark:text-stone-700">/</span>
-					<span class="truncate text-stone-600 dark:text-stone-300">{title}</span>
+					<span class="hidden text-stone-300 sm:inline dark:text-stone-700">/</span>
+					<span class="hidden truncate text-stone-600 sm:inline dark:text-stone-300">{title}</span>
 				</nav>
 				{#if tags.length > 0}
 					<div class="mt-1 flex flex-wrap gap-1">
@@ -241,6 +242,15 @@
 			</div>
 
 			<div class="flex shrink-0 items-center gap-2 text-[11px] text-stone-400">
+				<button
+					type="button"
+					class="rounded-md p-1.5 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+					onclick={() => editorRef?.pickFiles()}
+					aria-label="Insert image or file"
+					title="Insert image or file"
+				>
+					<Paperclip size={15} strokeWidth={1.8} />
+				</button>
 				<button
 					type="button"
 					class="rounded-md p-1.5 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
@@ -283,7 +293,7 @@
 					{:else}
 						<Check size={13} strokeWidth={2} />
 					{/if}
-					<span>{statusLabel}</span>
+					<span class="sr-only sm:not-sr-only">{statusLabel}</span>
 				</div>
 			</div>
 		</div>
@@ -291,6 +301,7 @@
 
 	<div class="note-editor-live min-h-0 flex-1 print:block">
 		<Editor
+			bind:this={editorRef}
 			content={note.markdown}
 			{autofocus}
 			startAtBody={note.kind === 'page'}

@@ -2,7 +2,7 @@
 
 A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ordered journal, and dated tasks. All data lives in the browser in IndexedDB; there is no account, server or sync.
 
-**Status:** M1–M4 are complete. The app supports offline install, Trash, backups with validation/reports, themes, printing and a mobile layout. Post-M4 follow-ups remain (broken-attachment repair and richer attachment insertion). See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
+**Status:** M1–M4 and the post-M4 attachment polish are complete. The app supports offline install, Trash, validated backups and import reports, themes, printing, a mobile layout, attachment repair, visible insert controls and free image resizing. M5 (snippets and a timer) remains optional. See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
 
 ## Start here
 
@@ -97,16 +97,18 @@ A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ord
   - downloads a pre-restore backup first.
 - Markdown ZIP export: notes, journal entries, referenced attachments and a metadata sidecar.
 - Attachments are stored as Dexie Blobs with SHA-256 dedupe and stable paths:
-  - upload via drag/drop, paste, `/image` and `/file`,
-  - image resizing persisted as `<img width="…">`,
+  - upload via drag/drop, paste, `/image`, `/file` or the visible paperclip button,
+  - four-corner image resizing with width and height persisted; Shift keeps proportions,
   - PDFs and files render as cards that open their local Blob,
-  - missing attachments render as a broken-file card.
+  - missing files and images render as broken cards with a Replace action in previews and the editor.
 - All note data stays in the browser; there are no network calls for notes.
 
-## Post-M4 follow-ups
+## Post-M4 attachment polish
 
-- Broken-attachment repair/replace.
-- Richer attachment insertion affordances (a visible toolbar button outside slash commands).
+- Broken file and image references show a Replace action in previews and the editor.
+- A visible paperclip button opens the attachment picker without slash commands.
+- Images resize from four corners and persist both width and height; Shift locks proportions.
+- Inserting a file leaves the caret on the next line so the rendered attachment appears immediately.
 
 M5 candidates: Snippets and a Timer.
 
