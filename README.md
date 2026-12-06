@@ -2,12 +2,13 @@
 
 A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ordered journal, and dated tasks. All data lives in the browser in IndexedDB; there is no account, server or sync.
 
-This repo currently contains the **vertical slice**: the app shell, Page Note CRUD, the CodeMirror Markdown editor, Tags, autosave, the sidebar calendar, and a seeded welcome note.
+**Status:** M1–M3 are complete. M4 (Safety & Polish) is next. See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
 
 ## Start here
 
 - [`CONTEXT.md`](./CONTEXT.md) — the domain glossary.
 - [`docs/SPEC.md`](./docs/SPEC.md) — requirements, Markdown conventions, v1 import mapping, data model and milestones.
+- [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) — what is built, key files and follow-ups.
 - [`docs/adr/`](./docs/adr) — the hard-to-reverse decisions:
   - Markdown canonical + CodeMirror editor.
   - Windowed journal with one live editor.
@@ -15,20 +16,27 @@ This repo currently contains the **vertical slice**: the app shell, Page Note CR
 
 ## What works now
 
+### Notes, links and search
+
 - SvelteKit 3 SPA with Svelte 5 runes and Tailwind CSS 4.
 - Responsive app shell with a collapsible sidebar on mobile.
-- Page Notes: create, open, edit and autosave Markdown.
+- Page Notes: create, open, edit, rename and autosave Markdown.
 - WYSIWYG Markdown editor built on CodeMirror 6:
   - syntax hidden except at the cursor,
-  - headings, lists, task checkboxes, tables, code blocks, links, Mermaid,
-  - slash command menu (`/`),
+  - headings, lists, task checkboxes, tables, code blocks, links and Mermaid,
+  - slash command menu (`/`), including image and file upload,
   - `Cmd/Ctrl+Enter` cycles `list → unchecked → checked → list`,
-  - checking a task writes `@completed(YYYY-MM-DD)`.
+  - checking a task writes `@completed(YYYY-MM-DD)`,
+  - `@` on a task line offers common Due Dates or a custom date picker.
 - Title rename updates the slug, rewrites internal links and offers Undo.
-- Inline `#tags` extracted and shown in the sidebar and note header; Notes list supports tag filtering.
-- Single-day Journal with previous/next day and Today navigation.
-  - Journal Entries persist by date and are removed when their body is cleared.
-  - The sidebar calendar jumps to date-specific journal routes.
+- Inline `#tags` with tag filtering, a Tags view with counts, tag detail pages, related-tag narrowing, and tag rename/delete.
+- `[[` internal-link picker with **Create note** for unmatched queries; Page Notes show derived Backlinks.
+- Bookmarks view, star controls and a compact sidebar section.
+- Global sidebar search across titles, dates, tags and bodies, with ranked results, snippets and `Cmd/Ctrl+K`.
+- Mermaid fenced blocks render as SVG in read-only previews.
+
+### Journal
+
 - Windowed Journal (M2):
   - one long date-ordered document, initially at today or a calendar date,
   - one live CodeMirror editor for the focused day,
@@ -36,6 +44,27 @@ This repo currently contains the **vertical slice**: the app shell, Page Note CR
   - click a day to edit, with scroll anchoring,
   - infinite scroll back/forward over a date window,
   - task checkboxes in previews remain clickable.
+- Journal Entries persist by date and are removed when their body is cleared.
+- The sidebar calendar jumps to date-specific journal routes.
+
+### Tasks (M3)
+
+- Tasks are derived from Markdown checkboxes; there is no separate Task table.
+- `@due(YYYY-MM-DD)` and `@completed(YYYY-MM-DD)` parsing, with the Journal Date as the Planned Day.
+- Tasks view (`/tasks`):
+  - Today: Overdue, Due today, Planned today, Carried over, plus Upcoming by default,
+  - dedicated Upcoming, No date and Completed filters,
+  - Completed timeframe filter (Any time / Last 7 days / Last 30 days),
+  - Tag filtering across the containing Notes,
+  - Show completed, including a Completed today group,
+  - overdue highlighting and Note links.
+- Toggle completion from the view; checking writes `@completed(today)` and unchecking removes it.
+- Due Date and Completed Date pickers in each task row.
+- Reschedule a carried-over task onto another Journal day.
+- Add a task to a future Journal day.
+
+### Import, backup and attachments
+
 - v1 import from Dexie JSON backups:
   - multiple Spaces per run,
   - Space→Tag mapping,
@@ -46,21 +75,28 @@ This repo currently contains the **vertical slice**: the app shell, Page Note CR
   - `database.json` plus real attachment files,
   - restores over current data,
   - downloads a pre-restore backup first.
-- Attachments are stored as Dexie Blobs and rendered in the editor through local Blob URLs.
-- IndexedDB persistence via Dexie (`my-notes-v2`), with a seeded welcome note.
+- Markdown ZIP export: notes, journal entries, referenced attachments and a metadata sidecar.
+- Attachments are stored as Dexie Blobs with SHA-256 dedupe and stable paths:
+  - upload via drag/drop, paste, `/image` and `/file`,
+  - image resizing persisted as `<img width="…">`,
+  - PDFs and files render as cards that open their local Blob,
+  - missing attachments render as a broken-file card.
 - All note data stays in the browser; there are no network calls for notes.
 
 ## Not yet implemented
 
-Remaining M2 work:
+Remaining M4 (Safety & Polish) work:
 
-- Global search results and a dedicated Tags view.
-- Internal-link picker and derived Backlinks.
-- Bookmarks view and star controls in the sidebar.
-- Attachment upload via drag/drop, paste and slash commands.
-- Markdown ZIP export.
+- Trash: soft delete, restore, permanent delete and 30-day purge.
+- Attachment garbage collection after permanent delete, plus broken-attachment repair/replace.
+- PWA manifest and service worker, offline app shell and install prompt.
+- Persistent storage request/status and a backup reminder.
+- Print/PDF stylesheet.
+- Manual light/dark/system theme picker; the app currently follows the system theme.
+- Import validation, error reporting and report download.
+- Mobile polish and richer attachment insertion affordances.
 
-Later milestones: Tasks view, Trash, PWA/offline, print/PDF, theme toggle and storage status.
+M5 candidates: Snippets and a Timer.
 
 ## Stack
 
@@ -77,6 +113,12 @@ npm run lint         # prettier + eslint
 npm run test:unit    # Vitest
 npm run test:e2e     # Playwright (needs a Chromium build)
 npm run build        # static build via adapter-static
+```
+
+In this environment, prefix the e2e command with `NO_PROXY='*'` because a system proxy intercepts localhost:
+
+```sh
+NO_PROXY='*' npm run test:e2e
 ```
 
 ## Data
