@@ -151,12 +151,13 @@ test('the Tasks view groups Today, Upcoming, No date and Completed', async ({ pa
 	await expect(main.getByText('Due today item')).toBeVisible();
 	await expect(main.getByText('Planned today item')).toBeVisible();
 	await expect(main.getByText('Carried over item')).toBeVisible();
-	await expect(main.getByText('Upcoming planned item')).toHaveCount(0);
+	await expect(main.getByText('Upcoming planned item')).toBeVisible();
 
 	await expect(main.getByRole('heading', { name: 'Overdue' })).toBeVisible();
 	await expect(main.getByRole('heading', { name: 'Due today' })).toBeVisible();
 	await expect(main.getByRole('heading', { name: 'Planned today' })).toBeVisible();
 	await expect(main.getByRole('heading', { name: 'Carried over' })).toBeVisible();
+	await expect(main.getByRole('heading', { name: 'Upcoming' })).toBeVisible();
 
 	await main.getByRole('button', { name: /^Upcoming/ }).click();
 	await expect(main.getByText('Upcoming planned item')).toBeVisible();
@@ -177,7 +178,7 @@ test('the Tag filter narrows tasks by the containing Note', async ({ page }) => 
 	const main = page.locator('main');
 
 	await main.getByRole('button', { name: '#work' }).click();
-	await expect(main.getByText('Nothing is due or planned for today.')).toBeVisible();
+	await expect(main.getByText('Nothing is due, planned, or coming up.')).toBeVisible();
 
 	await main.getByRole('button', { name: /^No date/ }).click();
 	await expect(main.getByText('Undated page task')).toBeVisible();
@@ -231,7 +232,7 @@ test('reschedules a carried-over task onto another Journal day', async ({ page }
 	await row.getByRole('button', { name: 'Move task' }).click();
 	await page.waitForTimeout(700);
 
-	await expect(main.getByText('Carried over item')).toHaveCount(0);
+	await expect(main.getByText('Carried over · planned')).toHaveCount(0);
 	await main.getByRole('button', { name: /^Upcoming/ }).click();
 	await expect(main.getByText('Carried over item')).toBeVisible();
 
@@ -278,4 +279,53 @@ test('task date pickers update the Due and Completed Dates', async ({ page }) =>
 
 	const markdown = await readNoteMarkdown(page, 'task-page');
 	expect(markdown).toContain(`- [x] Done recently @completed(${yesterday})`);
+});
+
+test('@ on a task line adds a Due Date, including a custom date', async ({ page }) => {
+	const today = todayISO();
+
+	await page.goto('/notes');
+	await page.getByRole('button', { name: 'New Note' }).first().click();
+	await page.locator('#note-title').fill('Due Shortcut');
+	await page.getByRole('button', { name: 'Create note' }).click();
+	await expect(page).toHaveURL(/\/notes\/due-shortcut/);
+
+	await page.locator('.cm-content').click();
+	await page.keyboard.type('- [ ] Call the plumber @');
+	await expect(page.locator('.cm-tooltip-autocomplete')).toContainText('Tomorrow');
+	await page.keyboard.press('Enter');
+	await page.waitForTimeout(900);
+
+	expect(await readNoteMarkdown(page, 'due-shortcut')).toContain(
+		`- [ ] Call the plumber @due(${today})`
+	);
+
+	await page.keyboard.press('ControlOrMeta+End');
+	await page.keyboard.insertText('\n- [ ] Book the room ');
+	await page.keyboard.type('@');
+	await expect(page.locator('.cm-tooltip-autocomplete')).toContainText('Choose date…');
+	await page.getByText('Choose date…', { exact: true }).click();
+
+	const dialog = page.getByRole('dialog', { name: 'Due date' });
+	await dialog.locator('input[type="date"]').fill('2026-12-20');
+	await dialog.getByRole('button', { name: 'Set due date' }).click();
+	await page.waitForTimeout(900);
+
+	expect(await readNoteMarkdown(page, 'due-shortcut')).toContain(
+		'- [ ] Book the room @due(2026-12-20)'
+	);
+});
+
+test('@ outside a task line no longer opens the Internal Link picker', async ({ page }) => {
+	await page.goto('/notes');
+	await page.getByRole('button', { name: 'New Note' }).first().click();
+	await page.locator('#note-title').fill('At Alias Retired');
+	await page.getByRole('button', { name: 'Create note' }).click();
+	await expect(page).toHaveURL(/\/notes\/at-alias-retired/);
+
+	await page.locator('.cm-content').click();
+	await page.keyboard.type('Reach me @anyone');
+	await page.waitForTimeout(600);
+
+	await expect(page.locator('.cm-tooltip-autocomplete')).toHaveCount(0);
 });

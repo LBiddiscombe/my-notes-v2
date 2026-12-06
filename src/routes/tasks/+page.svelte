@@ -70,8 +70,9 @@
 	const upcomingCount = $derived(
 		upcomingGroups.reduce((total, group) => total + group.tasks.length, 0)
 	);
+	const todayVisibleCount = $derived(todayCount + upcomingCount);
 	const counts = $derived<Record<TaskFilter, number>>({
-		today: todayCount,
+		today: todayVisibleCount,
 		upcoming: upcomingCount,
 		'no-date': noDateTasks.length,
 		completed: completedTasks.length
@@ -81,7 +82,7 @@
 	const completedTotal = $derived(filteredTasks.filter((task) => task.checked).length);
 	const isEmpty = $derived(
 		filter === 'today'
-			? todayCount === 0
+			? todayVisibleCount === 0
 			: filter === 'upcoming'
 				? upcomingCount === 0
 				: filter === 'no-date'
@@ -324,7 +325,7 @@
 					class="rounded-2xl border border-dashed border-stone-200 px-6 py-10 text-center text-sm text-stone-400 dark:border-stone-800"
 				>
 					{#if filter === 'today'}
-						Nothing is due or planned for today.
+						Nothing is due, planned, or coming up.
 					{:else if filter === 'upcoming'}
 						No tasks have a future Due Date or Planned Day.
 					{:else if filter === 'no-date'}
@@ -338,6 +339,25 @@
 				{@render taskSection('Due today', todayGroups.dueToday, 'neutral')}
 				{@render taskSection('Planned today', todayGroups.plannedToday, 'neutral')}
 				{@render taskSection('Carried over', todayGroups.carriedOver, 'neutral')}
+				{#if upcomingGroups.length > 0}
+					<div
+						class="mt-8 flex items-baseline justify-between gap-3 border-t border-stone-200 pt-6 dark:border-stone-800"
+					>
+						<h2 class="text-[11px] font-semibold tracking-[0.16em] text-stone-400 uppercase">
+							Upcoming
+						</h2>
+						<button
+							type="button"
+							class="text-[11px] font-medium text-stone-500 underline-offset-2 transition hover:underline dark:text-stone-400"
+							onclick={() => (filter = 'upcoming')}
+						>
+							View all
+						</button>
+					</div>
+					{#each upcomingGroups as group (group.date)}
+						{@render upcomingGroup(group)}
+					{/each}
+				{/if}
 				{@render taskSection('Completed today', todayGroups.completedToday, 'neutral')}
 			{:else if filter === 'upcoming'}
 				{#each upcomingGroups as group (group.date)}

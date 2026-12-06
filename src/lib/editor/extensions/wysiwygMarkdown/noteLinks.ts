@@ -73,20 +73,7 @@ function findMatch(context: CompletionContext): LinkMatch | null {
 		};
 	}
 
-	const line = context.state.doc.lineAt(context.pos).text;
-	if (/^\s*[-*]\s+\[[ xX]\]/.test(line)) return null;
-
-	const at = context.matchBefore(/(?:^|\s)@[^\s]*$/);
-	if (!at) return null;
-
-	const atIndex = at.text.lastIndexOf('@');
-	if (atIndex === -1) return null;
-
-	return {
-		from: at.from + atIndex + 1,
-		query: at.text.slice(atIndex + 1),
-		prefixLength: 1
-	};
+	return null;
 }
 
 function isInsideFence(context: CompletionContext): boolean {

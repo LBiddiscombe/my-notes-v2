@@ -133,6 +133,7 @@ The calendar marks days that have Journal Entries. Clicking a date opens the Jou
 - `Cmd/Ctrl+B` — cycle emphasis (normal → italic → bold → bold italic), per the editor.
 - `Cmd/Ctrl+I` — italic.
 - `[[` — open the Internal Link picker.
+- `@` — on a task line, choose a Due Date.
 - `#` — Tag autocomplete.
 - `/` — slash command menu.
 - `Esc` — close menus/dialogs.
@@ -279,6 +280,7 @@ Built-in commands:
 - Checking a Task appends `@completed(<today>)`; unchecking removes it.
 - A checked imported Task gets `@completed(...)` from v1's `completedDate` when available, otherwise no Completed Date.
 - A Task without `@due(...)` has no Due Date.
+- Typing `@` on a task line offers Today, Tomorrow, In 3 days, In a week and a custom date picker.
 - A Task written in a Journal Entry inherits that entry's Journal Date as its **Planned Day**.
 - A Task in a Page Note has no Planned Day.
 - Dates are local calendar dates, not timestamps.
@@ -294,7 +296,7 @@ Example:
 
 The Tasks view has a smart "Today" default and these filters:
 
-- **Today**: Tasks planned today, due today, overdue, plus incomplete Tasks from past Journal days that have no Due Date, grouped as **Carried over**.
+- **Today**: Tasks planned today, due today, overdue, plus incomplete Tasks from past Journal days that have no Due Date, grouped as **Carried over**. Upcoming Tasks are also shown beneath Carried over, grouped by date, so near-future work stays visible.
 - **Upcoming**: Tasks with a future Planned Day or Due Date.
 - **No date**: Tasks with neither a Planned Day nor a Due Date.
 - **Completed**: Checked Tasks, sorted by Completed Date descending, with an Any time / Last 7 days / Last 30 days filter.
@@ -319,8 +321,7 @@ Requirements:
   - Page Note: `[Title](/notes/slug)`
   - Journal Entry: `[Friday, 4 December 2026](/journal/2026-12-04)`
 - Typing `[[` opens a Note picker and inserts the appropriate Markdown link.
-- Typing `@` outside a task line is an alias for `[[`.
-- `@due(...)` inside a task line is never treated as a link trigger.
+- `@` is not an Internal Link trigger. On a task line it opens the Due Date picker instead.
 - If the picker query matches no Note, it offers **Create note "<query>"**, which creates a Page Note and inserts the link.
 - A broken Internal Link offers a **Create note** action.
 - Backlinks are derived by scanning all active Notes for Internal Links.
@@ -652,7 +653,7 @@ Deliver:
 - Windowed infinite Journal: one live editor, read-only neighbours, scroll anchoring, calendar jump, empty-day placeholders.
 - Global search: title, body, tags, ranking, snippets.
 - Tags view with counts and AND filtering; Tag rename/delete.
-- Internal Link picker (`[[`, `@` alias) and derived Backlinks.
+- Internal Link picker (`[[`) and derived Backlinks.
 - Bookmarks view and sidebar section.
 - Mermaid rendering.
 - Attachment upload via drag/drop, paste, slash command; image resizing; PDF/file cards and viewer.

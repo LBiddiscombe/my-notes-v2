@@ -8,6 +8,7 @@ import { wysiwygDecorations } from './decorations';
 import { wysiwygKeymap } from './keyMap';
 import { wysiwygCompletions } from './completions';
 import { noteLinkCompletions } from './noteLinks';
+import { dueDateCompletions } from './dueDates';
 import { Mark } from './lezerExtensions';
 import { code } from './codePlugin';
 import { theme, wysiwygStyle } from './theme';
@@ -28,6 +29,9 @@ export function wysiwygMarkdown() {
 		}),
 		markdownLanguage.data.of({
 			autocomplete: noteLinkCompletions
+		}),
+		markdownLanguage.data.of({
+			autocomplete: dueDateCompletions
 		}),
 		keymap.of([...wysiwygKeymap, ...markdownKeymap])
 	];

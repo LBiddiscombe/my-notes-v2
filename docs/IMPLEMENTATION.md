@@ -37,7 +37,7 @@
 - Notes list supports `?q=` search results and multi-tag `?tags=` filtering.
 - Bookmarks view with note cards, bookmark removal and a compact sidebar section.
 - Sidebar search hides the calendar while active, and the calendar hides on short screens to leave room for lists.
-- `[[` / `@` internal-link picker inserts Markdown links; unmatched queries offer creating a Page Note.
+- `[[` internal-link picker inserts Markdown links; unmatched queries offer creating a Page Note.
 - Page Notes show derived Backlinks from other notes.
 - Attachment upload via paste, drag/drop and `/image` / `/file` pickers; content-hash deduplicated (identical files share one attachment, while different content gets a new id even with the same filename).
 - Images resize from a preview/editor handle and persist as HTML `<img width="…">`.
@@ -51,10 +51,11 @@
 - Task parser (`src/lib/utils/tasks.ts`): checklist lines with `-`/`*`/`+`, nesting, `@due(...)` and `@completed(...)`, fenced-code exclusion and CRLF handling.
 - Derived tasks from active Notes with source Note, Tags and Planned Day.
 - Bucket (`today` / `upcoming` / `no-date` / `completed`), overdue and carried-over helpers.
-- Tasks view (`/tasks`): Today groups (Overdue, Due today, Planned today, Carried over), Upcoming grouped by date, No date, and Completed with Any time / 7 days / 30 days.
+- Tasks view (`/tasks`): Today groups (Overdue, Due today, Planned today, Carried over) with Upcoming shown beneath them by default, plus dedicated Upcoming, No date, and Completed filters (Any time / 7 days / 30 days).
 - Tag filter uses AND across the Tags of the containing Notes; Show completed reveals dated completed tasks and a Completed today group, including tasks completed from earlier days or undated tasks.
 - Task rows link back to their Note, show Planned/Due/Completed badges and toggle completion from the view.
 - Due Date and Completed Date pickers in each task row, with Clear actions.
+- Typing `@` on a task line offers Today / Tomorrow / In 3 days / In a week plus a custom Due Date dialog. `@` no longer opens the Internal Link picker; `[[` is the link trigger.
 - Reschedule a carried-over task to another Journal day: the Markdown line is moved transactionally, the target entry is created when missing, and the source entry is deleted if it becomes empty.
 - Add Task dialog appends a new `- [ ]` task to a chosen future Journal day.
 - 27 unit tests in `src/lib/utils/tasks.spec.ts`, plus 7 Tasks e2e tests.
@@ -85,6 +86,7 @@ M3 is complete. Follow-ups for later milestones:
 - `src/lib/components/TaskRow.svelte` — one task row with badges, Note link, checkbox and date pickers.
 - `src/lib/components/AddTaskDialog.svelte` — append a task to a future Journal day.
 - `src/lib/db/tasks.ts` — transactional reschedule and add-to-Journal actions.
+- `src/lib/editor/extensions/wysiwygMarkdown/dueDates.ts` — the `@` Due Date completion and custom-picker hand-off.
 - `src/lib/db/tags.ts` — tag rename/delete transactions.
 - `src/lib/db/attachments.ts` — attachment dedupe, lookup, Blob URLs and file cards.
 - `src/lib/import/` — v1 Dexie parser, HTML→Markdown, preview/apply/undo.

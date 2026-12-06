@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import { EditorState } from '@codemirror/state';
 	import { EditorView, placeholder as cmPlaceholder } from '@codemirror/view';
 	import { attachmentPath, saveAttachment } from '#lib/db/attachments';
@@ -34,6 +34,11 @@
 	let view: EditorView | undefined;
 	let focusFrame: number | undefined;
 	let attachHandler: ((event: Event) => void) | undefined;
+	let dueHandler: ((event: Event) => void) | undefined;
+
+	let dueRange = $state<{ from: number; to: number } | null>(null);
+	let dueDate = $state('');
+	let dueInput = $state<HTMLInputElement | undefined>(undefined);
 
 	async function insertFiles(files: File[], position?: number) {
 		if (!view || files.length === 0) return;
@@ -69,6 +74,38 @@
 		fileInput.accept = accept;
 		fileInput.value = '';
 		fileInput.click();
+	}
+
+	function openDuePicker(range: { from: number; to: number }) {
+		dueRange = range;
+		dueDate = '';
+		void tick().then(() => dueInput?.focus());
+	}
+
+	function closeDuePicker(removeTrigger = false) {
+		if (removeTrigger && view && dueRange) {
+			view.dispatch({
+				changes: { from: dueRange.from, to: dueRange.to, insert: '' },
+				selection: { anchor: dueRange.from }
+			});
+			view.focus();
+		}
+
+		dueRange = null;
+		dueDate = '';
+	}
+
+	function applyDueDate() {
+		if (!view || !dueRange || !dueDate) return;
+
+		const token = `@due(${dueDate})`;
+		view.dispatch({
+			changes: { from: dueRange.from, to: dueRange.to, insert: token },
+			selection: { anchor: dueRange.from + token.length }
+		});
+		dueRange = null;
+		dueDate = '';
+		view.focus();
 	}
 
 	onMount(() => {
@@ -168,11 +205,18 @@
 			pickFiles(detail === 'image' ? 'image/*' : '*/*');
 		};
 		host.addEventListener('my-notes:attach', attachHandler);
+
+		dueHandler = (event) => {
+			const detail = (event as CustomEvent<{ from: number; to: number }>).detail;
+			if (detail) openDuePicker(detail);
+		};
+		host.addEventListener('my-notes:due-date', dueHandler);
 	});
 
 	onDestroy(() => {
 		if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
 		if (attachHandler) host.removeEventListener('my-notes:attach', attachHandler);
+		if (dueHandler) host.removeEventListener('my-notes:due-date', dueHandler);
 		view?.destroy();
 	});
 
@@ -185,6 +229,15 @@
 	}
 </script>
 
+<svelte:window
+	onkeydown={(event: KeyboardEvent) => {
+		if (dueRange && event.key === 'Escape') {
+			event.preventDefault();
+			closeDuePicker(true);
+		}
+	}}
+/>
+
 <input
 	bind:this={fileInput}
 	type="file"
@@ -195,3 +248,55 @@
 	onchange={handleFileInput}
 />
 <div class={autoHeight ? 'cm-auto-height' : 'h-full'} bind:this={host}></div>
+
+{#if dueRange}
+	<div
+		class="fixed inset-0 z-50 flex items-start justify-center bg-stone-950/25 px-4 pt-[20vh] backdrop-blur-sm"
+		role="presentation"
+		onclick={(event) => {
+			if (event.target === event.currentTarget) closeDuePicker(true);
+		}}
+	>
+		<div
+			class="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl dark:border-stone-800 dark:bg-stone-900"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="due-date-title"
+		>
+			<h2 id="due-date-title" class="font-sans text-lg font-semibold tracking-tight">Due date</h2>
+			<p class="mt-1 text-sm text-stone-500 dark:text-stone-400">Choose when this task is due.</p>
+
+			<form
+				onsubmit={(event) => {
+					event.preventDefault();
+					applyDueDate();
+				}}
+			>
+				<input
+					bind:this={dueInput}
+					type="date"
+					bind:value={dueDate}
+					aria-label="Due date"
+					class="mt-4 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-500/15 dark:border-stone-700 dark:bg-stone-950 dark:focus:border-stone-500"
+				/>
+
+				<div class="mt-5 flex items-center justify-end gap-2">
+					<button
+						type="button"
+						class="rounded-xl px-4 py-2 text-sm font-medium text-stone-600 transition hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
+						onclick={() => closeDuePicker(true)}
+					>
+						Cancel
+					</button>
+					<button
+						type="submit"
+						disabled={!dueDate}
+						class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300"
+					>
+						Set due date
+					</button>
+				</div>
+			</form>
+		</div>
+	</div>
+{/if}
