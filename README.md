@@ -2,7 +2,7 @@
 
 A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ordered journal, and dated tasks. All data lives in the browser in IndexedDB; there is no account, server or sync.
 
-**Status:** M1–M3 are complete. M4 (Safety & Polish) is in progress — Trash, persistent storage and the backup reminder are done; theme, print, PWA and import reporting remain. See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
+**Status:** M1–M3 are complete. M4 (Safety & Polish) is in progress — Trash, persistent storage, the backup reminder and theme control are done; print, PWA and import reporting remain. See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
 
 ## Start here
 
@@ -91,7 +91,6 @@ Remaining M4 (Safety & Polish) work:
 - Broken-attachment repair/replace and richer attachment insertion affordances.
 - PWA manifest and service worker, offline app shell and install prompt.
 - Print/PDF stylesheet.
-- Manual light/dark/system theme picker; the app currently follows the system theme.
 - Import validation, error reporting and report download.
 - Mobile polish.
 

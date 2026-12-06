@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-06
 **Branch:** `main`
-**Current milestone:** M4 in progress (steps 1–2 complete; step 3 next)
+**Current milestone:** M4 in progress (steps 1–3 complete; step 4 next)
 
 ## Done
 
@@ -73,11 +73,14 @@
 - Every successful full backup records its time; Settings shows the last backup.
 - The sidebar and Settings show a non-blocking reminder when there has been no backup in 7 days.
 - Backups now include settings, while browser-local settings (backup time, storage request) are preserved on restore.
-- 4 settings database tests and 4 backup-reminder unit tests, plus 2 Settings e2e tests.
+- 5 settings database tests and 4 backup-reminder unit tests, plus 2 Settings e2e tests.
+- Light, dark and system themes, persisted in `settings` and mirrored to localStorage for a flash-free first paint.
+- Tailwind's `dark:` variant and editor CSS variables follow `data-theme`, and system mode reacts to device changes.
+- Theme picker in Settings; 3 theme unit tests and 1 theme e2e test.
 
 ## M4 — Safety & Polish plan
 
-Ordered so each step ships independently and ends with checks plus tests. Steps 1–2 are complete; step 3 is next.
+Ordered so each step ships independently and ends with checks plus tests. Steps 1–3 are complete; step 4 is next.
 
 ### 1. Trash, permanent delete and attachment GC
 
@@ -97,8 +100,8 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 
 ### 3. Theme control
 
-- [ ] Light / dark / system modes, persisted in `settings`, applied before first paint.
-- [ ] Settings control and accessible names; system remains the default.
+- [x] Light / dark / system modes, persisted in `settings`, applied before first paint.
+- [x] Settings control and accessible names; system remains the default.
 
 ### 4. Print / PDF
 
@@ -153,15 +156,19 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 - `src/lib/db/attachments.ts` — attachment dedupe, lookup, Blob URLs and file cards.
 - `src/lib/db/notes.ts` — Note CRUD, rename, soft delete, restore, permanent delete and Trash expiry.
 - `src/lib/db/settings.ts` — key/value settings, last backup time and local-only setting keys.
-- `src/lib/stores/settings.svelte.ts` — live last-backup state for Settings and the sidebar.
+- `src/lib/stores/settings.svelte.ts` — live last-backup state and theme preference.
 - `src/lib/utils/storage.ts` — persistent-storage request, storage status/quota and byte formatting.
 - `src/lib/utils/backupStatus.ts` — 7-day backup reminder rule.
+- `src/lib/utils/theme.ts` — theme values, system resolution, localStorage mirror and pre-paint application.
+- `src/app.html` — inline theme bootstrap before the first paint.
+- `src/routes/layout.css` — `data-theme` dark variant and editor colour variables.
 - `src/routes/settings/+page.svelte` — storage status, last backup and reminder.
 - `src/routes/trash/+page.svelte` — Trash list, restore, permanent delete and Empty Trash.
 - `src/lib/db/trash.spec.ts` — Trash and attachment-GC database tests.
 - `src/lib/db/settings.spec.ts` — settings and storage-request tests.
 - `e2e/trash.spec.ts` — delete, restore and permanent-delete flows.
 - `e2e/settings.spec.ts` — storage status and backup-reminder flows.
+- `e2e/theme.spec.ts` — theme selection, persistence and system changes.
 - `src/lib/import/` — v1 Dexie parser, HTML→Markdown, preview/apply/undo.
 - `src/lib/backup/backup.ts` — full ZIP backup/restore and Markdown ZIP export.
 - `src/lib/db/db.ts` — Dexie v1→v3 schema (`notes`, `attachments`, `importBatches`, `settings`).

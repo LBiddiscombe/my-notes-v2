@@ -50,3 +50,5 @@ export interface Setting {
 	key: string;
 	value: unknown;
 }
+
+export type ThemePreference = 'system' | 'light' | 'dark';

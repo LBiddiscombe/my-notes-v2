@@ -4,7 +4,9 @@ import { db } from './db';
 import {
 	getLastBackupAt,
 	getSetting,
+	getThemePreference,
 	recordBackup,
+	saveThemePreference,
 	setSetting,
 	STORAGE_REQUESTED_KEY
 } from './settings';
@@ -42,6 +44,16 @@ describe('settings', () => {
 		await setSetting('lastBackupAt', 'not-a-date');
 
 		expect(await getLastBackupAt()).toBeNull();
+	});
+
+	it('defaults to the system theme and saves a choice', async () => {
+		expect(await getThemePreference()).toBe('system');
+
+		await saveThemePreference('dark');
+		expect(await getThemePreference()).toBe('dark');
+
+		await setSetting('theme', 'not-a-theme');
+		expect(await getThemePreference()).toBe('system');
 	});
 
 	it('requests persistent storage once and remembers the attempt', async () => {

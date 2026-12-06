@@ -7,11 +7,15 @@
 		FileUp,
 		HardDrive,
 		Loader2,
+		Monitor,
+		Moon,
 		ShieldCheck,
+		Sun,
 		TriangleAlert
 	} from '@lucide/svelte';
 	import { showNotice } from '#lib/stores/notice.svelte';
-	import { settingsState } from '#lib/stores/settings.svelte';
+	import { setThemePreference, settingsState } from '#lib/stores/settings.svelte';
+	import type { ThemePreference } from '#lib/types';
 	import { BACKUP_REMINDER_DAYS, isBackupStale } from '#lib/utils/backupStatus';
 	import {
 		formatBytes,
@@ -19,6 +23,12 @@
 		requestPersistentStorage,
 		type StorageStatus
 	} from '#lib/utils/storage';
+
+	const themeOptions = [
+		{ value: 'system' as const, label: 'System', icon: Monitor },
+		{ value: 'light' as const, label: 'Light', icon: Sun },
+		{ value: 'dark' as const, label: 'Dark', icon: Moon }
+	];
 
 	let storage = $state<StorageStatus | null>(null);
 	let storageError = $state('');
@@ -56,6 +66,16 @@
 			requesting = false;
 		}
 	}
+
+	async function changeTheme(theme: ThemePreference) {
+		if (settingsState.theme === theme) return;
+
+		try {
+			await setThemePreference(theme);
+		} catch (cause) {
+			showNotice(cause instanceof Error ? cause.message : String(cause));
+		}
+	}
 </script>
 
 <svelte:head>
@@ -67,7 +87,44 @@
 		<p class="text-[11px] font-semibold tracking-[0.16em] text-stone-400 uppercase">My Notes</p>
 		<h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight">Settings</h1>
 
-		<div class="mt-8 grid gap-3 sm:grid-cols-2">
+		<section
+			class="mt-8 rounded-2xl border border-stone-200 bg-white/70 p-5 dark:border-stone-800 dark:bg-stone-900/40"
+		>
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<div>
+					<div class="flex items-center gap-2 text-sm font-medium">
+						<Sun size={16} strokeWidth={1.7} class="text-stone-400" />
+						Appearance
+					</div>
+					<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
+						System follows this device. Light and Dark stay fixed.
+					</p>
+				</div>
+
+				<div
+					class="inline-flex rounded-xl border border-stone-200 bg-stone-50 p-1 dark:border-stone-700 dark:bg-stone-950/60"
+					role="group"
+					aria-label="Theme"
+				>
+					{#each themeOptions as option (option.value)}
+						{@const active = settingsState.theme === option.value}
+						<button
+							type="button"
+							aria-pressed={active}
+							onclick={() => void changeTheme(option.value)}
+							class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition {active
+								? 'bg-stone-900 text-stone-50 shadow-sm dark:bg-stone-100 dark:text-stone-900'
+								: 'text-stone-500 hover:bg-stone-100 hover:text-stone-800 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200'}"
+						>
+							<option.icon size={14} strokeWidth={1.8} />
+							{option.label}
+						</button>
+					{/each}
+				</div>
+			</div>
+		</section>
+
+		<div class="mt-3 grid gap-3 sm:grid-cols-2">
 			<a
 				href={resolve('/settings/import')}
 				class="group rounded-2xl border border-stone-200 bg-white/70 p-5 transition hover:border-stone-300 hover:bg-white hover:shadow-sm dark:border-stone-800 dark:bg-stone-900/40 dark:hover:border-stone-700 dark:hover:bg-stone-900"
