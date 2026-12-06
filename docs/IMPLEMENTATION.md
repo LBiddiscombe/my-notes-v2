@@ -1,8 +1,8 @@
 # Implementation Status
 
-**Updated:** 2026-12-04
+**Updated:** 2026-12-06
 **Branch:** `main`
-**Current milestone:** M2 in progress
+**Current milestone:** M3 in progress
 
 ## Done
 
@@ -46,7 +46,15 @@
 - Markdown ZIP export: `notes/`, `journal/`, referenced attachments and `mynotes-metadata.json`.
 - Mermaid fenced blocks render as SVG in read-only previews.
 
-## Remaining M2 work
+## In progress: M3 — Tasks
+
+- Task parser (`src/lib/utils/tasks.ts`): checklist lines with `-`/`*`/`+`, nesting, `@due(...)` and `@completed(...)`, fenced-code exclusion and CRLF handling.
+- Derived tasks from active Notes with source Note, Tags and Planned Day.
+- Bucket (`today` / `upcoming` / `no-date` / `completed`), overdue and carried-over helpers for the Tasks view.
+- 13 unit tests in `src/lib/utils/tasks.spec.ts`.
+- Next: derived task index, the Tasks view, write-back and reschedule.
+
+## Post-M2 follow-ups
 
 M2 is complete. Follow-ups for later milestones:
 
@@ -67,6 +75,7 @@ M2 is complete. Follow-ups for later milestones:
 - `src/lib/utils/tags.ts` — tag summaries, AND filters and safe tag rewriting.
 - `src/lib/utils/backlinks.ts` — internal-link parsing and derived Backlinks.
 - `src/lib/utils/markdownImages.ts` — rewrites image references to sized HTML.
+- `src/lib/utils/tasks.ts` — task parsing, Planned Day, buckets, overdue and carried-over rules.
 - `src/lib/db/tags.ts` — tag rename/delete transactions.
 - `src/lib/db/attachments.ts` — attachment dedupe, lookup, Blob URLs and file cards.
 - `src/lib/import/` — v1 Dexie parser, HTML→Markdown, preview/apply/undo.

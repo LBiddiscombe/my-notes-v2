@@ -1,7 +1,7 @@
 # My Notes v2 — Product & Technical Specification
 
-**Status:** M1 implemented; M2 in progress (windowed Journal complete)
-**Last updated:** 2026-12-04
+**Status:** M1 and M2 complete; M3 in progress (Tasks parser implemented)
+**Last updated:** 2026-12-06
 
 ## 1. Purpose
 
