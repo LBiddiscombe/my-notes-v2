@@ -30,6 +30,10 @@ _Avoid_: daily date, journal title
 The URL-safe identifier derived from a Page Note's Title. Changing the Title changes the Slug and rewrites internal links that pointed at the old Slug.
 _Avoid_: URL, path, handle
 
+**Note Syntax**:
+The parsed structure of a Note's Markdown: its Title, Tags, Internal Links, Attachment references, Tasks and plain text. Note Syntax is derived from Markdown on read and is never stored; edits are expressed as pure rewrites of the Markdown.
+_Avoid_: document model, note document, AST, parser output
+
 ### Organisation
 
 **Tag**:

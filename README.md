@@ -2,17 +2,19 @@
 
 A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ordered journal, and dated tasks. All data lives in the browser in IndexedDB; there is no account, server or sync.
 
-**Status:** The M1–M4 milestone deliverables, M4.1 spec compliance and the post-M4 attachment polish are complete. The app supports offline install, Trash, validated backups and import reports, themes, printing, a mobile layout, attachment repair, visible insert controls and free image resizing. M5 (snippets and a timer) remains optional. See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
+**Status:** The M1–M4 milestone deliverables, M4.1 spec compliance and the post-M4 attachment polish are complete. The app supports offline install, Trash, validated backups and import reports, themes, printing, a mobile layout, attachment repair, visible insert controls and free image resizing. M5 (snippets and a timer) remains optional. Note Syntax Step 1 (module + tests) is complete; the call-site migration is next in [`docs/NOTE-SYNTAX-PLAN.md`](./docs/NOTE-SYNTAX-PLAN.md). See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
 
 ## Start here
 
 - [`CONTEXT.md`](./CONTEXT.md) — the domain glossary.
 - [`docs/SPEC.md`](./docs/SPEC.md) — requirements, Markdown conventions, v1 import mapping, data model and milestones.
 - [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) — what is built, key files and follow-ups.
+- [`docs/NOTE-SYNTAX-PLAN.md`](./docs/NOTE-SYNTAX-PLAN.md) — the planned migration to one Markdown read/write model.
 - [`docs/adr/`](./docs/adr) — the hard-to-reverse decisions:
   - Markdown canonical + CodeMirror editor.
   - Windowed journal with one live editor.
   - Attachments as IndexedDB Blobs with stable paths.
+  - One Note Syntax model reads and rewrites Markdown.
 
 ## What works now
 

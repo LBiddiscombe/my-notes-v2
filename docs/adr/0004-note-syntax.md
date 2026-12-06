@@ -1,0 +1,9 @@
+# One Note Syntax model reads and rewrites Markdown
+
+**Status:** accepted
+
+v2 stores Markdown as canonical but derived facts — Title, Tags, Internal Links, Attachment references, Tasks and plain text — were each discovered by a separate regex with slightly different code-block rules, and edit operations were split across utils, editor widgets and the database layer. v2 adopts a single **Note Syntax** module built on the Lezer GFM grammar: `readNote(markdown)` returns the derived structure, and pure edit functions return the next Markdown plus the minimal `{ from, to, insert }` changes so CodeMirror can dispatch edits without losing cursor or undo. Note Syntax is derived on read and never stored.
+
+**Considered options:** per-fact regex helpers behind one file (rejected: every caller still re-scans and the fence rules can drift); a `marked` lexer (rejected: couples the read model to the renderer); a parsed document object with mutating methods (rejected: stale objects against the live editor); one edit-intent union as the only mutator (rejected: a wide discriminated union for operations that are already well named); recognising only ATX headings (rejected: setext H1s are Markdown Titles too, so both are read and `setTitle` writes ATX).
+
+**Consequences:** the editor consumes `changes` while views and the database consume `markdown`; multi-Note operations such as Tag rename and Slug rewrite stay in `db/` and call the per-Note module inside a transaction; Note Syntax is pure and uncached until the library-index candidate adds memoisation; existing parsing helpers become thin adapters and are deleted once call sites move. Task grammar is deliberately unchanged (`-`, `*`, `+`, indentation, fenced-code exclusion) so a refactor does not change Tasks view counts. Line endings are preserved.

@@ -58,6 +58,7 @@
 		"@codemirror/search": "^6.7.3",
 		"@codemirror/state": "^6.7.6",
 		"@codemirror/view": "^6.44.2",
+		"@lezer/common": "^1.5.7",
 		"@lezer/highlight": "^1.2.5",
 		"@lezer/markdown": "^1.8.3",
 		"@lucide/svelte": "^1.87.0",

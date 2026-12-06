@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-06
 **Branch:** `main`
-**Current milestone:** M4, M4.1 (spec compliance) and the post-M4 attachment polish are complete; M5 is optional
+**Current milestone:** M4, M4.1 (spec compliance) and the post-M4 attachment polish are complete; M5 is optional. Note Syntax architecture migration is underway: Step 1 (module + tests) is complete.
 
 ## Done
 
@@ -184,6 +184,14 @@ All three planned follow-ups are complete:
 
 M5 candidates: Snippets and a Timer.
 
+### Architecture — Note Syntax (Step 1 complete)
+
+- [ADR-0004](./adr/0004-note-syntax.md) records one pure Note Syntax model for reading and rewriting Markdown.
+- [`src/lib/noteSyntax/`](../src/lib/noteSyntax) is built on Lezer GFM and exposes `readNote` plus pure edit functions that return the next Markdown and minimal text changes.
+- 19 Note Syntax unit tests cover title, tags, links, attachments, tasks, plain text, edits, no-ops, CRLF, change round-trips and the Kitchen Sink golden note. The unit suite is now 116 tests.
+- The module is intentionally inert: no call site uses it yet, so user-visible behaviour is unchanged.
+- Next step is Phase A in [`docs/NOTE-SYNTAX-PLAN.md`](./NOTE-SYNTAX-PLAN.md): switch read-only call sites to adapters over `readNote`.
+
 ## M4.1 — Spec compliance plan (complete)
 
 Agreed after the 2026-12-06 docs audit. Two SPEC requirements were removed instead of implemented: `Cmd/Ctrl+I` italic and the Notes Title A–Z sort toggle.
@@ -240,6 +248,9 @@ Ordered so each step ships independently and ends with checks plus tests. All st
 - `src/lib/utils/imageResize.ts` — four-handle image resizing with width/height and Shift aspect lock.
 - `src/lib/utils/attachmentCards.ts` — shared attachment file card, download-only card and missing-attachment repair card.
 - `src/lib/utils/attachmentTypes.ts` — MIME normalisation, inline image allowlist and safe-open policy.
+- `src/lib/noteSyntax/` — pure Note Syntax reader/writer over Lezer GFM; not yet wired to call sites.
+- `docs/NOTE-SYNTAX-PLAN.md` — Note Syntax migration progress, next session and acceptance checklist.
+- `docs/adr/0004-note-syntax.md` — the one Markdown read/write model decision.
 - `src/lib/utils/tasks.ts` — task parsing, Planned Day, buckets, grouping, date edits and carried-over rules.
 - `src/routes/tasks/+page.svelte` — Today/Upcoming/No date/Completed filters, tag filter, completion toggles and rescheduling.
 - `src/lib/components/TaskRow.svelte` — one task row with badges, Note link, checkbox and date pickers.
@@ -305,6 +316,7 @@ The `NO_PROXY='*'` prefix is only needed in this environment because a system pr
 ## Handoff notes
 
 - Read `README.md`, `CONTEXT.md`, `docs/SPEC.md` and the ADRs first.
+- Note Syntax is built and tested but inert. Continue with `docs/NOTE-SYNTAX-PLAN.md` Step 3, Phase A; do not change its public interface without revisiting ADR-0004 and `CONTEXT.md`.
 - Do not run parallel subagents on the same shared files (`db.ts`, `Editor.svelte`, `Sidebar.svelte`, `NoteEditor.svelte`, `JournalDay.svelte`).
 - The windowed journal intentionally keeps exactly one live CodeMirror instance.
 - The active journal editor uses `autoHeight`; previews use `content-visibility: auto` for off-screen days.
