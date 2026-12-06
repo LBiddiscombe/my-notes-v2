@@ -1,6 +1,6 @@
 # My Notes v2 — Product & Technical Specification
 
-**Status:** M1–M3 complete; M4 next
+**Status:** M1–M4 complete; M5 optional carryovers
 **Last updated:** 2026-12-06
 
 ## 1. Purpose

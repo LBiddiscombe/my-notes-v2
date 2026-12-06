@@ -13,7 +13,8 @@
 		Star,
 		Tags,
 		Trash2,
-		TriangleAlert
+		TriangleAlert,
+		X
 	} from '@lucide/svelte';
 	import { formatDistanceToNow } from 'date-fns';
 	import { notesState } from '#lib/stores/notes.svelte';
@@ -105,6 +106,11 @@
 	}
 
 	function handleShortcut(event: KeyboardEvent) {
+		if (event.key === 'Escape' && onNavigate) {
+			onNavigate();
+			return;
+		}
+
 		if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
 		const input = searchInput;
 		if (!input || input.offsetParent === null) return;
@@ -131,6 +137,16 @@
 				local-first
 			</p>
 		</div>
+		{#if onNavigate}
+			<button
+				type="button"
+				class="ml-auto rounded-lg p-2 text-stone-400 transition hover:bg-stone-200/60 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+				onclick={onNavigate}
+				aria-label="Close menu"
+			>
+				<X size={18} strokeWidth={1.8} />
+			</button>
+		{/if}
 	</header>
 
 	<div class="space-y-2 px-3">
@@ -371,5 +387,10 @@
 </div>
 
 {#if showNewNote}
-	<NewNoteDialog onclose={() => (showNewNote = false)} />
+	<NewNoteDialog
+		onclose={() => {
+			showNewNote = false;
+			onNavigate?.();
+		}}
+	/>
 {/if}

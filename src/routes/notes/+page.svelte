@@ -203,8 +203,10 @@
 								href={note.slug ? resolve('/notes/[slug]', { slug: note.slug }) : resolve('/notes')}
 								class="group block h-full rounded-2xl border border-stone-200/90 bg-white/70 p-5 transition hover:border-stone-300 hover:bg-white hover:shadow-sm dark:border-stone-800 dark:bg-stone-900/50 dark:hover:border-stone-700 dark:hover:bg-stone-900"
 							>
-								<div class="flex items-baseline justify-between gap-3">
-									<div class="flex min-w-0 items-center gap-2">
+								<div
+									class="flex flex-col items-start gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"
+								>
+									<div class="flex max-w-full min-w-0 items-center gap-2">
 										<FileText
 											size={15}
 											strokeWidth={1.7}

@@ -251,14 +251,14 @@
 
 {#if dueRange}
 	<div
-		class="fixed inset-0 z-50 flex items-start justify-center bg-stone-950/25 px-4 pt-[20vh] backdrop-blur-sm"
+		class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-stone-950/25 p-4 backdrop-blur-sm sm:items-start sm:pt-[20vh]"
 		role="presentation"
 		onclick={(event) => {
 			if (event.target === event.currentTarget) closeDuePicker(true);
 		}}
 	>
 		<div
-			class="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl dark:border-stone-800 dark:bg-stone-900"
+			class="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl dark:border-stone-800 dark:bg-stone-900"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="due-date-title"

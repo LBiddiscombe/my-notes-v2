@@ -229,7 +229,7 @@
 			aria-label="Close delete dialog"
 		></button>
 		<div
-			class="relative w-full max-w-md rounded-2xl border border-stone-200 bg-stone-50 p-5 shadow-2xl dark:border-stone-700 dark:bg-stone-900"
+			class="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-stone-200 bg-stone-50 p-5 shadow-2xl dark:border-stone-700 dark:bg-stone-900"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="trash-delete-title"

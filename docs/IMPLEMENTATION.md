@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-06
 **Branch:** `main`
-**Current milestone:** M4 in progress (steps 1–6 complete; step 7 next)
+**Current milestone:** M4 complete (steps 1–7); next are the post-M4 follow-ups
 
 ## Done
 
@@ -92,10 +92,14 @@
 - Full backup restore validates `database.json` and every attachment path before downloading the pre-restore backup or touching current data.
 - 14 import and backup unit tests for validation, duplicate handling, reporting, attachment checks and transaction rollback.
 - 3 import/backup e2e tests for the downloadable report, a rejected v1 backup leaving the database untouched, and a rejected full backup leaving notes unchanged.
+- Mobile review improved Note cards, dialogs, Task date editors, action touch targets and the drawer.
+- Dialogs stay inside short viewports and scroll internally; the drawer has a close button, responds to Escape and closes after creating a Note.
+- 2 mobile e2e tests cover every main page at 320px, drawer behaviour, dialog bounds and horizontal overflow.
+- Full M4 acceptance list passed from `docs/SPEC.md` §21.
 
 ## M4 — Safety & Polish plan
 
-Ordered so each step ships independently and ends with checks plus tests. Steps 1–4 are complete; step 5 is next.
+Ordered so each step ships independently and ends with checks plus tests. Steps 1–7 are complete.
 
 ### 1. Trash, permanent delete and attachment GC
 
@@ -138,8 +142,16 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 
 ### 7. Mobile polish and M4 acceptance
 
-- [ ] Review small-screen sidebar, dialogs, task rows, Trash and Settings.
-- [ ] Run the full M4 acceptance list from `docs/SPEC.md` §21.
+- [x] Review small-screen sidebar, dialogs, task rows, Trash and Settings.
+- [x] Run the full M4 acceptance list from `docs/SPEC.md` §21.
+
+### M4 acceptance results
+
+- Delete a Note and restore it from Trash: passed (`e2e/trash.spec.ts`).
+- Purge a Note and remove its unreferenced Attachments: passed (`e2e/trash.spec.ts`).
+- Installable PWA, offline reload and offline navigation fallback: passed (`e2e/pwa.spec.ts` and a production preview check).
+- Print a Note with chrome hidden and readable content: passed (`e2e/print.spec.ts`).
+- Failed v1 import and malformed backup leave the database untouched: passed (`e2e/import.spec.ts`, `e2e/backup.spec.ts`).
 
 ## Post-M4 follow-ups
 
@@ -195,6 +207,7 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 - `e2e/theme.spec.ts` — theme selection, persistence and system changes.
 - `e2e/print.spec.ts` — note and journal print actions and print-media layout.
 - `e2e/pwa.spec.ts` — manifest, icons, service-worker activation and offline reload.
+- `e2e/mobile.spec.ts` — 320px page overflow, mobile drawer and short-viewport dialogs.
 - `src/lib/import/` — v1 Dexie parser, HTML→Markdown, preview/apply/undo.
 - `src/lib/import/validation.ts` — per-row v1 Note validation with reportable failures.
 - `src/lib/import/report.ts` — Markdown import report with imported, skipped, warnings and failures.

@@ -2,7 +2,7 @@
 
 A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ordered journal, and dated tasks. All data lives in the browser in IndexedDB; there is no account, server or sync.
 
-**Status:** M1–M3 are complete. M4 (Safety & Polish) is in progress — Trash, persistent storage, the backup reminder, theme control, print styles, the installable offline PWA and import validation/reporting are done; mobile polish and the final M4 acceptance run remain. See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
+**Status:** M1–M4 are complete. The app supports offline install, Trash, backups with validation/reports, themes, printing and a mobile layout. Post-M4 follow-ups remain (broken-attachment repair and richer attachment insertion). See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
 
 ## Start here
 
@@ -71,6 +71,14 @@ A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ord
 - Settings shows an **Install My Notes** action when the browser offers a prompt, or browser/iOS guidance otherwise.
 - Notes keep loading from IndexedDB after an offline reload.
 
+### Mobile
+
+- Sidebar drawer with a close button, Escape handling and automatic closing after navigation or creating a Note.
+- Dialogs fit short screens and scroll internally when the viewport is reduced by a keyboard.
+- Task date editors use the full card width; note, journal and task action buttons have larger touch targets.
+- Note cards drop the timestamp beneath the title on narrow screens so titles stay readable.
+- A mobile e2e pass covers 320px pages, overflow, the drawer and dialog bounds.
+
 ### Import, backup and attachments
 
 - v1 import from Dexie JSON backups:
@@ -95,12 +103,10 @@ A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ord
   - missing attachments render as a broken-file card.
 - All note data stays in the browser; there are no network calls for notes.
 
-## Not yet implemented
+## Post-M4 follow-ups
 
-Remaining M4 (Safety & Polish) work:
-
-- Broken-attachment repair/replace and richer attachment insertion affordances.
-- Mobile polish and the final M4 acceptance run.
+- Broken-attachment repair/replace.
+- Richer attachment insertion affordances (a visible toolbar button outside slash commands).
 
 M5 candidates: Snippets and a Timer.
 

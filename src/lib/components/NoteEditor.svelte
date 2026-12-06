@@ -243,7 +243,7 @@
 			<div class="flex shrink-0 items-center gap-2 text-[11px] text-stone-400">
 				<button
 					type="button"
-					class="rounded-md p-1 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+					class="rounded-md p-1.5 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
 					onclick={() => void printNote()}
 					disabled={printing}
 					aria-label="Print note"
@@ -253,7 +253,7 @@
 				</button>
 				<button
 					type="button"
-					class="rounded-md p-1 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+					class="rounded-md p-1.5 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
 					onclick={() => void toggleBookmark()}
 					aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark note'}
 					aria-pressed={bookmarked}
@@ -267,7 +267,7 @@
 				</button>
 				<button
 					type="button"
-					class="rounded-md p-1 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/50 dark:hover:text-red-300"
+					class="rounded-md p-1.5 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/50 dark:hover:text-red-300"
 					onclick={() => void moveToTrash()}
 					disabled={deleting}
 					aria-label="Move note to Trash"

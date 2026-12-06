@@ -41,6 +41,7 @@
 <div class="app-shell flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible">
 	<aside
 		class="app-sidebar hidden w-72 shrink-0 border-r border-stone-200/80 md:block dark:border-stone-800/80 print:hidden"
+		aria-label="Navigation"
 	>
 		<Sidebar />
 	</aside>
@@ -76,6 +77,7 @@
 		></button>
 		<aside
 			class="absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-stone-200 bg-stone-100 shadow-2xl dark:border-stone-800 dark:bg-stone-900"
+			aria-label="Navigation"
 		>
 			<Sidebar onNavigate={() => (mobileOpen = false)} />
 		</aside>

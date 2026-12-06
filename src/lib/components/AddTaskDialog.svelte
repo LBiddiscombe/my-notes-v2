@@ -45,14 +45,14 @@
 />
 
 <div
-	class="fixed inset-0 z-50 flex items-start justify-center bg-stone-950/25 px-4 pt-[18vh] backdrop-blur-sm"
+	class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-stone-950/25 p-4 backdrop-blur-sm sm:items-start sm:pt-[18vh]"
 	role="presentation"
 	onclick={(event) => {
 		if (event.target === event.currentTarget) onclose();
 	}}
 >
 	<div
-		class="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl dark:border-stone-800 dark:bg-stone-900"
+		class="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl dark:border-stone-800 dark:bg-stone-900"
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="add-task-title"

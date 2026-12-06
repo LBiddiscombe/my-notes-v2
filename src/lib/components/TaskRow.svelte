@@ -149,7 +149,7 @@
 
 		<button
 			type="button"
-			class="shrink-0 rounded-md p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-40 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+			class="-mr-1 shrink-0 rounded-md p-2 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-40 dark:hover:bg-stone-800 dark:hover:text-stone-200"
 			aria-label={`Edit dates for “${task.text || 'task'}”`}
 			aria-expanded={editing}
 			disabled={busy}
@@ -161,7 +161,7 @@
 
 	{#if editing}
 		<div
-			class="mt-3 rounded-xl border border-stone-200 bg-stone-50/80 p-3 pl-10 dark:border-stone-800 dark:bg-stone-950/60"
+			class="mt-3 rounded-xl border border-stone-200 bg-stone-50/80 p-3 sm:pl-10 dark:border-stone-800 dark:bg-stone-950/60"
 		>
 			<div class="flex flex-wrap items-end gap-x-4 gap-y-3">
 				<label class="flex flex-col gap-1">
