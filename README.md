@@ -2,7 +2,7 @@
 
 A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ordered journal, and dated tasks. All data lives in the browser in IndexedDB; there is no account, server or sync.
 
-**Status:** M1–M3 are complete. M4 (Safety & Polish) is in progress — Trash, persistent storage, the backup reminder, theme control and print styles are done; PWA and import reporting remain. See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
+**Status:** M1–M3 are complete. M4 (Safety & Polish) is in progress — Trash, persistent storage, the backup reminder, theme control, print styles and the installable offline PWA are done; import validation/reporting and mobile polish remain. See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
 
 ## Start here
 
@@ -64,6 +64,13 @@ A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ord
 - Reschedule a carried-over task onto another Journal day.
 - Add a task to a future Journal day.
 
+### Install and work offline
+
+- Web app manifest with notebook icons, standalone display and an Apple touch icon.
+- Service worker precaches the built app shell and falls back to it for offline navigation.
+- Settings shows an **Install My Notes** action when the browser offers a prompt, or browser/iOS guidance otherwise.
+- Notes keep loading from IndexedDB after an offline reload.
+
 ### Import, backup and attachments
 
 - v1 import from Dexie JSON backups:
@@ -89,7 +96,6 @@ A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ord
 Remaining M4 (Safety & Polish) work:
 
 - Broken-attachment repair/replace and richer attachment insertion affordances.
-- PWA manifest and service worker, offline app shell and install prompt.
 - Import validation, error reporting and report download.
 - Mobile polish.
 

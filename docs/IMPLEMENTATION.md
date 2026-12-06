@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-06
 **Branch:** `main`
-**Current milestone:** M4 in progress (steps 1–4 complete; step 5 next)
+**Current milestone:** M4 in progress (steps 1–5 complete; step 6 next)
 
 ## Done
 
@@ -82,6 +82,10 @@
 - Printing uses a full static Markdown render instead of the CodeMirror viewport, so long notes, off-screen images and Mermaid diagrams survive.
 - The journal prints only the day whose Print action was used.
 - 2 print e2e tests covering the actions, print-media chrome, single-day isolation, images and Mermaid.
+- Web app manifest with notebook icons, install metadata, theme colours and an Apple touch icon.
+- Service worker precaches the built app shell, runtime-caches development assets, falls back to the cached shell for navigation and cleans up old caches on activation.
+- Settings captures `beforeinstallprompt`, shows an Install My Notes action when available, and otherwise explains browser or iOS installation.
+- 3 PWA e2e tests: manifest and icons, offline reload, and Settings install guidance; the production build was manually accepted offline, including navigation to an unvisited route.
 
 ## M4 — Safety & Polish plan
 
@@ -115,10 +119,10 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 
 ### 5. PWA
 
-- [ ] Web app manifest with icons, theme colours and install metadata.
-- [ ] Service worker precaching the offline app shell; navigation fallback.
-- [ ] Install prompt surfaced from Settings when available.
-- [ ] E2E or manual acceptance: install, reload offline, notes still load.
+- [x] Web app manifest with icons, theme colours and install metadata.
+- [x] Service worker precaching the offline app shell; navigation fallback.
+- [x] Install prompt surfaced from Settings when available.
+- [x] E2E: manifest and icons, service-worker activation and offline reload; production offline navigation manually accepted.
 
 ### 6. Import validation and report
 
@@ -166,7 +170,12 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 - `src/lib/utils/backupStatus.ts` — 7-day backup reminder rule.
 - `src/lib/utils/theme.ts` — theme values, system resolution, localStorage mirror and pre-paint application.
 - `src/lib/utils/print.ts` — waits for previews, attachments and Mermaid before printing.
-- `src/app.html` — inline theme bootstrap before the first paint.
+- `src/lib/stores/install.svelte.ts` — deferred install prompt, installed/standalone state and iOS detection.
+- `src/service-worker/index.ts` — app-shell precache, runtime caching and offline navigation fallback.
+- `static/manifest.webmanifest` — web app manifest and icon declarations.
+- `static/icons/` — generated 192/512/maskable/Apple touch icons.
+- `scripts/generate-icons.mjs` — redraws the favicon and PWA icons.
+- `src/app.html` — inline theme bootstrap, manifest links and install metadata.
 - `src/routes/layout.css` — `data-theme` dark variant and editor colour variables.
 - `src/routes/settings/+page.svelte` — storage status, last backup and reminder.
 - `src/routes/trash/+page.svelte` — Trash list, restore, permanent delete and Empty Trash.
@@ -176,6 +185,7 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 - `e2e/settings.spec.ts` — storage status and backup-reminder flows.
 - `e2e/theme.spec.ts` — theme selection, persistence and system changes.
 - `e2e/print.spec.ts` — note and journal print actions and print-media layout.
+- `e2e/pwa.spec.ts` — manifest, icons, service-worker activation and offline reload.
 - `src/lib/import/` — v1 Dexie parser, HTML→Markdown, preview/apply/undo.
 - `src/lib/backup/backup.ts` — full ZIP backup/restore and Markdown ZIP export.
 - `src/lib/db/db.ts` — Dexie v1→v3 schema (`notes`, `attachments`, `importBatches`, `settings`).

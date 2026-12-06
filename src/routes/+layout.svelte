@@ -2,12 +2,12 @@
 	import './layout.css';
 	import { onMount } from 'svelte';
 	import { Menu } from '@lucide/svelte';
-	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import { startNotes } from '#lib/stores/notes.svelte';
 	import { startSettings } from '#lib/stores/settings.svelte';
+	import { startInstallPrompt } from '#lib/stores/install.svelte';
 	import { seedIfEmpty } from '#lib/db/seed';
 	import { purgeExpiredTrash } from '#lib/db/notes';
 	import { ensurePersistentStorageRequested } from '#lib/utils/storage';
@@ -16,6 +16,8 @@
 	let mobileOpen = $state(false);
 
 	onMount(async () => {
+		startInstallPrompt();
+
 		try {
 			await seedIfEmpty();
 		} catch (error) {
@@ -33,7 +35,6 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
 	<title>My Notes</title>
 </svelte:head>
 

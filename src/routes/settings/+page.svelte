@@ -4,6 +4,7 @@
 	import { formatDistanceToNow } from 'date-fns';
 	import {
 		DatabaseBackup,
+		Download,
 		FileUp,
 		HardDrive,
 		Loader2,
@@ -11,9 +12,11 @@
 		Moon,
 		ShieldCheck,
 		Sun,
+		Smartphone,
 		TriangleAlert
 	} from '@lucide/svelte';
 	import { showNotice } from '#lib/stores/notice.svelte';
+	import { installState, promptInstall } from '#lib/stores/install.svelte';
 	import { setThemePreference, settingsState } from '#lib/stores/settings.svelte';
 	import type { ThemePreference } from '#lib/types';
 	import { BACKUP_REMINDER_DAYS, isBackupStale } from '#lib/utils/backupStatus';
@@ -33,6 +36,8 @@
 	let storage = $state<StorageStatus | null>(null);
 	let storageError = $state('');
 	let requesting = $state(false);
+	let installing = $state(false);
+	let installError = $state('');
 
 	const needsBackup = $derived(!settingsState.loading && isBackupStale(settingsState.lastBackupAt));
 
@@ -74,6 +79,21 @@
 			await setThemePreference(theme);
 		} catch (cause) {
 			showNotice(cause instanceof Error ? cause.message : String(cause));
+		}
+	}
+
+	async function handleInstall() {
+		if (installing) return;
+
+		installing = true;
+		installError = '';
+		try {
+			const outcome = await promptInstall();
+			if (outcome === 'accepted') showNotice('My Notes installed');
+		} catch (cause) {
+			installError = cause instanceof Error ? cause.message : String(cause);
+		} finally {
+			installing = false;
 		}
 	}
 </script>
@@ -122,6 +142,62 @@
 					{/each}
 				</div>
 			</div>
+		</section>
+
+		<section
+			class="mt-3 rounded-2xl border border-stone-200 bg-white/70 p-5 dark:border-stone-800 dark:bg-stone-900/40"
+		>
+			<div class="flex flex-wrap items-start justify-between gap-4">
+				<div class="min-w-0">
+					<div class="flex flex-wrap items-center gap-2 text-sm font-medium">
+						<Smartphone size={16} strokeWidth={1.7} class="text-stone-400" />
+						Install app
+						{#if installState.installed}
+							<span
+								class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+							>
+								installed
+							</span>
+						{/if}
+					</div>
+					<p class="mt-2 max-w-xl text-sm leading-relaxed text-stone-500 dark:text-stone-400">
+						{#if !installState.ready}
+							Checking install support…
+						{:else if installState.installed}
+							My Notes is installed on this device. It opens in its own window, and the app shell is
+							cached so notes keep loading offline.
+						{:else if installState.canInstall}
+							Add My Notes to this device for a full-screen window and offline access. Your notes
+							stay in this browser.
+						{:else if installState.ios}
+							In Safari, open the Share menu and choose Add to Home Screen to install My Notes.
+						{:else}
+							Use your browser's Install app command, or Add to Home Screen on mobile. The app shell
+							is cached after the first visit, so notes keep loading offline.
+						{/if}
+					</p>
+				</div>
+
+				{#if installState.canInstall}
+					<button
+						type="button"
+						class="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3 py-2 text-xs font-medium text-stone-50 shadow-sm transition hover:bg-stone-700 disabled:opacity-60 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300"
+						onclick={() => void handleInstall()}
+						disabled={installing}
+					>
+						{#if installing}
+							<Loader2 class="animate-spin" size={14} strokeWidth={2} />
+						{:else}
+							<Download size={14} strokeWidth={1.8} />
+						{/if}
+						Install My Notes
+					</button>
+				{/if}
+			</div>
+
+			{#if installError}
+				<p class="mt-2 text-xs text-red-600 dark:text-red-300">{installError}</p>
+			{/if}
 		</section>
 
 		<div class="mt-3 grid gap-3 sm:grid-cols-2">
