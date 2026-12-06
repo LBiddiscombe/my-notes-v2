@@ -8,6 +8,7 @@
 	import Notice from '#lib/components/Notice.svelte';
 	import { startNotes } from '#lib/stores/notes.svelte';
 	import { seedIfEmpty } from '#lib/db/seed';
+	import { purgeExpiredTrash } from '#lib/db/notes';
 
 	let { children }: LayoutProps = $props();
 	let mobileOpen = $state(false);
@@ -17,6 +18,11 @@
 			await seedIfEmpty();
 		} catch (error) {
 			console.error('Unable to seed the first note', error);
+		}
+		try {
+			await purgeExpiredTrash();
+		} catch (error) {
+			console.error('Unable to purge expired Trash', error);
 		}
 		startNotes();
 	});

@@ -25,7 +25,7 @@
 		getNoteBySlug(currentSlug)
 			.then((found) => {
 				if (cancelled) return;
-				note = found;
+				note = found && !found.deletedAt ? found : undefined;
 				loading = false;
 			})
 			.catch((error) => {

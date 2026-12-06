@@ -1,7 +1,11 @@
+import { cleanupOrphanAttachments } from './attachments';
 import { db } from './db';
 import type { Note } from '#lib/types';
 import { getExplicitTitle, getTitle, rewriteInternalLinks, setTitle } from '#lib/utils/markdown';
 import { slugify } from '#lib/utils/slug';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const TRASH_RETENTION_DAYS = 30;
 
 export interface RenameResult {
 	oldSlug: string;
@@ -216,4 +220,61 @@ export async function undoPageNoteRename(
 
 export async function softDeleteNote(id: number): Promise<void> {
 	await db.notes.update(id, { deletedAt: new Date() });
+}
+
+export async function listTrashedNotes(): Promise<Note[]> {
+	const notes = await db.notes.toArray();
+	return notes
+		.filter((note) => note.deletedAt)
+		.sort((a, b) => b.deletedAt!.getTime() - a.deletedAt!.getTime());
+}
+
+export async function restoreNote(id: number): Promise<Note | undefined> {
+	await db.notes.update(id, { deletedAt: undefined });
+	return db.notes.get(id);
+}
+
+/**
+ * Permanently removes a Note and any Attachments no remaining Note references.
+ * Trashed Notes still count as references until they are purged themselves.
+ */
+export async function permanentlyDeleteNote(id: number): Promise<number> {
+	return db.transaction('rw', db.notes, db.attachments, async () => {
+		await db.notes.delete(id);
+		return cleanupOrphanAttachments();
+	});
+}
+
+export interface PurgeResult {
+	notes: number;
+	attachments: number;
+}
+
+/** Permanently removes every Note in Trash. */
+export async function emptyTrash(): Promise<PurgeResult> {
+	return db.transaction('rw', db.notes, db.attachments, async () => {
+		const trashed = await db.notes.filter((note) => Boolean(note.deletedAt)).toArray();
+		const ids = trashed.flatMap((note) => (note.id === undefined ? [] : [note.id]));
+		if (ids.length > 0) await db.notes.bulkDelete(ids);
+		const attachments = await cleanupOrphanAttachments();
+		return { notes: ids.length, attachments };
+	});
+}
+
+/** Permanently removes Notes that have been in Trash for longer than the retention window. */
+export async function purgeExpiredTrash(
+	days = TRASH_RETENTION_DAYS,
+	now = new Date()
+): Promise<PurgeResult> {
+	const cutoff = now.getTime() - days * DAY_MS;
+
+	return db.transaction('rw', db.notes, db.attachments, async () => {
+		const expired = await db.notes
+			.filter((note) => note.deletedAt !== undefined && note.deletedAt.getTime() <= cutoff)
+			.toArray();
+		const ids = expired.flatMap((note) => (note.id === undefined ? [] : [note.id]));
+		if (ids.length > 0) await db.notes.bulkDelete(ids);
+		const attachments = await cleanupOrphanAttachments();
+		return { notes: ids.length, attachments };
+	});
 }

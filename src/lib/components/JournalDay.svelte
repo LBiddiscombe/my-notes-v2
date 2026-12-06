@@ -1,10 +1,17 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { Check, CircleAlert, Loader2, Star } from '@lucide/svelte';
+	import { Check, CircleAlert, Loader2, Star, Trash2 } from '@lucide/svelte';
 	import Editor from '#lib/components/Editor.svelte';
 	import MarkdownPreview from '#lib/components/MarkdownPreview.svelte';
-	import { saveJournalEntry, saveNoteMarkdown, setNoteBookmarked } from '#lib/db/notes';
+	import {
+		restoreNote,
+		saveJournalEntry,
+		saveNoteMarkdown,
+		setNoteBookmarked,
+		softDeleteNote
+	} from '#lib/db/notes';
+	import { showNotice } from '#lib/stores/notice.svelte';
 	import type { Note } from '#lib/types';
 	import { formatJournalDate, todayISO } from '#lib/utils/date';
 	import { getTags } from '#lib/utils/markdown';
@@ -27,6 +34,8 @@
 	let entryId = $state(untrack(() => note?.id));
 	let bookmarked = $state(untrack(() => note?.bookmarked ?? false));
 	let bookmarking = $state(false);
+	let deleting = $state(false);
+	let editorVersion = $state(0);
 	let wasActive = untrack(() => active);
 
 	const label = $derived(formatJournalDate(date));
@@ -99,6 +108,43 @@
 		}
 	}
 
+	async function moveToTrash() {
+		if (!entryId || deleting) return;
+
+		const id = entryId;
+		const removedLabel = label;
+		clearTimeout(saveTimer);
+		deleting = true;
+		error = '';
+
+		try {
+			if (status === 'dirty') await save();
+			await softDeleteNote(id);
+			entryId = undefined;
+			markdown = '';
+			bookmarked = false;
+			status = 'saved';
+			editorVersion += 1;
+
+			showNotice(`Moved ${removedLabel} to Trash`, 'Undo', async () => {
+				try {
+					const restored = await restoreNote(id);
+					if (!restored) return;
+					entryId = restored.id;
+					markdown = restored.markdown;
+					bookmarked = restored.bookmarked ?? false;
+					editorVersion += 1;
+				} catch (cause) {
+					showNotice(cause instanceof Error ? cause.message : String(cause));
+				}
+			});
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+		} finally {
+			deleting = false;
+		}
+	}
+
 	function handlePreviewClick(event: MouseEvent) {
 		const target = event.target as HTMLElement | null;
 		if (target?.closest('a, input, button')) return;
@@ -168,19 +214,33 @@
 					class={bookmarked ? 'text-amber-500' : ''}
 				/>
 			</button>
+			{#if entryId}
+				<button
+					type="button"
+					disabled={deleting}
+					class="rounded-md p-1 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/50 dark:hover:text-red-300"
+					onclick={() => void moveToTrash()}
+					aria-label="Move journal entry to Trash"
+					title="Move journal entry to Trash"
+				>
+					<Trash2 size={15} strokeWidth={1.8} />
+				</button>
+			{/if}
 		</div>
 	</header>
 
 	{#if active}
 		<div class="journal-day-editor">
-			<Editor
-				content={note?.markdown ?? markdown}
-				{autofocus}
-				caretPoint={activationPoint}
-				autoHeight
-				placeholder="Write about this day…"
-				onchange={handleChange}
-			/>
+			{#key editorVersion}
+				<Editor
+					content={note?.markdown ?? markdown}
+					{autofocus}
+					caretPoint={activationPoint}
+					autoHeight
+					placeholder="Write about this day…"
+					onchange={handleChange}
+				/>
+			{/key}
 		</div>
 	{:else if note?.markdown}
 		<div class="journal-day-body cursor-text" onclick={handlePreviewClick} role="presentation">

@@ -2,12 +2,14 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Check, CircleAlert, Loader2, Star } from '@lucide/svelte';
+	import { Check, CircleAlert, Loader2, Star, Trash2 } from '@lucide/svelte';
 	import Editor from '#lib/components/Editor.svelte';
 	import {
 		renamePageNote,
+		restoreNote,
 		saveNoteMarkdown,
 		setNoteBookmarked,
+		softDeleteNote,
 		undoPageNoteRename
 	} from '#lib/db/notes';
 	import { notesState } from '#lib/stores/notes.svelte';
@@ -32,6 +34,7 @@
 	let renaming = $state(false);
 	let bookmarked = $state(untrack(() => note.bookmarked ?? false));
 	let bookmarking = $state(false);
+	let deleting = $state(false);
 
 	const title = $derived(getTitle(markdown));
 	const tags = $derived(getTags(markdown));
@@ -79,6 +82,34 @@
 			error = cause instanceof Error ? cause.message : String(cause);
 		} finally {
 			bookmarking = false;
+		}
+	}
+
+	async function moveToTrash() {
+		if (!note.id || deleting) return;
+
+		const id = note.id;
+		const slug = note.slug;
+		const removedTitle = title;
+		clearTimeout(saveTimer);
+		deleting = true;
+		error = '';
+
+		try {
+			if (status === 'dirty') await save();
+			await softDeleteNote(id);
+			showNotice(`Moved “${removedTitle}” to Trash`, 'Undo', async () => {
+				try {
+					await restoreNote(id);
+					if (slug) await goto(resolve('/notes/[slug]', { slug }), { replace: true });
+				} catch (cause) {
+					showNotice(cause instanceof Error ? cause.message : String(cause));
+				}
+			});
+			await goto(resolve('/notes'));
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+			deleting = false;
 		}
 	}
 
@@ -197,6 +228,16 @@
 						fill={bookmarked ? 'currentColor' : 'none'}
 						class={bookmarked ? 'text-amber-500' : ''}
 					/>
+				</button>
+				<button
+					type="button"
+					class="rounded-md p-1 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/50 dark:hover:text-red-300"
+					onclick={() => void moveToTrash()}
+					disabled={deleting}
+					aria-label="Move note to Trash"
+					title="Move note to Trash"
+				>
+					<Trash2 size={15} strokeWidth={1.8} />
 				</button>
 				<div class="flex items-center gap-1.5">
 					{#if status === 'saving'}

@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-06
 **Branch:** `main`
-**Current milestone:** M3 complete; M4 next
+**Current milestone:** M4 in progress (step 1 complete; step 2 next)
 
 ## Done
 
@@ -61,14 +61,67 @@
 - Add Task dialog appends a new `- [ ]` task to a chosen future Journal day.
 - 27 unit tests in `src/lib/utils/tasks.spec.ts`, plus 7 Tasks e2e tests.
 
-## Post-M3 follow-ups
+### M4 — Safety & Polish (in progress)
 
-M3 is complete. Follow-ups for later milestones:
+- Trash with soft delete from both Page Notes and Journal Entries, plus an Undo notice.
+- `/trash` lists deleted Notes with type, excerpt and deletion time; Restore, Delete forever and Empty Trash.
+- Permanent delete and Empty Trash remove Attachments no remaining Note references, including Notes still in Trash.
+- Notes deleted more than 30 days ago are purged on app start.
+- 4 database unit tests for soft delete, restore, permanent delete, expiry and attachment GC, plus 4 Trash e2e tests.
+
+## M4 — Safety & Polish plan
+
+Ordered so each step ships independently and ends with checks plus tests. Step 1 is complete; step 2 is next.
+
+### 1. Trash, permanent delete and attachment GC
+
+- [x] Soft delete from a Page Note and a Journal Entry, with an Undo notice.
+- [x] `/trash` list: title/date, deletion date, Restore, permanent delete and Empty Trash.
+- [x] Auto-purge Notes deleted more than 30 days ago on app start.
+- [x] Run `cleanupOrphanAttachments()` after permanent delete, Empty Trash and expiry. Trashed Notes count as references, so only attachments unreferenced by any remaining Note (including Trash) are removed.
+- [x] Unit tests for soft delete, restore, permanent delete with attachment GC, and expiry.
+- [x] E2E: delete → Trash → restore; permanent delete removes an unreferenced attachment.
+
+### 2. Settings table, persistent storage and backup reminder
+
+- [ ] Add a Dexie `settings` table (version 3) for theme and `lastBackupAt`.
+- [ ] Request `navigator.storage.persist()` on first run; show persisted status, usage and quota in Settings.
+- [ ] Record the time of each successful full backup.
+- [ ] Show a non-blocking reminder when the last backup is older than 7 days (or none exists).
+
+### 3. Theme control
+
+- [ ] Light / dark / system modes, persisted in `settings`, applied before first paint.
+- [ ] Settings control and accessible names; system remains the default.
+
+### 4. Print / PDF
+
+- [ ] Print action for a Page Note and the focused Journal day.
+- [ ] `@media print` stylesheet hides sidebar, chrome and editing handles, and keeps content readable on paper.
+
+### 5. PWA
+
+- [ ] Web app manifest with icons, theme colours and install metadata.
+- [ ] Service worker precaching the offline app shell; navigation fallback.
+- [ ] Install prompt surfaced from Settings when available.
+- [ ] E2E or manual acceptance: install, reload offline, notes still load.
+
+### 6. Import validation and report
+
+- [ ] Reject malformed manifests and backups with a clear message and no writes.
+- [ ] Downloadable import report listing imported, skipped, warnings and failures.
+- [ ] E2E: a deliberately failing import leaves the database untouched.
+
+### 7. Mobile polish and M4 acceptance
+
+- [ ] Review small-screen sidebar, dialogs, task rows, Trash and Settings.
+- [ ] Run the full M4 acceptance list from `docs/SPEC.md` §21.
+
+## Post-M4 follow-ups
 
 - Broken-attachment repair/replace action.
 - Richer attachment insertion affordances (visible toolbar button outside slash commands).
 - Drag handles for resizing images beyond width.
-- **M4 (Safety & Polish): attachment garbage collection.** `cleanupOrphanAttachments()` exists but currently only runs after import undo. Wire it into permanent note deletion/purge, and decide whether removing the last Markdown reference should also prune immediately. Until then, removing a reference leaves the attachment row and Blob in IndexedDB.
 
 ## Key files
 
@@ -92,6 +145,10 @@ M3 is complete. Follow-ups for later milestones:
 - `src/lib/editor/extensions/wysiwygMarkdown/dueDates.ts` — the `@` Due Date completion and custom-picker hand-off.
 - `src/lib/db/tags.ts` — tag rename/delete transactions.
 - `src/lib/db/attachments.ts` — attachment dedupe, lookup, Blob URLs and file cards.
+- `src/lib/db/notes.ts` — Note CRUD, rename, soft delete, restore, permanent delete and Trash expiry.
+- `src/routes/trash/+page.svelte` — Trash list, restore, permanent delete and Empty Trash.
+- `src/lib/db/trash.spec.ts` — Trash and attachment-GC database tests.
+- `e2e/trash.spec.ts` — delete, restore and permanent-delete flows.
 - `src/lib/import/` — v1 Dexie parser, HTML→Markdown, preview/apply/undo.
 - `src/lib/backup/backup.ts` — full ZIP backup/restore and Markdown ZIP export.
 - `src/lib/db/db.ts` — Dexie v1→v2 schema (`notes`, `attachments`, `importBatches`).
