@@ -27,10 +27,12 @@
 	});
 
 	const totals = $derived.by(() => {
-		if (!preview) return { pages: 0, journals: 0, attachments: 0, skipped: 0, failed: 0 };
+		if (!preview)
+			return { pages: 0, journals: 0, bookmarks: 0, attachments: 0, skipped: 0, failed: 0 };
 		return {
 			pages: preview.sources.reduce((sum, source) => sum + source.pageCount, 0),
 			journals: preview.sources.reduce((sum, source) => sum + source.journalCount, 0),
+			bookmarks: preview.notes.filter((note) => note.bookmarked).length,
 			attachments: preview.attachments.length,
 			skipped: preview.skipped.length,
 			failed: preview.failures.length
@@ -215,8 +217,8 @@
 		{#if preview}
 			<section class="mt-8">
 				<h2 class="font-serif text-xl font-semibold">Preview</h2>
-				<div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-					{#each [{ label: 'Page Notes', value: totals.pages }, { label: 'Journal Entries', value: totals.journals }, { label: 'Attachments', value: totals.attachments }, { label: 'Skipped', value: totals.skipped }, { label: 'Failures', value: totals.failed }] as item (item.label)}
+				<div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+					{#each [{ label: 'Page Notes', value: totals.pages }, { label: 'Journal Entries', value: totals.journals }, { label: 'Bookmarks', value: totals.bookmarks }, { label: 'Attachments', value: totals.attachments }, { label: 'Skipped', value: totals.skipped }, { label: 'Failures', value: totals.failed }] as item (item.label)}
 						<div
 							class="rounded-xl border border-stone-200 bg-white/70 px-4 py-3 dark:border-stone-800 dark:bg-stone-900/40"
 						>
@@ -267,6 +269,23 @@
 						</div>
 					{/each}
 				</div>
+
+				{#if preview.slugCollisions.length > 0}
+					<div
+						class="mt-4 rounded-xl border border-stone-200 bg-stone-100/60 px-4 py-3 text-xs text-stone-700 dark:border-stone-800 dark:bg-stone-900/60 dark:text-stone-300"
+					>
+						<p class="font-semibold">Slug collisions ({preview.slugCollisions.length})</p>
+						<ul class="mt-1 list-disc space-y-1 pl-4">
+							{#each preview.slugCollisions as collision (collision.sourceFileName + collision.requestedSlug + collision.resolvedSlug)}
+								<li>
+									<span class="font-medium">{collision.title}</span>
+									— <code>{collision.requestedSlug}</code> → <code>{collision.resolvedSlug}</code>
+									<span class="text-stone-400">({collision.sourceFileName})</span>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
 
 				{#if preview.warnings.length > 0}
 					<div

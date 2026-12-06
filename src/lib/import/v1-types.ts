@@ -75,6 +75,13 @@ export interface V1ImportFailure {
 	message: string;
 }
 
+export interface V1SlugCollision {
+	sourceFileName: string;
+	title: string;
+	requestedSlug: string;
+	resolvedSlug: string;
+}
+
 export interface V1ImportedNote {
 	sourceFileName: string;
 	legacyId: string;
@@ -88,6 +95,7 @@ export interface V1ImportPreview {
 	attachments: PreparedAttachment[];
 	skipped: V1ImportSkip[];
 	failures: V1ImportFailure[];
+	slugCollisions: V1SlugCollision[];
 	warnings: string[];
 }
 

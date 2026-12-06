@@ -64,9 +64,25 @@
 	$effect(() => {
 		const isActive = active;
 		if (!isActive && wasActive && status === 'dirty') {
-			void save();
+			flushPendingSave();
 		}
 		wasActive = isActive;
+	});
+
+	$effect(() => {
+		if (!active) return;
+
+		const handleVisibilityChange = () => {
+			if (document.visibilityState === 'hidden') flushPendingSave();
+		};
+
+		document.addEventListener('visibilitychange', handleVisibilityChange);
+		window.addEventListener('pagehide', flushPendingSave);
+
+		return () => {
+			document.removeEventListener('visibilitychange', handleVisibilityChange);
+			window.removeEventListener('pagehide', flushPendingSave);
+		};
 	});
 
 	async function save() {
@@ -90,7 +106,13 @@
 		markdown = value;
 		status = 'dirty';
 		clearTimeout(saveTimer);
-		saveTimer = setTimeout(() => void save(), 600);
+		saveTimer = setTimeout(() => void save(), 500);
+	}
+
+	function flushPendingSave() {
+		if (status !== 'dirty') return;
+		clearTimeout(saveTimer);
+		void save();
 	}
 
 	async function handlePreviewChange(next: string) {
@@ -192,7 +214,7 @@
 
 	onDestroy(() => {
 		clearTimeout(saveTimer);
-		if (status === 'dirty') void save();
+		flushPendingSave();
 	});
 </script>
 
@@ -298,6 +320,7 @@
 					autoHeight
 					placeholder="Write about this day…"
 					onchange={handleChange}
+					onblur={flushPendingSave}
 				/>
 			{/key}
 		</div>

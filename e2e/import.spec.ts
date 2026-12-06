@@ -48,6 +48,9 @@ test('imports v1 notes, journals, tags, images and supports undo', async ({ page
 	await page.goto('/settings/import');
 	await selectBackups(page);
 
+	await expect(
+		page.locator('main').getByText('Bookmarks', { exact: true }).locator('..')
+	).toContainText('1');
 	await expect(page.getByRole('button', { name: 'Import 4 notes' })).toBeVisible();
 	await page.getByRole('button', { name: 'Import 4 notes' }).click();
 	await expect(page.getByText(/Imported 4 notes/).first()).toBeVisible();
@@ -81,6 +84,57 @@ test('imports v1 notes, journals, tags, images and supports undo', async ({ page
 	await page.goto('/notes');
 	await expect(page.getByText('Project Alpha')).toHaveCount(0);
 	await expect(page.getByText('Welcome Note')).toHaveCount(0);
+});
+
+test('the preview reports bookmark counts and slug collisions', async ({ page }) => {
+	await page.goto('/settings/import');
+
+	const backup = JSON.stringify({
+		formatName: 'dexie',
+		formatVersion: 1,
+		data: {
+			databaseName: 'collision_db',
+			databaseVersion: 2,
+			data: [
+				{
+					tableName: 'notes',
+					rows: [
+						{
+							id: 1,
+							subject: 'Shared',
+							slug: 'shared',
+							text: 'First body',
+							bookmarked: true,
+							createdDate: '2026-01-01T12:00:00',
+							lastUpdated: '2026-01-02T12:00:00'
+						},
+						{
+							id: 2,
+							subject: 'Shared',
+							slug: 'shared',
+							text: 'Second body',
+							bookmarked: false,
+							createdDate: '2026-01-01T12:00:00',
+							lastUpdated: '2026-01-02T12:00:00'
+						}
+					]
+				}
+			]
+		}
+	});
+
+	await page.locator('#v1-files').setInputFiles({
+		name: 'collisions.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(backup)
+	});
+
+	await expect(page.getByRole('heading', { name: 'Preview' })).toBeVisible();
+	await expect(
+		page.locator('main').getByText('Bookmarks', { exact: true }).locator('..')
+	).toContainText('1');
+	await expect(page.getByText('Slug collisions (1)')).toBeVisible();
+	await expect(page.getByText('shared-2')).toBeVisible();
 });
 
 test('re-importing the same backup skips already imported notes', async ({ page }) => {

@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { Loader2, Plus, X } from '@lucide/svelte';
 	import { createPageNote } from '#lib/db/notes';
+	import { focusTrap } from '#lib/utils/focusTrap';
 
 	interface Props {
 		onclose: () => void;
@@ -54,6 +55,7 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="new-note-title"
+		use:focusTrap
 	>
 		<div class="mb-5 flex items-start justify-between gap-4">
 			<div>

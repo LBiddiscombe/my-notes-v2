@@ -3,6 +3,7 @@
 	import { Loader2, Pencil, Tag, Tags, Trash2, X } from '@lucide/svelte';
 	import { deleteTag, renameTag } from '#lib/db/tags';
 	import { notesState } from '#lib/stores/notes.svelte';
+	import { focusTrap } from '#lib/utils/focusTrap';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import { getTags } from '#lib/utils/markdown';
 	import { getNoteTitle } from '#lib/utils/search';
@@ -205,6 +206,7 @@
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="rename-tag-title"
+			use:focusTrap
 		>
 			<div class="flex items-start justify-between gap-4">
 				<div>
@@ -301,6 +303,7 @@
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="delete-tag-title"
+			use:focusTrap
 		>
 			<div class="flex items-start justify-between gap-4">
 				<div>

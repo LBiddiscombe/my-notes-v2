@@ -85,6 +85,8 @@ test('permanently deleting a Note cleans up its unreferenced Attachments', async
 			buffer: Buffer.from('attachment garbage collection test')
 		});
 	await expect.poll(() => attachmentCount(page)).toBe(baseline + 1);
+	await expect(page.locator('.cm-content')).toContainText('gc-file.txt');
+	await page.waitForTimeout(700);
 
 	await page.getByRole('button', { name: 'Move note to Trash' }).click();
 	await expect(page).toHaveURL(/\/notes$/);

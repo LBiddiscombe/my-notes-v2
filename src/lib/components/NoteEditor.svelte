@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, tick, untrack } from 'svelte';
+	import { onDestroy, onMount, tick, untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Check, CircleAlert, Loader2, Paperclip, Printer, Star, Trash2 } from '@lucide/svelte';
@@ -73,7 +73,13 @@
 		markdown = value;
 		status = 'dirty';
 		clearTimeout(saveTimer);
-		saveTimer = setTimeout(() => void save(), 600);
+		saveTimer = setTimeout(() => void save(), 500);
+	}
+
+	function flushPendingSave() {
+		if (status !== 'dirty') return;
+		clearTimeout(saveTimer);
+		void save();
 	}
 
 	async function toggleBookmark() {
@@ -198,12 +204,26 @@
 	}
 
 	beforeNavigate(() => {
-		if (status === 'dirty') void save();
+		flushPendingSave();
+	});
+
+	onMount(() => {
+		const handleVisibilityChange = () => {
+			if (document.visibilityState === 'hidden') flushPendingSave();
+		};
+
+		document.addEventListener('visibilitychange', handleVisibilityChange);
+		window.addEventListener('pagehide', flushPendingSave);
+
+		return () => {
+			document.removeEventListener('visibilitychange', handleVisibilityChange);
+			window.removeEventListener('pagehide', flushPendingSave);
+		};
 	});
 
 	onDestroy(() => {
 		clearTimeout(saveTimer);
-		if (status === 'dirty') void save();
+		flushPendingSave();
 	});
 </script>
 
@@ -307,6 +327,7 @@
 			startAtBody={note.kind === 'page'}
 			onchange={handleChange}
 			oncommit={handleTitleCommit}
+			onblur={flushPendingSave}
 		/>
 	</div>
 

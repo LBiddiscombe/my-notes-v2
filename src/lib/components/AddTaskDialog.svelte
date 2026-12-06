@@ -3,6 +3,7 @@
 	import { CalendarPlus, Loader2, X } from '@lucide/svelte';
 	import { addTaskToJournal } from '#lib/db/tasks';
 	import { showNotice } from '#lib/stores/notice.svelte';
+	import { focusTrap } from '#lib/utils/focusTrap';
 	import { formatJournalDate, shiftISODate, todayISO } from '#lib/utils/date';
 
 	interface Props {
@@ -56,6 +57,7 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="add-task-title"
+		use:focusTrap
 	>
 		<div class="mb-5 flex items-start justify-between gap-4">
 			<div>

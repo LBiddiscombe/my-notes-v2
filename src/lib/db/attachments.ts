@@ -1,5 +1,6 @@
 import { db } from './db';
 import type { Attachment } from '#lib/types';
+import { normalizeAttachmentMime } from '#lib/utils/attachmentTypes';
 
 export function mimeExtension(mime: string): string {
 	const map: Record<string, string> = {
@@ -59,7 +60,7 @@ export async function saveAttachment(blob: Blob, filename: string): Promise<Atta
 	const attachment: Attachment = {
 		id: crypto.randomUUID(),
 		filename: sanitizeFilename(filename),
-		mime: blob.type || 'application/octet-stream',
+		mime: normalizeAttachmentMime(blob.type, filename),
 		size: blob.size,
 		hash,
 		blob,

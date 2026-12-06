@@ -47,6 +47,7 @@ function preparedPreview(notes: V1ImportPreview['notes']): V1ImportPreview {
 		attachments: [],
 		skipped: [],
 		failures: [],
+		slugCollisions: [],
 		warnings: []
 	};
 }
@@ -125,6 +126,28 @@ describe('v1 import validation', () => {
 			expect.objectContaining({ reason: 'duplicate-date', title: 'Journal 2026-12-04' })
 		]);
 		expect(preview.sources[0].skippedDuplicate).toBe(1);
+	});
+
+	it('reports slug collisions with the resolved slug', async () => {
+		const preview = await prepareV1Import([
+			{
+				name: 'collisions.json',
+				text: v1Export([
+					note({ id: 1, subject: 'Shared', slug: 'shared' }),
+					note({ id: 2, subject: 'Shared', slug: 'shared' })
+				])
+			}
+		]);
+
+		expect(preview.notes).toHaveLength(2);
+		expect(preview.slugCollisions).toEqual([
+			{
+				sourceFileName: 'collisions.json',
+				title: 'Shared',
+				requestedSlug: 'shared',
+				resolvedSlug: 'shared-2'
+			}
+		]);
 	});
 
 	it('warns about skipped Streaks and includes warnings in the report', async () => {

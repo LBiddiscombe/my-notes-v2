@@ -144,6 +144,29 @@ test('image resizing persists in the page note editor', async ({ page }) => {
 	await expect(page.locator('.cm-renderBlock img').first()).toHaveAttribute('height', height ?? '');
 });
 
+test('unsafe attachments render as download-only cards', async ({ page }) => {
+	await page.goto('/notes');
+	await page.getByRole('button', { name: 'New Note' }).first().click();
+	await page.getByLabel('Title').fill('Unsafe Attachment');
+	await page.getByRole('button', { name: 'Create note' }).click();
+	await expect(page.locator('.cm-content')).toBeVisible();
+
+	const chooserPromise = page.waitForEvent('filechooser');
+	await page.getByRole('button', { name: 'Insert image or file' }).click();
+	const chooser = await chooserPromise;
+	await chooser.setFiles({
+		name: 'danger.html',
+		mimeType: 'text/html',
+		buffer: Buffer.from('<script>alert("no")</script>')
+	});
+
+	const card = page.locator('a.attachment-download-only');
+	await expect(card).toContainText('danger.html');
+	await expect(card).toContainText('Download only');
+	await expect(card).toHaveAttribute('download', 'danger.html');
+	await expect(card).not.toHaveAttribute('target', '_blank');
+});
+
 test('broken file and image attachments can be replaced from a preview', async ({ page }) => {
 	const yesterday = shiftDate(todayISO(), -1);
 	const markdown = [
@@ -216,7 +239,9 @@ test('broken attachments can be replaced from the page note editor', async ({ pa
 	});
 
 	await expect(page.locator('.attachment-broken')).toHaveCount(0);
-	await expect(page.getByRole('link', { name: 'Old report' })).toBeVisible();
+	await expect(
+		page.locator('.cm-content').getByRole('link', { name: 'Old report', exact: true })
+	).toBeVisible();
 
 	await page.locator('.cm-content').click();
 	await page.keyboard.press('ControlOrMeta+End');

@@ -1,6 +1,7 @@
 import { WidgetType } from '@codemirror/view';
-import { resolveAttachmentUrl } from '#lib/db/attachments';
-import { createBrokenAttachmentCard } from '#lib/utils/attachmentCards';
+import { getAttachmentByPath, resolveAttachmentUrl } from '#lib/db/attachments';
+import { createAttachmentFileCard, createBrokenAttachmentCard } from '#lib/utils/attachmentCards';
+import { canOpenAttachmentMime } from '#lib/utils/attachmentTypes';
 
 function requestRepair(element: HTMLElement, path: string) {
 	element.dispatchEvent(
@@ -37,7 +38,23 @@ export class LinkWidget extends WidgetType {
 
 		if (this.url.startsWith('attachments/')) {
 			link.href = '#';
-			void resolveAttachmentUrl(this.url).then((url) => {
+			void getAttachmentByPath(this.url).then(async (attachment) => {
+				if (!attachment) {
+					const card = createBrokenAttachmentCard({
+						path: this.url,
+						kind: 'file',
+						onReplace: (path) => requestRepair(card, path)
+					});
+					host.replaceChildren(card);
+					return;
+				}
+
+				if (!canOpenAttachmentMime(attachment.mime)) {
+					host.replaceChildren(createAttachmentFileCard(this.url, attachment));
+					return;
+				}
+
+				const url = await resolveAttachmentUrl(this.url);
 				if (url) {
 					link.href = url;
 					return;

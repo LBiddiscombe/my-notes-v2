@@ -111,7 +111,17 @@
 			return;
 		}
 
-		if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+		if (!(event.metaKey || event.ctrlKey)) return;
+
+		const key = event.key.toLowerCase();
+		if (key === 'n') {
+			event.preventDefault();
+			if (showNewNote || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+			showNewNote = true;
+			return;
+		}
+
+		if (key !== 'k') return;
 		const input = searchInput;
 		if (!input || input.offsetParent === null) return;
 		event.preventDefault();

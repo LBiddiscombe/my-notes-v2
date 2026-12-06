@@ -3,13 +3,13 @@
 	import { marked } from 'marked';
 	import {
 		attachmentPath,
-		formatFileSize,
 		getAttachmentByPath,
 		resolveAttachmentUrl,
 		saveAttachment
 	} from '#lib/db/attachments';
 	import { mermaidHelper } from '#lib/editor/extensions/wysiwygMarkdown/widgets/mermaidHelper';
-	import { createBrokenAttachmentCard } from '#lib/utils/attachmentCards';
+	import { createAttachmentFileCard, createBrokenAttachmentCard } from '#lib/utils/attachmentCards';
+	import { isInlineImageMime } from '#lib/utils/attachmentTypes';
 	import { attachImageResizeHandles } from '#lib/utils/imageResize';
 	import { toggleTaskAtIndex } from '#lib/utils/markdown';
 	import { replaceAttachmentImageSize, replaceAttachmentPath } from '#lib/utils/markdownImages';
@@ -79,33 +79,7 @@
 	}
 
 	function decorateFileLink(link: HTMLAnchorElement, path: string) {
-		link.classList.add(
-			'attachment-file',
-			'not-prose',
-			'mt-2',
-			'inline-flex',
-			'max-w-full',
-			'items-center',
-			'gap-3',
-			'rounded-xl',
-			'border',
-			'border-stone-200',
-			'bg-white/70',
-			'px-3',
-			'py-2',
-			'no-underline',
-			'transition',
-			'hover:border-stone-300',
-			'hover:bg-white',
-			'dark:border-stone-800',
-			'dark:bg-stone-900/50',
-			'dark:hover:border-stone-700',
-			'dark:hover:bg-stone-900'
-		);
-
-		void getAttachmentByPath(path).then(async (attachment) => {
-			link.replaceChildren();
-
+		void getAttachmentByPath(path).then((attachment) => {
 			if (!attachment) {
 				link.replaceWith(
 					createBrokenAttachmentCard({
@@ -117,29 +91,7 @@
 				return;
 			}
 
-			const extension = attachment.filename.split('.').pop()?.toUpperCase().slice(0, 4) ?? 'FILE';
-			const icon = document.createElement('span');
-			icon.className =
-				'grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-stone-100 text-[9px] font-semibold tracking-wide text-stone-500 dark:bg-stone-800 dark:text-stone-400';
-			icon.textContent = extension;
-
-			const body = document.createElement('span');
-			body.className = 'flex min-w-0 flex-col text-left';
-			const name = document.createElement('span');
-			name.className = 'truncate text-sm font-medium text-stone-700 dark:text-stone-200';
-			name.textContent = attachment.filename;
-			const meta = document.createElement('span');
-			meta.className = 'text-[11px] text-stone-400 dark:text-stone-500';
-			meta.textContent = `${attachment.mime} · ${formatFileSize(attachment.size)}`;
-			body.append(name, meta);
-			link.append(icon, body);
-
-			const url = await resolveAttachmentUrl(path);
-			if (url) {
-				link.href = url;
-				link.target = '_blank';
-				link.rel = 'noopener noreferrer';
-			}
+			link.replaceWith(createAttachmentFileCard(path, attachment));
 		});
 	}
 
@@ -174,7 +126,24 @@
 			const path = image.dataset.attachmentSrc;
 			if (!path) continue;
 			const wrapper = resizeImage(image, path);
-			void resolveAttachmentUrl(path).then((url) => {
+			void getAttachmentByPath(path).then(async (attachment) => {
+				if (!attachment) {
+					wrapper.replaceWith(
+						createBrokenAttachmentCard({
+							path,
+							kind: 'image',
+							onReplace: onchange ? startRepair : undefined
+						})
+					);
+					return;
+				}
+
+				if (!isInlineImageMime(attachment.mime)) {
+					wrapper.replaceWith(createAttachmentFileCard(path, attachment));
+					return;
+				}
+
+				const url = await resolveAttachmentUrl(path);
 				if (url) {
 					image.src = url;
 				} else {

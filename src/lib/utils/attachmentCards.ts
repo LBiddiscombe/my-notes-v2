@@ -1,5 +1,76 @@
+import { formatFileSize, resolveAttachmentUrl } from '#lib/db/attachments';
+import type { Attachment } from '#lib/types';
+import { canOpenAttachmentMime } from '#lib/utils/attachmentTypes';
+
 export function attachmentFilename(path: string): string {
 	return decodeURIComponent(path.split('/').pop() || 'attachment');
+}
+
+/** Builds the compact file card used for stored attachments in previews and the editor. */
+export function createAttachmentFileCard(
+	path: string,
+	attachment: Pick<Attachment, 'filename' | 'mime' | 'size'>
+): HTMLElement {
+	const card = document.createElement('span');
+	card.className =
+		'attachment-file not-prose my-2 inline-flex max-w-full items-center gap-3 rounded-xl border border-stone-200 bg-white/70 px-3 py-2 text-left dark:border-stone-800 dark:bg-stone-900/50';
+
+	const extension = attachment.filename.split('.').pop()?.toUpperCase().slice(0, 4) ?? 'FILE';
+	const icon = document.createElement('span');
+	icon.className =
+		'grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-stone-100 text-[9px] font-semibold tracking-wide text-stone-500 dark:bg-stone-800 dark:text-stone-400';
+	icon.textContent = extension;
+
+	const body = document.createElement('span');
+	body.className = 'flex min-w-0 flex-col text-left';
+
+	const name = document.createElement('span');
+	name.className = 'truncate text-sm font-medium text-stone-700 dark:text-stone-200';
+	name.textContent = attachment.filename;
+
+	const meta = document.createElement('span');
+	meta.className = 'text-[11px] text-stone-400 dark:text-stone-500';
+	meta.textContent = `${attachment.mime} · ${formatFileSize(attachment.size)}`;
+	body.append(name, meta);
+
+	const canOpen = canOpenAttachmentMime(attachment.mime);
+	if (canOpen) {
+		const link = document.createElement('a');
+		link.className = 'flex min-w-0 items-center gap-3';
+		link.href = '#';
+		link.target = '_blank';
+		link.rel = 'noopener noreferrer';
+		link.append(icon, body);
+		card.append(link);
+
+		void resolveAttachmentUrl(path).then((url) => {
+			if (url) link.href = url;
+		});
+		return card;
+	}
+
+	const download = document.createElement('a');
+	download.className =
+		'attachment-download-only flex min-w-0 items-center gap-3 text-stone-700 dark:text-stone-200';
+	download.href = '#';
+	download.download = attachment.filename;
+	download.setAttribute(
+		'aria-label',
+		`Download ${attachment.filename} (this file type is not opened in the browser)`
+	);
+
+	const hint = document.createElement('span');
+	hint.className = 'text-[11px] font-medium text-amber-600 dark:text-amber-300';
+	hint.textContent = 'Download only';
+	body.append(hint);
+	download.append(icon, body);
+	card.append(download);
+
+	void resolveAttachmentUrl(path).then((url) => {
+		if (url) download.href = url;
+	});
+
+	return card;
 }
 
 interface BrokenAttachmentOptions {

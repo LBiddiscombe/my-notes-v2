@@ -5,6 +5,8 @@
 	import { attachmentPath, saveAttachment } from '#lib/db/attachments';
 	import { extensions } from '#lib/editor/extensions';
 	import { theme } from '#lib/editor/extensions/wysiwygMarkdown/theme';
+	import { isInlineImageMime } from '#lib/utils/attachmentTypes';
+	import { focusTrap } from '#lib/utils/focusTrap';
 	import { replaceAttachmentPath } from '#lib/utils/markdownImages';
 
 	interface Props {
@@ -17,6 +19,7 @@
 		placeholder?: string;
 		onchange?: (value: string) => void;
 		oncommit?: (value: string) => void;
+		onblur?: () => void;
 	}
 
 	let {
@@ -27,7 +30,8 @@
 		autoHeight = false,
 		placeholder = 'Start writing…',
 		onchange,
-		oncommit
+		oncommit,
+		onblur
 	}: Props = $props();
 
 	let host: HTMLDivElement;
@@ -51,7 +55,7 @@
 			const attachment = await saveAttachment(file, file.name || 'attachment');
 			const path = attachmentPath(attachment);
 			const alt = attachment.filename.replace(/\.[^.]+$/, '') || attachment.filename;
-			const markdown = attachment.mime.startsWith('image/')
+			const markdown = isInlineImageMime(attachment.mime)
 				? `![${alt}](${path})`
 				: `[${attachment.filename}](${path})`;
 
@@ -216,6 +220,7 @@
 						},
 						blur: (_event, editorView) => {
 							oncommit?.(editorView.state.doc.toString());
+							onblur?.();
 							return false;
 						}
 					})
@@ -316,6 +321,7 @@
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="due-date-title"
+			use:focusTrap
 		>
 			<h2 id="due-date-title" class="font-sans text-lg font-semibold tracking-tight">Due date</h2>
 			<p class="mt-1 text-sm text-stone-500 dark:text-stone-400">Choose when this task is due.</p>

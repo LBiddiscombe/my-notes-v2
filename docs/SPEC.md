@@ -1,6 +1,6 @@
 # My Notes v2 — Product & Technical Specification
 
-**Status:** M1–M4 and post-M4 attachment polish complete; M5 optional carryovers
+**Status:** M1–M4, M4.1 and post-M4 attachment polish complete; M5 optional carryovers
 **Last updated:** 2026-12-06
 
 ## 1. Purpose
@@ -131,7 +131,6 @@ The calendar marks days that have Journal Entries. Clicking a date opens the Jou
 - `Cmd/Ctrl+N` — new Page Note.
 - `Cmd/Ctrl+Enter` — on a list item, cycle `list → unchecked task → checked task → list`.
 - `Cmd/Ctrl+B` — cycle emphasis (normal → italic → bold → bold italic), per the editor.
-- `Cmd/Ctrl+I` — italic.
 - `[[` — open the Internal Link picker.
 - `@` — on a task line, choose a Due Date.
 - `#` — Tag autocomplete.
@@ -171,7 +170,7 @@ Requirements:
 - **Rename transaction:** On commit, regenerate the slug, rewrite every internal link that pointed at the old slug, and show a confirmation with an undo action.
 - **Autosave:** Debounced 500 ms after typing; flush on blur, route change and tab hide.
 - **Empty notes:** A Page Note with only a title is valid and is kept.
-- **Sorting:** Default `updatedAt` descending. Provide a Title A–Z toggle.
+- **Sorting:** Default `updatedAt` descending.
 - **Filtering:** Filter by active Tags and search query.
 - **Note actions:** Bookmark, Print/PDF, Delete (moves to Trash).
 - **URL:** `/notes/<slug>`.

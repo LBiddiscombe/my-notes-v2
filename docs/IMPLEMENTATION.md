@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-06
 **Branch:** `main`
-**Current milestone:** M4 and the post-M4 attachment polish are complete; M5 is optional
+**Current milestone:** M4, M4.1 (spec compliance) and the post-M4 attachment polish are complete; M5 is optional
 
 ## Done
 
@@ -41,7 +41,7 @@
 - `[[` internal-link picker inserts Markdown links; unmatched queries offer creating a Page Note.
 - Page Notes show derived Backlinks from other notes.
 - Attachment upload via paste, drag/drop and `/image` / `/file` pickers; content-hash deduplicated (identical files share one attachment, while different content gets a new id even with the same filename).
-- Images resize from a preview/editor handle and persist as HTML `<img width="…">`.
+- Images resize from preview/editor handles and persist as HTML `<img width="…" height="…">`.
 - PDF and file attachments render as file cards that open their local Blob.
 - Missing attachments render as a broken-file card.
 - Markdown ZIP export: `notes/`, `journal/`, referenced attachments and `mynotes-metadata.json`.
@@ -59,7 +59,7 @@
 - Typing `@` on a task line offers Today / Tomorrow / In 3 days / In a week plus a custom Due Date dialog. `@` no longer opens the Internal Link picker; `[[` is the link trigger.
 - Reschedule a carried-over task to another Journal day: the Markdown line is moved transactionally, the target entry is created when missing, and the source entry is deleted if it becomes empty.
 - Add Task dialog appends a new `- [ ]` task to a chosen future Journal day.
-- 27 unit tests in `src/lib/utils/tasks.spec.ts`, plus 7 Tasks e2e tests.
+- 27 unit tests in `src/lib/utils/tasks.spec.ts`, plus 10 Tasks e2e tests.
 
 ### M4 — Safety & Polish
 
@@ -91,7 +91,7 @@
 - Import previews report imported, skipped, warnings and failures, and downloads a Markdown report from the preview or completed import.
 - Full backup restore validates `database.json` and every attachment path before downloading the pre-restore backup or touching current data.
 - 14 import and backup unit tests for validation, duplicate handling, reporting, attachment checks and transaction rollback.
-- 3 import/backup e2e tests for the downloadable report, a rejected v1 backup leaving the database untouched, and a rejected full backup leaving notes unchanged.
+- 7 import/backup e2e tests, including the downloadable report, a rejected v1 backup leaving the database untouched, and a rejected full backup leaving notes unchanged.
 - Mobile review improved Note cards, dialogs, Task date editors, action touch targets and the drawer.
 - Dialogs stay inside short viewports and scroll internally; the drawer has a close button, responds to Escape and closes after creating a Note.
 - 2 mobile e2e tests cover every main page at 320px, drawer behaviour, dialog bounds and horizontal overflow.
@@ -104,7 +104,19 @@
 - A visible paperclip button in Page Notes and the active Journal day opens the attachment picker outside slash commands.
 - Images now have four corner drag handles and persist both width and height. Shift keeps the original proportions.
 - Inserted attachments leave the caret on the next line so the rendered image appears immediately.
-- 4 markdown image unit tests and 2 attachment repair/resize e2e tests cover the new behaviour.
+- 4 markdown image unit tests, plus 2 new attachment-repair e2e tests and 2 image-resize e2e tests, cover the new behaviour.
+
+### M4.1 — Spec compliance
+
+- Global `Cmd/Ctrl+N` opens the New Note dialog and never stacks it on another modal.
+- Autosave uses the 500 ms debounce from the SPEC and flushes on editor blur, tab hide, route change and destroy.
+- Attachment MIME types are normalised on upload and import; only a safe image allowlist renders inline.
+- Dangerous and unknown file types render as download-only cards instead of clickable Blob URLs.
+- Every dialog uses a shared focus trap: Tab stays inside, and focus returns to the opener on close.
+- The production build has a practical CSP, and the theme bootstrap now loads from an external pre-paint script.
+- The v1 import preview shows Bookmark counts and slug collisions with their resolved slugs.
+- 5 attachment MIME unit tests, 1 slug-collision unit test and 5 new e2e tests cover the phase. The suite is now 97 unit tests and 52 e2e tests.
+- Two SPEC requirements were removed instead of implemented: `Cmd/Ctrl+I` italic and the Notes Title A–Z sort toggle.
 
 ## M4 — Safety & Polish plan
 
@@ -172,6 +184,47 @@ All three planned follow-ups are complete:
 
 M5 candidates: Snippets and a Timer.
 
+## M4.1 — Spec compliance plan (complete)
+
+Agreed after the 2026-12-06 docs audit. Two SPEC requirements were removed instead of implemented: `Cmd/Ctrl+I` italic and the Notes Title A–Z sort toggle.
+
+Ordered so each step ships independently and ends with checks plus tests. All steps are complete.
+
+### 1. Shortcut and autosave fidelity
+
+- [x] Add global `Cmd/Ctrl+N` to open the New Note dialog; do not trigger it while another dialog is open.
+- [x] Align the autosave debounce to 500 ms and flush pending saves on editor blur and tab hide, as well as route change and destroy.
+- [x] Add unit/e2e coverage for the shortcut and flush behaviour.
+
+### 2. Attachment safety
+
+- [x] Validate MIME types on upload and import, and keep only a safe inline image allowlist.
+- [x] Render dangerous or unknown file types as download-only cards instead of clickable Blob URLs.
+- [x] Add unit/e2e coverage for MIME normalisation and download-only attachments.
+
+### 3. Dialog focus management
+
+- [x] Add a shared focus-trap action for every dialog: Tab containment, Escape handling and focus restoration to the opener.
+- [x] Apply it to New Note, Add Task, Due Date, Trash and Tag rename/delete dialogs.
+- [x] Add an e2e test for Tab containment and focus restoration.
+
+### 4. Security headers
+
+- [x] Add a practical CSP for the static app: self assets, hashed inline scripts, and blob/data images.
+- [x] Move the theme bootstrap to an external pre-paint script so `script-src` does not need `'unsafe-inline'`.
+- [x] Add a build-level CSP check that runs as part of `npm run build`.
+
+### 5. Import preview fidelity
+
+- [x] Add a Bookmark count to the v1 import preview.
+- [x] List slug collisions and the resolved slug for each affected Page Note.
+- [x] Add unit/e2e coverage for the new preview counts and collision report.
+
+### 6. Verification and handoff
+
+- [x] Run `npm run check`, `npm run lint`, `npm run test:unit -- --run`, `NO_PROXY='*' npm run test:e2e`, `npm run build`.
+- [x] Update the README and this document when the phase is complete.
+
 ## Key files
 
 - `CONTEXT.md` — glossary.
@@ -185,7 +238,8 @@ M5 candidates: Snippets and a Timer.
 - `src/lib/utils/backlinks.ts` — internal-link parsing and derived Backlinks.
 - `src/lib/utils/markdownImages.ts` — rewrites image references to sized HTML and repairs attachment paths.
 - `src/lib/utils/imageResize.ts` — four-handle image resizing with width/height and Shift aspect lock.
-- `src/lib/utils/attachmentCards.ts` — shared missing-attachment card with a Replace action.
+- `src/lib/utils/attachmentCards.ts` — shared attachment file card, download-only card and missing-attachment repair card.
+- `src/lib/utils/attachmentTypes.ts` — MIME normalisation, inline image allowlist and safe-open policy.
 - `src/lib/utils/tasks.ts` — task parsing, Planned Day, buckets, grouping, date edits and carried-over rules.
 - `src/routes/tasks/+page.svelte` — Today/Upcoming/No date/Completed filters, tag filter, completion toggles and rescheduling.
 - `src/lib/components/TaskRow.svelte` — one task row with badges, Note link, checkbox and date pickers.
@@ -201,6 +255,7 @@ M5 candidates: Snippets and a Timer.
 - `src/lib/stores/settings.svelte.ts` — live last-backup state and theme preference.
 - `src/lib/utils/storage.ts` — persistent-storage request, storage status/quota and byte formatting.
 - `src/lib/utils/backupStatus.ts` — 7-day backup reminder rule.
+- `src/lib/utils/focusTrap.ts` — dialog Tab containment and focus restoration.
 - `src/lib/utils/theme.ts` — theme values, system resolution, localStorage mirror and pre-paint application.
 - `src/lib/utils/print.ts` — waits for previews, attachments and Mermaid before printing.
 - `src/lib/utils/download.ts` — shared Blob download helper for backups and reports.
@@ -209,7 +264,9 @@ M5 candidates: Snippets and a Timer.
 - `static/manifest.webmanifest` — web app manifest and icon declarations.
 - `static/icons/` — generated 192/512/maskable/Apple touch icons.
 - `scripts/generate-icons.mjs` — redraws the favicon and PWA icons.
-- `src/app.html` — inline theme bootstrap, manifest links and install metadata.
+- `scripts/check-csp.mjs` — verifies the production CSP and external theme bootstrap after a build.
+- `static/theme-init.js` — pre-paint theme bootstrap loaded from a CSP-safe external script.
+- `src/app.html` — theme bootstrap link, manifest links and install metadata.
 - `src/routes/layout.css` — `data-theme` dark variant and editor colour variables.
 - `src/routes/settings/+page.svelte` — storage status, last backup and reminder.
 - `src/routes/trash/+page.svelte` — Trash list, restore, permanent delete and Empty Trash.
@@ -243,6 +300,8 @@ npm run build
 
 The `NO_PROXY='*'` prefix is only needed in this environment because a system proxy intercepts localhost.
 
+`npm run build` also runs `scripts/check-csp.mjs`, so a missing or weakened production CSP fails the build.
+
 ## Handoff notes
 
 - Read `README.md`, `CONTEXT.md`, `docs/SPEC.md` and the ADRs first.
@@ -250,3 +309,5 @@ The `NO_PROXY='*'` prefix is only needed in this environment because a system pr
 - The windowed journal intentionally keeps exactly one live CodeMirror instance.
 - The active journal editor uses `autoHeight`; previews use `content-visibility: auto` for off-screen days.
 - Imported tasks preserve checked state and `@completed(YYYY-MM-DD)`; v1 Space tags are inserted as inline `#tags`.
+- The theme bootstrap must stay in `static/theme-init.js`; an inline script would require `'unsafe-inline'` and fail the CSP check.
+- Attachment rendering is governed by `src/lib/utils/attachmentTypes.ts`: only the inline image allowlist renders in `<img>`, and unknown or dangerous file types stay download-only.

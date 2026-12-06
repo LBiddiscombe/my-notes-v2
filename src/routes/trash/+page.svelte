@@ -8,6 +8,7 @@
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import type { Note } from '#lib/types';
 	import { formatJournalDate } from '#lib/utils/date';
+	import { focusTrap } from '#lib/utils/focusTrap';
 	import { getExcerpt } from '#lib/utils/markdown';
 	import { getNoteTitle } from '#lib/utils/search';
 
@@ -233,6 +234,7 @@
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="trash-delete-title"
+			use:focusTrap
 		>
 			<div class="flex items-start justify-between gap-4">
 				<div>

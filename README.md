@@ -2,7 +2,7 @@
 
 A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ordered journal, and dated tasks. All data lives in the browser in IndexedDB; there is no account, server or sync.
 
-**Status:** M1–M4 and the post-M4 attachment polish are complete. The app supports offline install, Trash, validated backups and import reports, themes, printing, a mobile layout, attachment repair, visible insert controls and free image resizing. M5 (snippets and a timer) remains optional. See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
+**Status:** The M1–M4 milestone deliverables, M4.1 spec compliance and the post-M4 attachment polish are complete. The app supports offline install, Trash, validated backups and import reports, themes, printing, a mobile layout, attachment repair, visible insert controls and free image resizing. M5 (snippets and a timer) remains optional. See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
 
 ## Start here
 
@@ -63,6 +63,26 @@ A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ord
 - Due Date and Completed Date pickers in each task row.
 - Reschedule a carried-over task onto another Journal day.
 - Add a task to a future Journal day.
+
+### Trash, settings and polish (M4)
+
+- Trash with soft delete from Page Notes and Journal Entries, plus Undo.
+- `/trash` lists deleted Notes with type, excerpt and deletion time: Restore, Delete forever and Empty Trash.
+- Permanent deletes and Empty Trash remove Attachments no remaining Note references; Notes deleted more than 30 days ago are purged on app start.
+- Settings shows persistent-storage status, IndexedDB usage and quota, and the time of the last full backup.
+- The app requests persistent storage once and shows a non-blocking reminder when there has been no full backup for 7 days.
+- Light, dark and system themes, persisted in Settings and applied before first paint; system mode follows device changes.
+- Print actions on Page Notes and Journal Entries, with a print stylesheet that hides app chrome and renders the full static Markdown, including long notes, images and Mermaid.
+- The Journal prints only the day whose Print action was used.
+
+### Compliance hardening (M4.1)
+
+- `Cmd/Ctrl+N` opens the New Note dialog from anywhere in the app.
+- Autosave debounces at 500 ms and flushes on editor blur, tab hide, navigation and teardown.
+- A practical Content Security Policy covers the production build; the pre-paint theme bootstrap is an external script, so `script-src` does not need `'unsafe-inline'`.
+- Dialogs trap Tab focus and return focus to the control that opened them.
+- Attachment MIME types are validated on upload and import; only safe image types render inline, and dangerous or unknown files are download-only.
+- The v1 import preview counts Bookmarks and lists slug collisions with their resolved slugs.
 
 ### Install and work offline
 
@@ -126,7 +146,8 @@ npm run check        # svelte-check
 npm run lint         # prettier + eslint
 npm run test:unit    # Vitest
 npm run test:e2e     # Playwright (needs a Chromium build)
-npm run build        # static build via adapter-static
+npm run build        # static build via adapter-static, with a CSP check
+npm run check:csp    # verify the CSP in an existing production build
 ```
 
 In this environment, prefix the e2e command with `NO_PROXY='*'` because a system proxy intercepts localhost:

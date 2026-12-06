@@ -6,6 +6,7 @@ import {
 	sanitizeFilename
 } from '#lib/db/attachments';
 import type { Attachment, ImportBatch } from '#lib/types';
+import { normalizeAttachmentMime } from '#lib/utils/attachmentTypes';
 import { getTags } from '#lib/utils/markdown';
 import { slugify } from '#lib/utils/slug';
 import { todayISO, toDate } from '#lib/utils/date';
@@ -22,6 +23,7 @@ import type {
 	V1ImportSkip,
 	V1ImportedNote,
 	V1Note,
+	V1SlugCollision,
 	V1Source
 } from './v1-types';
 
@@ -220,6 +222,7 @@ export async function prepareV1Import(files: SourceFile[]): Promise<V1ImportPrev
 	const preparedByHash = new Map<string, PreparedAttachment>();
 	const preparedSources: PreparedV1Source[] = [];
 	const skippedNotes: V1ImportSkip[] = [];
+	const slugCollisions: V1SlugCollision[] = [];
 	const failures = parsedSources.failures;
 	const warnings = [...parsedSources.warnings];
 	const warned = new Set(warnings);
@@ -279,7 +282,7 @@ export async function prepareV1Import(files: SourceFile[]): Promise<V1ImportPrev
 		const attachment: Attachment = {
 			id: crypto.randomUUID(),
 			filename: sanitizeFilename(filename),
-			mime: blob.type || 'application/octet-stream',
+			mime: normalizeAttachmentMime(blob.type, filename),
 			size: blob.size,
 			hash,
 			blob,
@@ -427,6 +430,14 @@ export async function prepareV1Import(files: SourceFile[]): Promise<V1ImportPrev
 			}
 
 			const slug = resolvedSlug ?? uniqueSlug(oldSlug, usedSlugs);
+			if (slug !== oldSlug) {
+				slugCollisions.push({
+					sourceFileName: source.fileName,
+					title,
+					requestedSlug: oldSlug,
+					resolvedSlug: slug
+				});
+			}
 			body = normalizeLeadingH1(body, title);
 
 			if (!body) {
@@ -464,6 +475,7 @@ export async function prepareV1Import(files: SourceFile[]): Promise<V1ImportPrev
 		attachments: preparedAttachments,
 		skipped: skippedNotes,
 		failures,
+		slugCollisions,
 		warnings
 	};
 }

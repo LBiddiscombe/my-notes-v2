@@ -1,7 +1,8 @@
 import { EditorView, WidgetType } from '@codemirror/view';
 import { marked } from 'marked';
-import { resolveAttachmentUrl } from '#lib/db/attachments';
-import { createBrokenAttachmentCard } from '#lib/utils/attachmentCards';
+import { getAttachmentByPath, resolveAttachmentUrl } from '#lib/db/attachments';
+import { createAttachmentFileCard, createBrokenAttachmentCard } from '#lib/utils/attachmentCards';
+import { isInlineImageMime } from '#lib/utils/attachmentTypes';
 import { attachImageResizeHandles } from '#lib/utils/imageResize';
 import { replaceAttachmentImageSize } from '#lib/utils/markdownImages';
 
@@ -64,7 +65,23 @@ export class BlockWidget extends WidgetType {
 				'src',
 				'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='
 			);
-			void resolveAttachmentUrl(src).then((url) => {
+			void getAttachmentByPath(src).then(async (attachment) => {
+				if (!attachment) {
+					const card = createBrokenAttachmentCard({
+						path: src,
+						kind: 'image',
+						onReplace: (path) => requestRepair(card, path)
+					});
+					wrapper.replaceWith(card);
+					return;
+				}
+
+				if (!isInlineImageMime(attachment.mime)) {
+					wrapper.replaceWith(createAttachmentFileCard(src, attachment));
+					return;
+				}
+
+				const url = await resolveAttachmentUrl(src);
 				if (url) {
 					image.src = url;
 					return;
