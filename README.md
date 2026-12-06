@@ -2,7 +2,7 @@
 
 A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ordered journal, and dated tasks. All data lives in the browser in IndexedDB; there is no account, server or sync.
 
-**Status:** M1–M3 are complete. M4 (Safety & Polish) is in progress — Trash, persistent storage, the backup reminder, theme control, print styles and the installable offline PWA are done; import validation/reporting and mobile polish remain. See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
+**Status:** M1–M3 are complete. M4 (Safety & Polish) is in progress — Trash, persistent storage, the backup reminder, theme control, print styles, the installable offline PWA and import validation/reporting are done; mobile polish and the final M4 acceptance run remain. See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
 
 ## Start here
 
@@ -79,9 +79,13 @@ A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ord
   - HTML→Markdown, mentions→links, tasks, tables, Mermaid, Kanban→table,
   - inline base64 images extracted into attachments,
   - preview, idempotent re-import, batch undo.
+  - malformed manifests are rejected with the filename and reason before anything is written,
+  - per-Note failures and duplicate Journal Dates are listed separately,
+  - a downloadable Markdown report covers imported, skipped, warnings and failures.
 - Full ZIP backup and restore:
   - `database.json` plus real attachment files,
   - restores over current data,
+  - validates the manifest and attachment files before touching current data,
   - downloads a pre-restore backup first.
 - Markdown ZIP export: notes, journal entries, referenced attachments and a metadata sidecar.
 - Attachments are stored as Dexie Blobs with SHA-256 dedupe and stable paths:
@@ -96,8 +100,7 @@ A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ord
 Remaining M4 (Safety & Polish) work:
 
 - Broken-attachment repair/replace and richer attachment insertion affordances.
-- Import validation, error reporting and report download.
-- Mobile polish.
+- Mobile polish and the final M4 acceptance run.
 
 M5 candidates: Snippets and a Timer.
 

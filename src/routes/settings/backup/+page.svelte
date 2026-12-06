@@ -8,7 +8,12 @@
 		TriangleAlert
 	} from '@lucide/svelte';
 	import { resolve } from '$app/paths';
-	import { downloadBackup, downloadMarkdownExport, restoreBackup } from '#lib/backup/backup';
+	import {
+		applyRestore,
+		downloadBackup,
+		downloadMarkdownExport,
+		prepareRestore
+	} from '#lib/backup/backup';
 	import { showNotice } from '#lib/stores/notice.svelte';
 
 	let exporting = $state(false);
@@ -61,8 +66,9 @@
 		restored = null;
 
 		try {
+			const prepared = await prepareRestore(file);
 			await downloadBackup('my-notes-pre-restore');
-			const result = await restoreBackup(file);
+			const result = await applyRestore(prepared);
 			restored = { notes: result.notes, attachments: result.attachments };
 			showNotice(`Restored ${result.notes} notes and ${result.attachments} attachments`);
 		} catch (cause) {

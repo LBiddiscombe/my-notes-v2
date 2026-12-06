@@ -8,15 +8,19 @@ import {
 import type { Attachment, ImportBatch } from '#lib/types';
 import { getTags } from '#lib/utils/markdown';
 import { slugify } from '#lib/utils/slug';
-import { todayISO } from '#lib/utils/date';
-import { parseDexieExport, toDate } from './dexie-export';
+import { todayISO, toDate } from '#lib/utils/date';
+import { parseDexieExport } from './dexie-export';
 import { htmlToMarkdown } from './html-to-markdown';
+import { validateV1NoteRow, v1NoteLabel } from './validation';
 import type {
 	PreparedAttachment,
 	PreparedV1Note,
 	PreparedV1Source,
+	V1ImportFailure,
 	V1ImportPreview,
 	V1ImportResult,
+	V1ImportSkip,
+	V1ImportedNote,
 	V1Note,
 	V1Source
 } from './v1-types';
@@ -60,8 +64,23 @@ function normalizeDates(note: V1Note): V1Note {
 	};
 }
 
-function parseSources(files: SourceFile[]): V1Source[] {
-	return files.map((file) => {
+function errorMessage(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
+interface ParsedSources {
+	sources: V1Source[];
+	failures: V1ImportFailure[];
+	failuresBySource: number[];
+	warnings: string[];
+}
+
+function parseSources(files: SourceFile[]): ParsedSources {
+	const failures: V1ImportFailure[] = [];
+	const failuresBySource: number[] = [];
+	const warnings: string[] = [];
+
+	const sources = files.map((file, sourceIndex) => {
 		let parsed: unknown;
 		try {
 			parsed = JSON.parse(file.text);
@@ -69,19 +88,55 @@ function parseSources(files: SourceFile[]): V1Source[] {
 			throw new Error(`${file.name} is not valid JSON.`);
 		}
 
-		const exportData = parseDexieExport(parsed);
-		const notes = (exportData.tables.get('notes') ?? []).map((row) =>
-			normalizeDates(row as unknown as V1Note)
-		);
+		let exportData;
+		try {
+			exportData = parseDexieExport(parsed);
+		} catch (error) {
+			throw new Error(`${file.name}: ${errorMessage(error)}`, { cause: error });
+		}
+
+		const rows = exportData.tables.get('notes') ?? [];
+		const notes: V1Note[] = [];
+		failuresBySource[sourceIndex] = 0;
+
+		rows.forEach((row, rowIndex) => {
+			try {
+				notes.push(normalizeDates(validateV1NoteRow(row)));
+			} catch (error) {
+				const subject =
+					typeof row.subject === 'string' && row.subject.trim() ? row.subject.trim() : undefined;
+				failures.push({
+					sourceFileName: file.name,
+					item: subject ? `${subject} (row ${rowIndex + 1})` : `Note row ${rowIndex + 1}`,
+					message: errorMessage(error)
+				});
+				failuresBySource[sourceIndex] += 1;
+			}
+		});
+
+		const spaceName = deriveSpaceName(exportData.databaseName);
+		const streakCount = exportData.tables.get('streaks')?.length ?? 0;
+		if (streakCount > 0) {
+			warnings.push(
+				`Streaks from ${spaceName} were not imported (${streakCount} record${streakCount === 1 ? '' : 's'}).`
+			);
+		}
 
 		return {
 			fileName: file.name,
 			databaseName: exportData.databaseName,
-			spaceName: deriveSpaceName(exportData.databaseName),
+			spaceName,
 			defaultTag: deriveDefaultTag(exportData.databaseName),
 			notes
 		};
 	});
+
+	return {
+		sources,
+		failures,
+		failuresBySource,
+		warnings: [...new Set(warnings)]
+	};
 }
 
 function hasContent(note: V1Note): boolean {
@@ -143,7 +198,8 @@ export async function prepareV1Import(files: SourceFile[]): Promise<V1ImportPrev
 		throw new Error('Choose at least one v1 backup file.');
 	}
 
-	const sources = parseSources(files);
+	const parsedSources = parseSources(files);
+	const sources = parsedSources.sources;
 	const existingNotes = await db.notes.toArray();
 	const usedSlugs = new Set(
 		existingNotes.map((note) => note.slug).filter((slug): slug is string => Boolean(slug))
@@ -153,13 +209,29 @@ export async function prepareV1Import(files: SourceFile[]): Promise<V1ImportPrev
 			.map((note) => note.legacyId)
 			.filter((legacyId): legacyId is string => Boolean(legacyId))
 	);
+	const existingJournalDates = new Set(
+		existingNotes
+			.map((note) => note.journalDate)
+			.filter((journalDate): journalDate is string => Boolean(journalDate))
+	);
 
 	const preparedNotes: PreparedV1Note[] = [];
 	const preparedAttachments: PreparedAttachment[] = [];
 	const preparedByHash = new Map<string, PreparedAttachment>();
 	const preparedSources: PreparedV1Source[] = [];
-	const warnings: string[] = [];
+	const skippedNotes: V1ImportSkip[] = [];
+	const failures = parsedSources.failures;
+	const warnings = [...parsedSources.warnings];
+	const warned = new Set(warnings);
 	const warnedMentions = new Set<string>();
+	const seenLegacyIds = new Set<string>();
+	const preparedJournalDates = new Set<string>();
+
+	const addWarning = (message: string) => {
+		if (warned.has(message)) return;
+		warned.add(message);
+		warnings.push(message);
+	};
 
 	const globalRoutes = new Map<string, PreparedRoute>();
 	const sourceRoutes = sources.map(() => new Map<string, PreparedRoute>());
@@ -232,56 +304,119 @@ export async function prepareV1Import(files: SourceFile[]): Promise<V1ImportPrev
 			pageCount: 0,
 			journalCount: 0,
 			skippedEmpty: 0,
-			skippedDuplicate: 0
+			skippedDuplicate: 0,
+			failed: parsedSources.failuresBySource[sourceIndex] ?? 0
 		};
 
-		for (const note of source.notes) {
+		for (const [noteIndex, note] of source.notes.entries()) {
+			const legacyId = `${source.databaseName}:${note.id ?? 'unknown'}`;
+			const noteKind = note.dailyNoteDate ? 'journal' : 'page';
+			const noteLabel = v1NoteLabel(note, noteIndex);
+
 			if (!hasContent(note)) {
 				sourceSummary.skippedEmpty += 1;
+				skippedNotes.push({
+					sourceFileName: source.fileName,
+					legacyId,
+					title: noteLabel,
+					kind: noteKind,
+					reason: 'empty'
+				});
 				continue;
 			}
 
-			const legacyId = `${source.databaseName}:${note.id ?? 'unknown'}`;
-			if (existingLegacyIds.has(legacyId)) {
+			if (existingLegacyIds.has(legacyId) || seenLegacyIds.has(legacyId)) {
 				sourceSummary.skippedDuplicate += 1;
+				skippedNotes.push({
+					sourceFileName: source.fileName,
+					legacyId,
+					title: noteLabel,
+					kind: noteKind,
+					reason: 'duplicate'
+				});
 				continue;
 			}
+			seenLegacyIds.add(legacyId);
 
 			const oldSlug = note.slug?.trim() || slugify(note.subject ?? `imported-${note.id ?? 0}`);
 			const resolvedSlug = (note as V1Note & { resolvedSlug?: string }).resolvedSlug;
 			const resolvedTitle = (note as V1Note & { resolvedTitle?: string }).resolvedTitle;
+			const journalDate = note.dailyNoteDate ? todayISO(note.dailyNoteDate) : undefined;
+			const title = journalDate
+				? `Journal ${journalDate}`
+				: (resolvedTitle ?? note.subject?.trim() ?? titleFromSlug(oldSlug) ?? 'Untitled');
 
 			const resolveMention = (id: string, label: string) => {
 				const route = sourceRoutes[sourceIndex].get(id) ?? globalRoutes.get(id);
 				if (route) return `[${label}](${route.route})`;
 				if (!warnedMentions.has(id)) {
 					warnedMentions.add(id);
-					warnings.push(`Unknown mention target "${id}" was imported as plain text.`);
+					addWarning(`Unknown mention target "${id}" was imported as plain text.`);
 				}
 				return label;
 			};
 
+			if (note.html?.includes('<svelte-kanban-component')) {
+				addWarning(`A Kanban board in "${title}" was converted to a table.`);
+			}
+			if (note.todos?.some((todo) => todo.checked && todo.completedDate)) {
+				addWarning('Task completion times were reduced to calendar dates.');
+			}
+
 			const html = note.html?.trim();
-			let body = html
-				? await htmlToMarkdown(html, { resolveMention, getAttachment })
-				: textToMarkdown(note.text);
+			let body: string;
+
+			try {
+				body = html
+					? await htmlToMarkdown(html, { resolveMention, getAttachment })
+					: textToMarkdown(note.text);
+			} catch (error) {
+				sourceSummary.failed += 1;
+				failures.push({
+					sourceFileName: source.fileName,
+					item: `${title} (${legacyId})`,
+					message: errorMessage(error)
+				});
+				continue;
+			}
 
 			body = body.trim();
 
 			const createdAt = note.createdDate ?? new Date();
 			const updatedAt = note.lastUpdated ?? createdAt;
 
-			if (note.dailyNoteDate) {
+			if (journalDate) {
 				if (!body) {
 					sourceSummary.skippedEmpty += 1;
+					skippedNotes.push({
+						sourceFileName: source.fileName,
+						legacyId,
+						title,
+						kind: 'journal',
+						reason: 'empty'
+					});
 					continue;
 				}
+
+				if (existingJournalDates.has(journalDate) || preparedJournalDates.has(journalDate)) {
+					sourceSummary.skippedDuplicate += 1;
+					skippedNotes.push({
+						sourceFileName: source.fileName,
+						legacyId,
+						title,
+						kind: 'journal',
+						reason: 'duplicate-date'
+					});
+					continue;
+				}
+				preparedJournalDates.add(journalDate);
 
 				preparedNotes.push({
 					legacyId,
 					sourceIndex,
 					kind: 'journal',
-					journalDate: todayISO(note.dailyNoteDate),
+					title,
+					journalDate,
 					markdown: body,
 					bookmarked: Boolean(note.bookmarked),
 					createdAt,
@@ -291,12 +426,18 @@ export async function prepareV1Import(files: SourceFile[]): Promise<V1ImportPrev
 				continue;
 			}
 
-			const title = resolvedTitle ?? note.subject?.trim() ?? titleFromSlug(oldSlug) ?? 'Untitled';
 			const slug = resolvedSlug ?? uniqueSlug(oldSlug, usedSlugs);
 			body = normalizeLeadingH1(body, title);
 
 			if (!body) {
 				sourceSummary.skippedEmpty += 1;
+				skippedNotes.push({
+					sourceFileName: source.fileName,
+					legacyId,
+					title,
+					kind: 'page',
+					reason: 'empty'
+				});
 				continue;
 			}
 
@@ -304,6 +445,7 @@ export async function prepareV1Import(files: SourceFile[]): Promise<V1ImportPrev
 				legacyId,
 				sourceIndex,
 				kind: 'page',
+				title,
 				slug,
 				markdown: `# ${title}\n\n${body}`.trimEnd() + '\n',
 				bookmarked: Boolean(note.bookmarked),
@@ -320,6 +462,8 @@ export async function prepareV1Import(files: SourceFile[]): Promise<V1ImportPrev
 		sources: preparedSources,
 		notes: preparedNotes,
 		attachments: preparedAttachments,
+		skipped: skippedNotes,
+		failures,
 		warnings
 	};
 }
@@ -333,6 +477,8 @@ export async function applyV1Import(
 	let imported = 0;
 	let skipped = 0;
 	let attachments = 0;
+	const importedNotes: V1ImportedNote[] = [];
+	const runtimeSkipped: V1ImportSkip[] = [];
 
 	await db.transaction('rw', db.notes, db.attachments, db.importBatches, async () => {
 		for (const attachment of preview.attachments) {
@@ -346,9 +492,17 @@ export async function applyV1Import(
 		}
 
 		for (const note of preview.notes) {
+			const sourceFileName = preview.sources[note.sourceIndex]?.fileName ?? 'Unknown source';
 			const existing = await db.notes.where('legacyId').equals(note.legacyId).first();
 			if (existing) {
 				skipped += 1;
+				runtimeSkipped.push({
+					sourceFileName,
+					legacyId: note.legacyId,
+					title: note.title,
+					kind: note.kind,
+					reason: 'duplicate'
+				});
 				continue;
 			}
 
@@ -367,6 +521,12 @@ export async function applyV1Import(
 				importBatchId: batchId
 			});
 			imported += 1;
+			importedNotes.push({
+				sourceFileName,
+				legacyId: note.legacyId,
+				title: note.title,
+				kind: note.kind
+			});
 		}
 
 		await db.importBatches.add({
@@ -378,7 +538,16 @@ export async function applyV1Import(
 		});
 	});
 
-	return { batchId, imported, skipped, attachments };
+	return {
+		batchId,
+		imported,
+		skipped,
+		attachments,
+		importedNotes,
+		skippedNotes: [...preview.skipped, ...runtimeSkipped],
+		failures: preview.failures,
+		warnings: preview.warnings
+	};
 }
 
 export async function undoImportBatch(batchId: string): Promise<number> {

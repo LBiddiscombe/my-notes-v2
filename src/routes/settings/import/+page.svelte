@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { FileJson, FileUp, Loader2, RotateCcw, TriangleAlert } from '@lucide/svelte';
+	import { Download, FileJson, FileUp, Loader2, RotateCcw, TriangleAlert } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import {
 		applyV1Import,
@@ -8,6 +8,7 @@
 		prepareV1Import,
 		undoImportBatch
 	} from '#lib/import/v1';
+	import { downloadV1ImportReport } from '#lib/import/report';
 	import type { V1ImportPreview, V1ImportResult } from '#lib/import/v1-types';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import type { ImportBatch } from '#lib/types';
@@ -26,15 +27,13 @@
 	});
 
 	const totals = $derived.by(() => {
-		if (!preview) return { pages: 0, journals: 0, attachments: 0, skipped: 0 };
+		if (!preview) return { pages: 0, journals: 0, attachments: 0, skipped: 0, failed: 0 };
 		return {
 			pages: preview.sources.reduce((sum, source) => sum + source.pageCount, 0),
 			journals: preview.sources.reduce((sum, source) => sum + source.journalCount, 0),
 			attachments: preview.attachments.length,
-			skipped: preview.sources.reduce(
-				(sum, source) => sum + source.skippedEmpty + source.skippedDuplicate,
-				0
-			)
+			skipped: preview.skipped.length,
+			failed: preview.failures.length
 		};
 	});
 
@@ -76,15 +75,21 @@
 			const applied = await applyV1Import(preview, tagBySource);
 			result = applied;
 			lastBatch = await getLatestImportBatch();
-			showNotice(
-				`Imported ${applied.imported} ${applied.imported === 1 ? 'note' : 'notes'}` +
-					(applied.skipped ? ` · skipped ${applied.skipped} already imported` : '')
-			);
+
+			const parts = [`Imported ${applied.imported} ${applied.imported === 1 ? 'note' : 'notes'}`];
+			if (applied.skipped) parts.push(`skipped ${applied.skipped} already imported`);
+			if (applied.failures.length) parts.push(`${applied.failures.length} failed`);
+			showNotice(parts.join(' · '));
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : String(cause);
 		} finally {
 			importing = false;
 		}
+	}
+
+	function handleDownloadReport() {
+		if (!preview) return;
+		downloadV1ImportReport(preview, result ?? undefined);
 	}
 
 	async function handleUndo() {
@@ -210,8 +215,8 @@
 		{#if preview}
 			<section class="mt-8">
 				<h2 class="font-serif text-xl font-semibold">Preview</h2>
-				<div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-					{#each [{ label: 'Page Notes', value: totals.pages }, { label: 'Journal Entries', value: totals.journals }, { label: 'Attachments', value: totals.attachments }, { label: 'Skipped', value: totals.skipped }] as item (item.label)}
+				<div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+					{#each [{ label: 'Page Notes', value: totals.pages }, { label: 'Journal Entries', value: totals.journals }, { label: 'Attachments', value: totals.attachments }, { label: 'Skipped', value: totals.skipped }, { label: 'Failures', value: totals.failed }] as item (item.label)}
 						<div
 							class="rounded-xl border border-stone-200 bg-white/70 px-4 py-3 dark:border-stone-800 dark:bg-stone-900/40"
 						>
@@ -239,6 +244,7 @@
 											{source.skippedDuplicate
 												? ` · ${source.skippedDuplicate} already imported`
 												: ''}
+											{source.failed ? ` · ${source.failed} failed` : ''}
 										</p>
 									</div>
 								</div>
@@ -275,6 +281,22 @@
 					</div>
 				{/if}
 
+				{#if preview.failures.length > 0}
+					<div
+						class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300"
+					>
+						<p class="font-semibold">Failed notes ({preview.failures.length})</p>
+						<ul class="mt-1 list-disc space-y-1 pl-4">
+							{#each preview.failures as failure, index (index)}
+								<li>
+									<span class="font-medium">{failure.item}</span> — {failure.message}
+									<span class="text-red-500 dark:text-red-400">({failure.sourceFileName})</span>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
+
 				<div class="mt-6 flex items-center gap-3">
 					<button
 						type="button"
@@ -291,6 +313,14 @@
 							{preview.notes.length === 1 ? 'note' : 'notes'}
 						{/if}
 					</button>
+					<button
+						type="button"
+						class="inline-flex items-center gap-2 rounded-xl border border-stone-300 px-4 py-2.5 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+						onclick={handleDownloadReport}
+					>
+						<Download size={16} strokeWidth={2} />
+						Download report
+					</button>
 					<span class="text-xs text-stone-400"> Nothing is written until you press Import. </span>
 				</div>
 
@@ -301,7 +331,10 @@
 						<div class="text-sm text-emerald-800 dark:text-emerald-200">
 							{undone
 								? 'Import undone.'
-								: `Imported ${result.imported} notes · ${result.attachments} attachments · ${result.skipped} skipped.`}
+								: `Imported ${result.imported} notes · ${result.attachments} attachments` +
+									(result.skippedNotes.length ? ` · ${result.skippedNotes.length} skipped` : '') +
+									(result.failures.length ? ` · ${result.failures.length} failed` : '') +
+									'.'}
 						</div>
 						{#if !undone}
 							<button

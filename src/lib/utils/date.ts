@@ -5,6 +5,20 @@ export function todayISO(date = new Date()): string {
 	return `${year}-${month}-${day}`;
 }
 
+/** Coerces a Date, timestamp or date string, returning undefined when it cannot be parsed. */
+export function toDate(value: unknown): Date | undefined {
+	if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
+	if (typeof value === 'number') {
+		const date = new Date(value);
+		return Number.isNaN(date.getTime()) ? undefined : date;
+	}
+	if (typeof value === 'string') {
+		const date = new Date(value);
+		return Number.isNaN(date.getTime()) ? undefined : date;
+	}
+	return undefined;
+}
+
 export function parseJournalDate(iso: string): Date {
 	const [year, month, day] = iso.split('-').map(Number);
 	return new Date(year, month - 1, day);

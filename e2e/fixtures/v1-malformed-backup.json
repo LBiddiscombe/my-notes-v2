@@ -1,0 +1,15 @@
+{
+	"formatName": "dexie",
+	"formatVersion": 1,
+	"data": {
+		"databaseName": "broken_db",
+		"databaseVersion": 2,
+		"tables": [
+			{
+				"name": "notes",
+				"schema": "++id,&slug,dailyNoteDate,lastUpdated",
+				"rowCount": 1
+			}
+		]
+	}
+}

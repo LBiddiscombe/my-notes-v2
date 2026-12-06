@@ -1,18 +1,11 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { db } from '#lib/db/db';
 import { recordBackup, LOCAL_ONLY_SETTING_KEYS } from '#lib/db/settings';
-import type { Attachment, ImportBatch, Note, Setting } from '#lib/types';
+import type { Attachment } from '#lib/types';
 import { todayISO } from '#lib/utils/date';
+import { downloadBlob } from '#lib/utils/download';
 import { getTitle } from '#lib/utils/markdown';
-
-interface BackupManifest {
-	version: 1;
-	exportedAt: string;
-	notes: Note[];
-	attachments: Array<Omit<Attachment, 'blob'>>;
-	importBatches: ImportBatch[];
-	settings?: Setting[];
-}
+import { validateBackupManifest, type BackupManifest } from './manifest';
 
 export interface RestoreResult {
 	notes: number;
@@ -20,21 +13,15 @@ export interface RestoreResult {
 	batches: number;
 }
 
+export interface PreparedRestore {
+	manifest: BackupManifest;
+	attachments: Attachment[];
+}
+
 function backupFilename(prefix = 'my-notes-backup'): string {
 	const now = new Date();
 	const time = `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
 	return `${prefix}-${todayISO(now)}-${time}.zip`;
-}
-
-export function downloadBlob(blob: Blob, filename: string) {
-	const url = URL.createObjectURL(blob);
-	const link = document.createElement('a');
-	link.href = url;
-	link.download = filename;
-	document.body.appendChild(link);
-	link.click();
-	link.remove();
-	setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function createBackupBlob(): Promise<Blob> {
@@ -139,20 +126,7 @@ export async function downloadMarkdownExport(): Promise<void> {
 	downloadBlob(blob, `my-notes-markdown-${todayISO()}.zip`);
 }
 
-function reviveNote(row: Note): Note {
-	return {
-		...row,
-		createdAt: new Date(row.createdAt),
-		updatedAt: new Date(row.updatedAt),
-		deletedAt: row.deletedAt ? new Date(row.deletedAt) : undefined
-	};
-}
-
-function reviveBatch(row: ImportBatch): ImportBatch {
-	return { ...row, createdAt: new Date(row.createdAt) };
-}
-
-export async function restoreBackup(file: File): Promise<RestoreResult> {
+export async function prepareRestore(file: File): Promise<PreparedRestore> {
 	const bytes = new Uint8Array(await file.arrayBuffer());
 	let unzipped: Record<string, Uint8Array>;
 
@@ -167,39 +141,40 @@ export async function restoreBackup(file: File): Promise<RestoreResult> {
 		throw new Error('The backup is missing database.json.');
 	}
 
-	let manifest: BackupManifest;
+	let parsed: unknown;
 	try {
-		manifest = JSON.parse(strFromU8(databaseBytes)) as BackupManifest;
+		parsed = JSON.parse(strFromU8(databaseBytes));
 	} catch {
 		throw new Error('The backup database.json is not valid JSON.');
 	}
 
-	if (manifest.version !== 1 || !Array.isArray(manifest.notes)) {
-		throw new Error('This backup version is not supported.');
-	}
-
-	const notes = manifest.notes.map(reviveNote);
+	const manifest = validateBackupManifest(parsed);
 	const attachments: Attachment[] = [];
-	const batches = (manifest.importBatches ?? []).map(reviveBatch);
 
-	for (const record of manifest.attachments ?? []) {
+	for (const record of manifest.attachments) {
 		const path = `attachments/${record.id}/${record.filename}`;
 		const data = unzipped[path];
 		if (!data) {
-			throw new Error(`The backup is missing attachment ${record.filename}.`);
+			throw new Error(`The backup is missing attachment "${record.filename}".`);
 		}
 		attachments.push({
 			...record,
-			createdAt: new Date(record.createdAt),
 			blob: new Blob([data.buffer as ArrayBuffer], { type: record.mime })
 		});
 	}
 
+	return { manifest, attachments };
+}
+
+export async function applyRestore({
+	manifest,
+	attachments
+}: PreparedRestore): Promise<RestoreResult> {
 	await db.transaction('rw', db.notes, db.attachments, db.importBatches, db.settings, async () => {
 		await Promise.all([db.notes.clear(), db.attachments.clear(), db.importBatches.clear()]);
-		if (notes.length > 0) await db.notes.bulkAdd(notes);
+		if (manifest.notes.length > 0) await db.notes.bulkAdd(manifest.notes);
 		if (attachments.length > 0) await db.attachments.bulkAdd(attachments);
-		if (batches.length > 0) await db.importBatches.bulkAdd(batches);
+		if (manifest.importBatches.length > 0) await db.importBatches.bulkAdd(manifest.importBatches);
 
 		// Older backups have no settings; keep the current ones rather than wiping them.
 		if (Array.isArray(manifest.settings)) {
@@ -216,8 +191,12 @@ export async function restoreBackup(file: File): Promise<RestoreResult> {
 	});
 
 	return {
-		notes: notes.length,
+		notes: manifest.notes.length,
 		attachments: attachments.length,
-		batches: batches.length
+		batches: manifest.importBatches.length
 	};
+}
+
+export async function restoreBackup(file: File): Promise<RestoreResult> {
+	return applyRestore(await prepareRestore(file));
 }

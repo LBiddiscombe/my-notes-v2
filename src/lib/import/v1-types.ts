@@ -38,6 +38,7 @@ export interface PreparedV1Note {
 	legacyId: string;
 	sourceIndex: number;
 	kind: NoteKind;
+	title: string;
 	slug?: string;
 	journalDate?: string;
 	markdown: string;
@@ -55,12 +56,38 @@ export interface PreparedV1Source {
 	journalCount: number;
 	skippedEmpty: number;
 	skippedDuplicate: number;
+	failed: number;
+}
+
+export type V1SkipReason = 'empty' | 'duplicate' | 'duplicate-date';
+
+export interface V1ImportSkip {
+	sourceFileName: string;
+	legacyId: string;
+	title: string;
+	kind: NoteKind;
+	reason: V1SkipReason;
+}
+
+export interface V1ImportFailure {
+	sourceFileName: string;
+	item: string;
+	message: string;
+}
+
+export interface V1ImportedNote {
+	sourceFileName: string;
+	legacyId: string;
+	title: string;
+	kind: NoteKind;
 }
 
 export interface V1ImportPreview {
 	sources: PreparedV1Source[];
 	notes: PreparedV1Note[];
 	attachments: PreparedAttachment[];
+	skipped: V1ImportSkip[];
+	failures: V1ImportFailure[];
 	warnings: string[];
 }
 
@@ -69,4 +96,8 @@ export interface V1ImportResult {
 	imported: number;
 	skipped: number;
 	attachments: number;
+	importedNotes: V1ImportedNote[];
+	skippedNotes: V1ImportSkip[];
+	failures: V1ImportFailure[];
+	warnings: string[];
 }

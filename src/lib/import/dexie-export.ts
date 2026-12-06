@@ -6,11 +6,6 @@ export interface ParsedDexieExport {
 	tables: Map<string, DexieRow[]>;
 }
 
-interface DexieChunk {
-	tableName?: string;
-	rows?: DexieRow[];
-}
-
 function getAtPath(value: unknown, path: string): unknown {
 	let current: unknown = value;
 	for (const segment of path.split('.')) {
@@ -61,61 +56,77 @@ export function reviveDexieRow(row: DexieRow): DexieRow {
 	return row;
 }
 
-export function toDate(value: unknown): Date | undefined {
-	if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
-	if (typeof value === 'number') {
-		const date = new Date(value);
-		return Number.isNaN(date.getTime()) ? undefined : date;
-	}
-	if (typeof value === 'string') {
-		const date = new Date(value);
-		return Number.isNaN(date.getTime()) ? undefined : date;
-	}
-	return undefined;
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function malformed(message: string): never {
+	throw new Error(`The backup manifest is malformed: ${message}.`);
 }
 
 export function parseDexieExport(input: unknown): ParsedDexieExport {
-	if (!input || typeof input !== 'object') {
+	if (!isRecord(input)) {
 		throw new Error('This file is not a Dexie backup.');
 	}
 
-	const root = input as {
-		formatName?: string;
-		data?: {
-			databaseName?: string;
-			databaseVersion?: number;
-			data?: DexieChunk[];
-			tables?: Array<{ name?: string; rows?: DexieRow[] }>;
-		};
-	};
-
-	if (root.formatName !== 'dexie' || !root.data) {
+	if (input.formatName !== 'dexie') {
 		throw new Error('This file is not a Dexie backup exported by My Notes v1.');
+	}
+
+	const data = input.data;
+	if (!isRecord(data)) {
+		throw new Error('The backup manifest is missing its data section.');
+	}
+
+	if (data.databaseName !== undefined && typeof data.databaseName !== 'string') {
+		malformed('the database name must be text');
+	}
+
+	if (data.databaseVersion !== undefined && typeof data.databaseVersion !== 'number') {
+		malformed('the database version must be a number');
 	}
 
 	const tables = new Map<string, DexieRow[]>();
 
-	if (Array.isArray(root.data.data)) {
-		for (const chunk of root.data.data) {
-			if (!chunk.tableName || !Array.isArray(chunk.rows)) continue;
-			const rows = tables.get(chunk.tableName) ?? [];
-			rows.push(...chunk.rows.map(reviveDexieRow));
-			tables.set(chunk.tableName, rows);
+	const addTable = (name: unknown, rows: unknown, index: number) => {
+		if (typeof name !== 'string' || !name.trim()) {
+			malformed(`table chunk ${index + 1} has no name`);
 		}
-	} else if (Array.isArray(root.data.tables)) {
-		for (const table of root.data.tables) {
-			if (!table.name || !Array.isArray(table.rows)) continue;
-			tables.set(table.name, table.rows.map(reviveDexieRow));
+		if (!Array.isArray(rows)) {
+			malformed(`the "${name}" table is missing its rows`);
 		}
+
+		const existing = tables.get(name) ?? [];
+		for (const [rowIndex, row] of rows.entries()) {
+			if (!isRecord(row)) {
+				malformed(`the "${name}" table row ${rowIndex + 1} is not an object`);
+			}
+			existing.push(reviveDexieRow(row));
+		}
+		tables.set(name, existing);
+	};
+
+	if (Array.isArray(data.data)) {
+		for (const [index, chunk] of data.data.entries()) {
+			if (!isRecord(chunk)) malformed(`table chunk ${index + 1} is not an object`);
+			addTable(chunk.tableName, chunk.rows, index);
+		}
+	} else if (Array.isArray(data.tables)) {
+		for (const [index, table] of data.tables.entries()) {
+			if (!isRecord(table)) malformed(`table ${index + 1} is not an object`);
+			addTable(table.name, table.rows, index);
+		}
+	} else {
+		throw new Error('The backup manifest has no table data.');
 	}
 
-	if (tables.size === 0) {
-		throw new Error('The backup contains no tables.');
+	if (!tables.has('notes')) {
+		throw new Error('The backup does not contain a "notes" table.');
 	}
 
 	return {
-		databaseName: root.data.databaseName ?? 'myNotesDB',
-		databaseVersion: root.data.databaseVersion ?? 1,
+		databaseName: typeof data.databaseName === 'string' ? data.databaseName : 'myNotesDB',
+		databaseVersion: typeof data.databaseVersion === 'number' ? data.databaseVersion : 1,
 		tables
 	};
 }

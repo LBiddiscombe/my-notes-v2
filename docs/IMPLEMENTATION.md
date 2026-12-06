@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-06
 **Branch:** `main`
-**Current milestone:** M4 in progress (steps 1–5 complete; step 6 next)
+**Current milestone:** M4 in progress (steps 1–6 complete; step 7 next)
 
 ## Done
 
@@ -86,6 +86,12 @@
 - Service worker precaches the built app shell, runtime-caches development assets, falls back to the cached shell for navigation and cleans up old caches on activation.
 - Settings captures `beforeinstallprompt`, shows an Install My Notes action when available, and otherwise explains browser or iOS installation.
 - 3 PWA e2e tests: manifest and icons, offline reload, and Settings install guidance; the production build was manually accepted offline, including navigation to an unvisited route.
+- v1 imports now validate the Dexie manifest before conversion: malformed files are rejected with the filename and reason, with no database writes.
+- Individual malformed Note rows become import failures instead of aborting the run; duplicate Journal Dates and already-imported Notes are skipped with reasons.
+- Import previews report imported, skipped, warnings and failures, and downloads a Markdown report from the preview or completed import.
+- Full backup restore validates `database.json` and every attachment path before downloading the pre-restore backup or touching current data.
+- 14 import and backup unit tests for validation, duplicate handling, reporting, attachment checks and transaction rollback.
+- 3 import/backup e2e tests for the downloadable report, a rejected v1 backup leaving the database untouched, and a rejected full backup leaving notes unchanged.
 
 ## M4 — Safety & Polish plan
 
@@ -126,9 +132,9 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 
 ### 6. Import validation and report
 
-- [ ] Reject malformed manifests and backups with a clear message and no writes.
-- [ ] Downloadable import report listing imported, skipped, warnings and failures.
-- [ ] E2E: a deliberately failing import leaves the database untouched.
+- [x] Reject malformed manifests and backups with a clear message and no writes.
+- [x] Downloadable import report listing imported, skipped, warnings and failures.
+- [x] E2E: a deliberately failing import leaves the database untouched.
 
 ### 7. Mobile polish and M4 acceptance
 
@@ -170,6 +176,7 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 - `src/lib/utils/backupStatus.ts` — 7-day backup reminder rule.
 - `src/lib/utils/theme.ts` — theme values, system resolution, localStorage mirror and pre-paint application.
 - `src/lib/utils/print.ts` — waits for previews, attachments and Mermaid before printing.
+- `src/lib/utils/download.ts` — shared Blob download helper for backups and reports.
 - `src/lib/stores/install.svelte.ts` — deferred install prompt, installed/standalone state and iOS detection.
 - `src/service-worker/index.ts` — app-shell precache, runtime caching and offline navigation fallback.
 - `static/manifest.webmanifest` — web app manifest and icon declarations.
@@ -181,13 +188,18 @@ Ordered so each step ships independently and ends with checks plus tests. Steps 
 - `src/routes/trash/+page.svelte` — Trash list, restore, permanent delete and Empty Trash.
 - `src/lib/db/trash.spec.ts` — Trash and attachment-GC database tests.
 - `src/lib/db/settings.spec.ts` — settings and storage-request tests.
+- `src/lib/import/v1.spec.ts` — v1 manifest validation, per-Note failures, duplicate handling, reports and rollback.
+- `src/lib/backup/backup.spec.ts` — backup manifest validation, attachment checks and no-write rejection.
 - `e2e/trash.spec.ts` — delete, restore and permanent-delete flows.
 - `e2e/settings.spec.ts` — storage status and backup-reminder flows.
 - `e2e/theme.spec.ts` — theme selection, persistence and system changes.
 - `e2e/print.spec.ts` — note and journal print actions and print-media layout.
 - `e2e/pwa.spec.ts` — manifest, icons, service-worker activation and offline reload.
 - `src/lib/import/` — v1 Dexie parser, HTML→Markdown, preview/apply/undo.
+- `src/lib/import/validation.ts` — per-row v1 Note validation with reportable failures.
+- `src/lib/import/report.ts` — Markdown import report with imported, skipped, warnings and failures.
 - `src/lib/backup/backup.ts` — full ZIP backup/restore and Markdown ZIP export.
+- `src/lib/backup/manifest.ts` — backup manifest, attachment and import-batch validation before restore.
 - `src/lib/db/db.ts` — Dexie v1→v3 schema (`notes`, `attachments`, `importBatches`, `settings`).
 
 ## Verification
