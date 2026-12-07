@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { CalendarClock, CalendarDays, FileText } from '@lucide/svelte';
+	import { noteHref, noteTitle as titleOfNote } from '#lib/utils/noteSummary';
 	import { parseJournalDate } from '#lib/utils/date';
-	import { getNoteTitle } from '#lib/utils/search';
 	import { isCarriedOver, isOverdue, type Task } from '#lib/utils/tasks';
 
 	let {
@@ -28,14 +27,8 @@
 
 	const shortDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
 
-	const href = $derived(
-		task.note.kind === 'journal' && task.note.journalDate
-			? resolve('/journal/[date]', { date: task.note.journalDate })
-			: task.note.slug
-				? resolve('/notes/[slug]', { slug: task.note.slug })
-				: resolve('/notes')
-	);
-	const noteTitle = $derived(getNoteTitle(task.note));
+	const href = $derived(noteHref(task.note));
+	const title = $derived(titleOfNote(task.note));
 	const overdue = $derived(isOverdue(task, today));
 	const carried = $derived(isCarriedOver(task, today));
 
@@ -135,7 +128,7 @@
 					{:else}
 						<FileText size={12} strokeWidth={1.8} class="shrink-0" />
 					{/if}
-					<span class="truncate">{noteTitle}</span>
+					<span class="truncate">{title}</span>
 				</a>
 
 				{#each task.tags.slice(0, 3) as tag (tag)}

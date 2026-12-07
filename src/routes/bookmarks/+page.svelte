@@ -6,8 +6,7 @@
 	import { notesState } from '#lib/stores/notes.svelte';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import type { Note } from '#lib/types';
-	import { readNote } from '#lib/noteSyntax';
-	import { getNoteTitle } from '#lib/utils/search';
+	import { noteHref, noteTitle, summariseNote } from '#lib/utils/noteSummary';
 
 	let removing = $state<number | null>(null);
 
@@ -19,17 +18,9 @@
 				if (a.kind === 'journal') {
 					return (b.journalDate ?? '').localeCompare(a.journalDate ?? '');
 				}
-				return getNoteTitle(a).localeCompare(getNoteTitle(b));
+				return noteTitle(a).localeCompare(noteTitle(b));
 			})
 	);
-
-	function noteHref(note: Note) {
-		if (note.kind === 'journal' && note.journalDate) {
-			return resolve('/journal/[date]', { date: note.journalDate });
-		}
-		if (note.slug) return resolve('/notes/[slug]', { slug: note.slug });
-		return resolve('/notes');
-	}
 
 	async function removeBookmark(note: Note) {
 		if (!note.id || removing !== null) return;
@@ -37,7 +28,7 @@
 		removing = note.id;
 		try {
 			await setNoteBookmarked(note.id, false);
-			showNotice(`Removed “${getNoteTitle(note)}” from bookmarks`);
+			showNotice(`Removed “${noteTitle(note)}” from bookmarks`);
 		} catch (cause) {
 			showNotice(cause instanceof Error ? cause.message : String(cause));
 		} finally {
@@ -91,11 +82,10 @@
 			{:else}
 				<ul class="grid gap-3 sm:grid-cols-2">
 					{#each bookmarks as note (note.id)}
-						{@const syntax = readNote(note.markdown)}
-						{@const title =
-							note.kind === 'journal' ? getNoteTitle(note) : (syntax.title ?? 'Untitled Note')}
-						{@const excerpt = syntax.plainText.slice(0, 180)}
-						{@const tags = syntax.tags}
+						{@const summary = summariseNote(note, { excerptLength: 180 })}
+						{@const title = summary.title}
+						{@const excerpt = summary.excerpt}
+						{@const tags = summary.tags}
 						<li
 							class="group relative rounded-2xl border border-stone-200/90 bg-white/70 p-5 transition hover:border-stone-300 hover:bg-white hover:shadow-sm dark:border-stone-800 dark:bg-stone-900/50 dark:hover:border-stone-700 dark:hover:bg-stone-900"
 						>

@@ -6,8 +6,7 @@
 	import { CalendarDays, FileText, Star, Tags } from '@lucide/svelte';
 	import { notesState } from '#lib/stores/notes.svelte';
 	import { readNote } from '#lib/noteSyntax';
-	import type { Note } from '#lib/types';
-	import { getNoteTitle } from '#lib/utils/search';
+	import { noteHref, summariseNote } from '#lib/utils/noteSummary';
 	import { normalizeTag } from '#lib/utils/tags';
 
 	const tag = $derived(normalizeTag(page.params.tag ?? ''));
@@ -48,14 +47,6 @@
 			replace: true,
 			reset: false
 		});
-	}
-
-	function noteHref(note: Note) {
-		if (note.kind === 'journal' && note.journalDate) {
-			return resolve('/journal/[date]', { date: note.journalDate });
-		}
-		if (note.slug) return resolve('/notes/[slug]', { slug: note.slug });
-		return resolve('/notes');
 	}
 </script>
 
@@ -138,11 +129,10 @@
 			{:else}
 				<ul class="grid gap-3 sm:grid-cols-2">
 					{#each taggedNotes as note (note.id)}
-						{@const syntax = readNote(note.markdown)}
-						{@const title =
-							note.kind === 'journal' ? getNoteTitle(note) : (syntax.title ?? 'Untitled Note')}
-						{@const excerpt = syntax.plainText.slice(0, 180)}
-						{@const tags = syntax.tags}
+						{@const summary = summariseNote(note, { excerptLength: 180 })}
+						{@const title = summary.title}
+						{@const excerpt = summary.excerpt}
+						{@const tags = summary.tags}
 						<li>
 							<a
 								href={noteHref(note)}

@@ -1,8 +1,19 @@
 # Architecture follow-up plan
 
 **Source:** [December 2026 architecture review](./architecture-review-2026-12-06.html)
-**Status:** Candidate 1 complete (Note Syntax). Planning candidates 2–4.
+**Status:** Candidate 2 complete (Note summary). Planning Candidate 4.
 **Goal:** follow through on the review’s Strong candidates without reopening storage, Markdown semantics or the completed Note Syntax migration.
+
+## Progress
+
+**2026-12-07 — Candidate 2 complete**
+
+- Added `src/lib/utils/noteSummary.ts` with `noteTitle`, `noteHref`, `noteKindLabel` and `summariseNote`.
+- `search.ts` now ranks only; it imports the summary facts from the new module.
+- Migrated the Notes library, Bookmarks, Tag detail, Sidebar, Trash, TaskRow, NoteEditor backlinks and the editor link picker.
+- Added `noteSummary.spec.ts`; unit suite is 93 tests.
+- Verified: `npm run check`, `npm run lint`, `npm run test:unit -- --run`, focused e2e `links`, `rename`, `bookmarks`, `search-tags`, `journal` (8 passed serially).
+- Known pre-existing flake: under parallel e2e load the `[[` picker can run before `notesState` has loaded, offering “Create note” instead of existing Notes. Reproduced on the pre-C2 commit; not caused by Candidate 2.
 
 ## Scope
 
@@ -66,7 +77,7 @@ Use the `grill-with-docs` skill **before** each candidate, not during mechanical
 | Grill 3    | Before Candidate 3                      | Index ownership, subscription shape, cache and error contract. |
 | Grill 4    | Only if Candidate 5, 6 or 7 is promoted | Session lifecycle, command port or Note union.                 |
 
-Grill 1 is complete; its decisions are in the Grilling log. Candidate 2 implementation may begin. Grill 2 is next, before Candidate 4.
+Grill 1 and Candidate 2 are complete. Grill 2 is next, before Candidate 4.
 
 ## Candidate 2 — Note summary and navigation module
 
@@ -256,7 +267,7 @@ npm run build
 
 ## Acceptance checklist
 
-- [ ] Candidate 2 owns Note title, href, kind label, excerpt and tags; no duplicated `noteHref` remains.
+- [x] Candidate 2 owns Note title, href, kind label, excerpt and tags; no duplicated `noteHref` remains.
 - [ ] Candidate 4 has one attachment reference parser and one render adapter; editor HTML is sanitized.
 - [ ] Candidate 3 has one subscription, working selectors, a memoised Note Syntax cache, a visible error surface and an active-only `noteBySlug`.
 - [ ] Each candidate was grilled before implementation and `CONTEXT.md` reflects resolved terms.
@@ -276,7 +287,7 @@ Record decisions here as the sessions resolve them.
 - Labels: `Page note` / `Journal entry`.
 - Search ownership: delete `getNoteTitle`/`getNoteHref` from `search.ts` and update imports.
 - `kindLabel`: lives in `noteSummary.ts` for now; revisit with the presentation refactor.
-- Status: Grill 1 complete; implementation not started.
+- Status: implemented and verified (see Progress).
 
 ### Candidate 4
 

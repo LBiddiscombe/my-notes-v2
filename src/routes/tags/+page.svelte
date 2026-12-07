@@ -6,7 +6,7 @@
 	import { focusTrap } from '#lib/utils/focusTrap';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import { readNote } from '#lib/noteSyntax';
-	import { getNoteTitle } from '#lib/utils/search';
+	import { noteTitle } from '#lib/utils/noteSummary';
 	import { getTagSummaries, isValidTag, normalizeTag } from '#lib/utils/tags';
 
 	let renameTarget = $state<string | null>(null);
@@ -255,7 +255,7 @@
 				>
 					{#each renameAffected as note (note.id)}
 						<li class="truncate px-1.5 py-1 text-xs text-stone-600 dark:text-stone-300">
-							{getNoteTitle(note)}
+							{noteTitle(note)}
 						</li>
 					{/each}
 				</ul>
@@ -333,7 +333,7 @@
 				>
 					{#each deleteAffected as note (note.id)}
 						<li class="truncate px-1.5 py-1 text-xs text-stone-600 dark:text-stone-300">
-							{getNoteTitle(note)}
+							{noteTitle(note)}
 						</li>
 					{/each}
 				</ul>

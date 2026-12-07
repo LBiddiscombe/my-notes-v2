@@ -21,9 +21,9 @@
 	import { settingsState } from '#lib/stores/settings.svelte';
 	import type { Note } from '#lib/types';
 	import { isBackupStale } from '#lib/utils/backupStatus';
-	import { getNoteTitle, searchNotes } from '#lib/utils/search';
+	import { noteHref, noteTitle, summariseNote } from '#lib/utils/noteSummary';
+	import { searchNotes } from '#lib/utils/search';
 	import { activeTagsFromUrl } from '#lib/utils/tags';
-	import { readNote } from '#lib/noteSyntax';
 	import NewNoteDialog from '#lib/components/NewNoteDialog.svelte';
 	import Calendar from '#lib/components/Calendar.svelte';
 
@@ -81,14 +81,6 @@
 		debouncedQuery = '';
 		onNavigate?.();
 		void goto(noteHref(note));
-	}
-
-	function noteHref(note: Note) {
-		if (note.kind === 'journal' && note.journalDate) {
-			return resolve('/journal/[date]', { date: note.journalDate });
-		}
-		if (note.slug) return resolve('/notes/[slug]', { slug: note.slug });
-		return resolve('/notes');
 	}
 
 	function handleSearchKeydown(event: KeyboardEvent) {
@@ -244,7 +236,7 @@
 								fill="currentColor"
 								class="shrink-0 text-amber-500"
 							/>
-							<span class="truncate">{getNoteTitle(note)}</span>
+							<span class="truncate">{noteTitle(note)}</span>
 						</a>
 					</li>
 				{/each}
@@ -328,13 +320,13 @@
 			{:else}
 				<ul class="space-y-0.5">
 					{#each pageNotes as note (note.id)}
-						{@const syntax = readNote(note.markdown)}
-						{@const title = syntax.title ?? 'Untitled Note'}
-						{@const excerpt = syntax.plainText.slice(0, 90)}
-						{@const tags = syntax.tags.slice(0, 3)}
+						{@const summary = summariseNote(note, { excerptLength: 90 })}
+						{@const title = summary.title}
+						{@const excerpt = summary.excerpt}
+						{@const tags = summary.tags.slice(0, 3)}
 						<li>
 							<a
-								href={note.slug ? resolve('/notes/[slug]', { slug: note.slug }) : resolve('/notes')}
+								href={noteHref(note)}
 								onclick={closeAfterNavigate}
 								class="block rounded-lg px-2.5 py-2 transition {page.url.pathname ===
 								`/notes/${note.slug}`

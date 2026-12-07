@@ -7,10 +7,9 @@
 	import { emptyTrash, permanentlyDeleteNote, restoreNote } from '#lib/db/notes';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import type { Note } from '#lib/types';
-	import { formatJournalDate } from '#lib/utils/date';
 	import { focusTrap } from '#lib/utils/focusTrap';
+	import { noteTitle } from '#lib/utils/noteSummary';
 	import { readNote } from '#lib/noteSyntax';
-	import { getNoteTitle } from '#lib/utils/search';
 
 	const RETENTION_DAYS = 30;
 
@@ -43,11 +42,6 @@
 
 	onDestroy(() => subscription?.unsubscribe());
 
-	function noteLabel(note: Note): string {
-		if (note.kind === 'journal' && note.journalDate) return formatJournalDate(note.journalDate);
-		return getNoteTitle(note);
-	}
-
 	function noteIcon(note: Note) {
 		return note.kind === 'journal' ? CalendarDays : FileText;
 	}
@@ -59,7 +53,7 @@
 		error = '';
 		try {
 			await restoreNote(note.id);
-			showNotice(`Restored “${noteLabel(note)}”`);
+			showNotice(`Restored “${noteTitle(note)}”`);
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : String(cause);
 		} finally {
@@ -82,7 +76,7 @@
 				);
 			} else if (target.note?.id) {
 				const removed = await permanentlyDeleteNote(target.note.id);
-				showNotice(`Permanently removed “${noteLabel(target.note)}”${attachmentSummary(removed)}`);
+				showNotice(`Permanently removed “${noteTitle(target.note)}”${attachmentSummary(removed)}`);
 			}
 			confirmState = null;
 		} catch (cause) {
@@ -161,7 +155,7 @@
 				<ul class="space-y-2">
 					{#each notes as note (note.id)}
 						{@const Icon = noteIcon(note)}
-						{@const label = noteLabel(note)}
+						{@const label = noteTitle(note)}
 						<li
 							class="rounded-2xl border border-stone-200/90 bg-white/70 p-4 dark:border-stone-800 dark:bg-stone-900/50"
 						>
@@ -248,7 +242,7 @@
 						{:else}
 							Permanently remove
 							<span class="font-medium text-stone-700 dark:text-stone-200">
-								“{confirmState.note ? noteLabel(confirmState.note) : ''}”
+								“{confirmState.note ? noteTitle(confirmState.note) : ''}”
 							</span>
 							and any attachments no other note uses? This cannot be undone.
 						{/if}

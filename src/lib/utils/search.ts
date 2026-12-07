@@ -1,7 +1,7 @@
-import { resolve } from '$app/paths';
-import { readNote, type NoteSyntax } from '#lib/noteSyntax';
+import { readNote } from '#lib/noteSyntax';
 import type { Note } from '#lib/types';
 import { formatJournalDate } from './date';
+import { noteHref, noteTitle } from './noteSummary';
 import { normalizeTag } from './tags';
 
 export interface NoteSearchResult {
@@ -12,23 +12,6 @@ export interface NoteSearchResult {
 	tags: string[];
 	matchedTags: string[];
 	score: number;
-}
-
-function noteTitle(note: Note, syntax: NoteSyntax): string {
-	if (note.kind === 'journal' && note.journalDate) return formatJournalDate(note.journalDate);
-	return syntax.title ?? 'Untitled Note';
-}
-
-export function getNoteTitle(note: Note): string {
-	return noteTitle(note, readNote(note.markdown));
-}
-
-export function getNoteHref(note: Note): string {
-	if (note.kind === 'journal' && note.journalDate) {
-		return resolve('/journal/[date]', { date: note.journalDate });
-	}
-	if (note.slug) return resolve('/notes/[slug]', { slug: note.slug });
-	return resolve('/notes');
 }
 
 export function getNoteSnippet(note: Note, maxLength = 180): string {
@@ -83,7 +66,7 @@ export function searchNotes(
 		results.push({
 			note,
 			title,
-			href: getNoteHref(note),
+			href: noteHref(note),
 			snippet: makeSnippet(bodyText, term),
 			tags,
 			matchedTags,

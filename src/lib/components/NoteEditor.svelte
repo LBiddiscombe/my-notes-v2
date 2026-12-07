@@ -18,7 +18,7 @@
 	import { readNote } from '#lib/noteSyntax';
 	import type { Note } from '#lib/types';
 	import { getBacklinks } from '#lib/utils/backlinks';
-	import { formatJournalDate } from '#lib/utils/date';
+	import { noteHref, noteTitle } from '#lib/utils/noteSummary';
 	import { waitForPrintableContent } from '#lib/utils/print';
 
 	interface Props {
@@ -191,19 +191,6 @@
 		}
 	}
 
-	function sourceTitle(note: Note) {
-		if (note.kind === 'journal' && note.journalDate) return formatJournalDate(note.journalDate);
-		return readNote(note.markdown).title ?? 'Untitled Note';
-	}
-
-	function sourceHref(note: Note) {
-		if (note.kind === 'journal' && note.journalDate) {
-			return resolve('/journal/[date]', { date: note.journalDate });
-		}
-		if (note.slug) return resolve('/notes/[slug]', { slug: note.slug });
-		return resolve('/notes');
-	}
-
 	beforeNavigate(() => {
 		flushPendingSave();
 	});
@@ -346,7 +333,7 @@
 					{#each backlinks as source (source.id)}
 						<li>
 							<a
-								href={sourceHref(source)}
+								href={noteHref(source)}
 								class="inline-flex max-w-[16rem] items-center gap-1.5 rounded-full border border-stone-200 px-2.5 py-1 text-[11px] text-stone-600 transition hover:border-stone-300 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-800 dark:text-stone-400 dark:hover:border-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-100"
 							>
 								{#if source.kind === 'journal'}
@@ -354,7 +341,7 @@
 								{:else}
 									<span class="text-stone-400">Note</span>
 								{/if}
-								<span class="truncate">{sourceTitle(source)}</span>
+								<span class="truncate">{noteTitle(source)}</span>
 							</a>
 						</li>
 					{/each}

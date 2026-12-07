@@ -7,6 +7,7 @@
 	import NewNoteDialog from '#lib/components/NewNoteDialog.svelte';
 	import { notesState } from '#lib/stores/notes.svelte';
 	import { readNote } from '#lib/noteSyntax';
+	import { noteHref, summariseNote } from '#lib/utils/noteSummary';
 	import { searchNotes } from '#lib/utils/search';
 	import { filterNotesByTags, normalizeTag } from '#lib/utils/tags';
 
@@ -32,12 +33,12 @@
 		}
 
 		return filterNotesByTags(pageNotes, activeTags).map((note) => {
-			const syntax = readNote(note.markdown);
+			const summary = summariseNote(note, { excerptLength: 180 });
 			return {
 				note,
-				title: syntax.title ?? 'Untitled Note',
-				excerpt: syntax.plainText.slice(0, 180),
-				tags: syntax.tags
+				title: summary.title,
+				excerpt: summary.excerpt,
+				tags: summary.tags
 			};
 		});
 	});
@@ -203,7 +204,7 @@
 						{@const note = card.note}
 						<li>
 							<a
-								href={note.slug ? resolve('/notes/[slug]', { slug: note.slug }) : resolve('/notes')}
+								href={noteHref(note)}
 								class="group block h-full rounded-2xl border border-stone-200/90 bg-white/70 p-5 transition hover:border-stone-300 hover:bg-white hover:shadow-sm dark:border-stone-800 dark:bg-stone-900/50 dark:hover:border-stone-700 dark:hover:bg-stone-900"
 							>
 								<div

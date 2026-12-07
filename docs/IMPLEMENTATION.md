@@ -241,7 +241,8 @@ Ordered so each step ships independently and ends with checks plus tests. All st
 - `src/lib/components/JournalView.svelte` — date window, infinite scroll, active date.
 - `src/lib/components/JournalDay.svelte` — one day, active editor or read-only preview.
 - `src/lib/components/MarkdownPreview.svelte` — sanitized preview, task toggles, attachment URLs.
-- `src/lib/utils/search.ts` — ranked global search and note links/snippets.
+- `src/lib/utils/search.ts` — ranked global search and snippets.
+- `src/lib/utils/noteSummary.ts` — Note title, link, excerpt, Tags and kind label for cards and pickers.
 - `src/lib/utils/tags.ts` — tag summaries and AND filters.
 - `src/lib/utils/backlinks.ts` — derived Backlinks from Note Syntax internal links.
 - `src/lib/utils/imageResize.ts` — four-handle image resizing with width/height and Shift aspect lock.

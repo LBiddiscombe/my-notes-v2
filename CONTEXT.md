@@ -34,6 +34,10 @@ _Avoid_: URL, path, handle
 The parsed structure of a Note's Markdown: its Title, Tags, Internal Links, Attachment references, Tasks and plain text. Note Syntax is derived from Markdown on read and is never stored; edits are expressed as pure rewrites of the Markdown.
 _Avoid_: document model, note document, AST, parser output
 
+**Note Summary**:
+The display facts for a Note: its Title or Journal Date, where it lives, a short excerpt, its Tags, and whether it is a Page Note or Journal Entry.
+_Avoid_: note card, preview, metadata
+
 ### Organisation
 
 **Tag**:
