@@ -1,10 +1,19 @@
 # Architecture follow-up plan
 
 **Source:** [December 2026 architecture review](./architecture-review-2026-12-06.html)
-**Status:** Candidate 2 complete (Note summary). Planning Candidate 4.
+**Status:** Candidate 4 complete (attachment reference/render). Planning Candidate 3.
 **Goal:** follow through on the review’s Strong candidates without reopening storage, Markdown semantics or the completed Note Syntax migration.
 
 ## Progress
+
+**2026-12-07 — Candidate 4 complete**
+
+- Added `src/lib/attachments/reference.ts` with `parseAttachmentReference`, `formatAttachmentPath`, `attachmentId`, `attachmentFilename` and `findReferencedAttachmentIds`, plus unit tests.
+- Added `src/lib/attachments/render.ts`: a stable wrapper filled asynchronously with the image, file card, original link or broken card, including resize and replace callbacks.
+- Added `src/lib/utils/markdownHtml.ts` sharing `marked` + DOMPurify between the preview and editor; `BlockWidget` now sanitises its HTML.
+- Migrated `MarkdownPreview`, `BlockWidget`, `LinkWidget`, `attachmentCards`, `db/attachments` and backup/export path handling.
+- Verified: `npm run check`, `npm run lint`, `npm run test:unit -- --run` (100 tests), attachment/print/import/backup/trash e2e (19 passed) and the editor XSS regression.
+- Known pre-existing flake remains: under parallel e2e load the `[[` picker can run before `notesState` has loaded. Reproduced on the pre-C2 commit.
 
 **2026-12-07 — Candidate 2 complete**
 
@@ -77,7 +86,7 @@ Use the `grill-with-docs` skill **before** each candidate, not during mechanical
 | Grill 3    | Before Candidate 3                      | Index ownership, subscription shape, cache and error contract. |
 | Grill 4    | Only if Candidate 5, 6 or 7 is promoted | Session lifecycle, command port or Note union.                 |
 
-Grill 1 and Candidate 2 are complete. Grill 2 is next, before Candidate 4.
+Grill 1, Candidate 2, Grill 2 and Candidate 4 are complete. Grill 3 is next, before Candidate 3.
 
 ## Candidate 2 — Note summary and navigation module
 
@@ -268,7 +277,7 @@ npm run build
 ## Acceptance checklist
 
 - [x] Candidate 2 owns Note title, href, kind label, excerpt and tags; no duplicated `noteHref` remains.
-- [ ] Candidate 4 has one attachment reference parser and one render adapter; editor HTML is sanitized.
+- [x] Candidate 4 has one attachment reference parser and one render adapter; editor HTML is sanitized.
 - [ ] Candidate 3 has one subscription, working selectors, a memoised Note Syntax cache, a visible error surface and an active-only `noteBySlug`.
 - [ ] Each candidate was grilled before implementation and `CONTEXT.md` reflects resolved terms.
 - [ ] Any ADR is justified by the three-part test and linked from this plan.
@@ -291,7 +300,15 @@ Record decisions here as the sessions resolve them.
 
 ### Candidate 4
 
-- Pending.
+- Render API confirmed: DOM-returning `renderAttachment(path, options): HTMLElement`.
+- Async contract confirmed: synchronous stable wrapper, filled asynchronously with the card/image/broken state.
+- Replace callback confirmed: `options.onReplace?: (path: string) => void`.
+- Sanitization confirmed: shared `renderMarkdownHtml` in `src/lib/utils/markdownHtml.ts`, using `marked` + DOMPurify for preview and editor output.
+- Malformed paths confirmed: parser returns `undefined`; renderer falls back to the broken card.
+- Reference helper confirmed: `findReferencedAttachmentIds` lives in the attachment reference module and composes `readNote`.
+- Print confirmed: no separate renderer; print inherits `MarkdownPreview`.
+- ADR confirmed: none. ADR-0003 already fixes attachment storage; this seam is reversible.
+- Status: implemented and verified (see Progress).
 
 ### Candidate 3
 

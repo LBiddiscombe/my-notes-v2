@@ -1,5 +1,9 @@
+import {
+	attachmentId,
+	findReferencedAttachmentIds,
+	formatAttachmentPath
+} from '#lib/attachments/reference';
 import { db } from './db';
-import { readNote } from '#lib/noteSyntax';
 import type { Attachment } from '#lib/types';
 import { normalizeAttachmentMime } from '#lib/utils/attachmentTypes';
 
@@ -24,7 +28,7 @@ export function sanitizeFilename(filename: string): string {
 }
 
 export function attachmentPath(attachment: Pick<Attachment, 'id' | 'filename'>): string {
-	return `attachments/${attachment.id}/${attachment.filename}`;
+	return formatAttachmentPath(attachment);
 }
 
 export async function hashBlob(blob: Blob): Promise<string> {
@@ -88,9 +92,9 @@ export async function resolveAttachmentUrl(path: string): Promise<string | undef
 }
 
 export async function getAttachmentByPath(path: string): Promise<Attachment | undefined> {
-	const match = path.match(/^attachments\/([^/]+)\//);
-	if (!match) return undefined;
-	return db.attachments.get(match[1]);
+	const id = attachmentId(path);
+	if (!id) return undefined;
+	return db.attachments.get(id);
 }
 
 export function formatFileSize(bytes: number): string {
@@ -105,9 +109,8 @@ export async function cleanupOrphanAttachments(): Promise<number> {
 	const referenced = new Set<string>();
 
 	for (const note of notes) {
-		for (const attachment of readNote(note.markdown).attachments) {
-			const id = attachment.path.split('/')[1];
-			if (id) referenced.add(id);
+		for (const id of findReferencedAttachmentIds(note.markdown)) {
+			referenced.add(id);
 		}
 	}
 

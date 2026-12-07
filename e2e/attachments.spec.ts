@@ -263,3 +263,22 @@ test('broken attachments can be replaced from the page note editor', async ({ pa
 	await expect(page.locator('.attachment-broken')).toHaveCount(0);
 	await expect(page.locator('.attachment-image img')).toHaveAttribute('src', /^blob:/);
 });
+
+test('rendered HTML blocks strip event handlers in the editor', async ({ page }) => {
+	await page.goto('/notes');
+	await page.getByRole('button', { name: 'New Note' }).first().click();
+	await page.locator('#note-title').fill('XSS Check');
+	await page.getByRole('button', { name: 'Create note' }).click();
+	await expect(page.locator('.cm-content')).toBeVisible();
+
+	await page.locator('.cm-content').click();
+	await page.keyboard.type('<img src="x" onerror="window.__xss = 1">');
+	await page.keyboard.press('Enter');
+	await page.keyboard.press('Enter');
+	await page.locator('.cm-renderBlock').first().waitFor();
+	await page.waitForTimeout(500);
+
+	expect(
+		await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)
+	).toBeUndefined();
+});

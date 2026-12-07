@@ -58,6 +58,10 @@ _Avoid_: mention, reverse link
 A stored file such as an image or PDF, referenced from a Note by a stable path rather than embedded in the Markdown.
 _Avoid_: asset, file, upload, image blob
 
+**Attachment Reference**:
+The stable `attachments/<id>/<filename>` path a Note uses to point at an Attachment.
+_Avoid_: file path, asset URL, attachment link
+
 ### Tasks
 
 **Task**:

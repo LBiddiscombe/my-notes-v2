@@ -1,45 +1,13 @@
 import { EditorView, WidgetType } from '@codemirror/view';
-import { marked } from 'marked';
-import { getAttachmentByPath, resolveAttachmentUrl } from '#lib/db/attachments';
+import { parseAttachmentReference } from '#lib/attachments/reference';
+import { renderAttachment } from '#lib/attachments/render';
 import { setAttachmentImageSize } from '#lib/noteSyntax';
-import { createAttachmentFileCard, createBrokenAttachmentCard } from '#lib/utils/attachmentCards';
-import { isInlineImageMime } from '#lib/utils/attachmentTypes';
-import { attachImageResizeHandles } from '#lib/utils/imageResize';
+import { renderMarkdownHtml } from '#lib/utils/markdownHtml';
 
 function requestRepair(element: HTMLElement, path: string) {
 	element.dispatchEvent(
 		new CustomEvent('my-notes:repair-attachment', { bubbles: true, detail: { path } })
 	);
-}
-
-function addResizeHandle(
-	image: HTMLImageElement,
-	path: string,
-	view: EditorView,
-	container: HTMLElement,
-	source: string
-): HTMLElement {
-	const wrapper = document.createElement('span');
-	wrapper.className = 'attachment-image group relative inline-block max-w-full';
-	image.replaceWith(wrapper);
-	wrapper.appendChild(image);
-
-	attachImageResizeHandles(image, wrapper, ({ width, height }) => {
-		const start = view.posAtDOM(container);
-		const current = view.state.doc.sliceString(start, start + source.length);
-		const result = setAttachmentImageSize(current, path, { width, height, alt: image.alt });
-		if (result.changes.length === 0) return;
-
-		view.dispatch({
-			changes: result.changes.map((change) => ({
-				from: start + change.from,
-				to: start + change.to,
-				insert: change.insert
-			}))
-		});
-	});
-
-	return wrapper;
 }
 
 export class BlockWidget extends WidgetType {
@@ -57,50 +25,7 @@ export class BlockWidget extends WidgetType {
 	toDOM(view: EditorView): HTMLElement {
 		const containerElement = document.createElement('div');
 		containerElement.className = 'cm-renderBlock';
-
-		const template = document.createElement('template');
-		template.innerHTML = marked.parse(this.source) as string;
-
-		for (const image of template.content.querySelectorAll('img')) {
-			const src = image.getAttribute('src') ?? '';
-			if (!src.startsWith('attachments/')) continue;
-			const wrapper = addResizeHandle(image, src, view, containerElement, this.source);
-			image.setAttribute(
-				'src',
-				'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='
-			);
-			void getAttachmentByPath(src).then(async (attachment) => {
-				if (!attachment) {
-					const card = createBrokenAttachmentCard({
-						path: src,
-						kind: 'image',
-						onReplace: (path) => requestRepair(card, path)
-					});
-					wrapper.replaceWith(card);
-					return;
-				}
-
-				if (!isInlineImageMime(attachment.mime)) {
-					wrapper.replaceWith(createAttachmentFileCard(src, attachment));
-					return;
-				}
-
-				const url = await resolveAttachmentUrl(src);
-				if (url) {
-					image.src = url;
-					return;
-				}
-
-				const card = createBrokenAttachmentCard({
-					path: src,
-					kind: 'image',
-					onReplace: (path) => requestRepair(card, path)
-				});
-				wrapper.replaceWith(card);
-			});
-		}
-
-		containerElement.appendChild(template.content);
+		const source = this.source;
 
 		containerElement.onclick = ({ x, y }) => {
 			view.dispatch({
@@ -109,6 +34,49 @@ export class BlockWidget extends WidgetType {
 				}
 			});
 		};
+
+		void renderMarkdownHtml(source).then((html) => {
+			const template = document.createElement('template');
+			template.innerHTML = html;
+
+			for (const image of template.content.querySelectorAll('img')) {
+				const src = image.getAttribute('src') ?? '';
+				if (!parseAttachmentReference(src)) continue;
+
+				const width = Number(image.getAttribute('width')) || undefined;
+				const height = Number(image.getAttribute('height')) || undefined;
+				const rendered = renderAttachment(src, {
+					kind: 'image',
+					alt: image.alt,
+					width,
+					height,
+					onReplace: (path) => requestRepair(rendered, path),
+					onResize: ({ width, height }) => {
+						const start = view.posAtDOM(containerElement);
+						const current = view.state.doc.sliceString(start, start + source.length);
+						const result = setAttachmentImageSize(current, src, {
+							width,
+							height,
+							alt: image.alt
+						});
+						if (result.changes.length === 0) return;
+
+						view.dispatch({
+							changes: result.changes.map((change) => ({
+								from: start + change.from,
+								to: start + change.to,
+								insert: change.insert
+							}))
+						});
+					}
+				});
+
+				image.replaceWith(rendered);
+			}
+
+			containerElement.appendChild(template.content);
+			view.requestMeasure();
+		});
 
 		return containerElement;
 	}

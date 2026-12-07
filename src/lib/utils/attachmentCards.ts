@@ -1,10 +1,7 @@
+import { attachmentFilename } from '#lib/attachments/reference';
 import { formatFileSize, resolveAttachmentUrl } from '#lib/db/attachments';
 import type { Attachment } from '#lib/types';
 import { canOpenAttachmentMime } from '#lib/utils/attachmentTypes';
-
-export function attachmentFilename(path: string): string {
-	return decodeURIComponent(path.split('/').pop() || 'attachment');
-}
 
 /** Builds the compact file card used for stored attachments in previews and the editor. */
 export function createAttachmentFileCard(

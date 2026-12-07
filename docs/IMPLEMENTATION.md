@@ -248,6 +248,9 @@ Ordered so each step ships independently and ends with checks plus tests. All st
 - `src/lib/utils/imageResize.ts` — four-handle image resizing with width/height and Shift aspect lock.
 - `src/lib/utils/attachmentCards.ts` — shared attachment file card, download-only card and missing-attachment repair card.
 - `src/lib/utils/attachmentTypes.ts` — MIME normalisation, inline image allowlist and safe-open policy.
+- `src/lib/attachments/reference.ts` — stable attachment path parsing/formatting and referenced ids.
+- `src/lib/attachments/render.ts` — shared image, file, link and broken attachment renderer.
+- `src/lib/utils/markdownHtml.ts` — `marked` plus DOMPurify HTML for preview, editor and print.
 - `src/lib/noteSyntax/` — pure Note Syntax reader/writer over Lezer GFM, used by every Markdown call site.
 - `docs/NOTE-SYNTAX-PLAN.md` — Note Syntax migration progress, next session and acceptance checklist.
 - `docs/architecture-review-2026-12-06.html` — point-in-time architecture review that seeded the Note Syntax, Note summary, library-index and attachment-renderer candidates.

@@ -1,4 +1,5 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { findReferencedAttachmentIds, formatAttachmentPath } from '#lib/attachments/reference';
 import { db } from '#lib/db/db';
 import { recordBackup, LOCAL_ONLY_SETTING_KEYS } from '#lib/db/settings';
 import { readNote } from '#lib/noteSyntax';
@@ -53,9 +54,7 @@ export async function createBackupBlob(): Promise<Blob> {
 	};
 
 	for (const attachment of attachments) {
-		files[`attachments/${attachment.id}/${attachment.filename}`] = new Uint8Array(
-			await attachment.blob.arrayBuffer()
-		);
+		files[formatAttachmentPath(attachment)] = new Uint8Array(await attachment.blob.arrayBuffer());
 	}
 
 	const zipped = zipSync(files, { level: 6 });
@@ -80,9 +79,8 @@ export async function createMarkdownExportBlob(): Promise<Blob> {
 	const referencedIds = new Set<string>();
 
 	for (const note of notes) {
-		for (const attachment of readNote(note.markdown).attachments) {
-			const id = attachment.path.split('/')[1];
-			if (id) referencedIds.add(id);
+		for (const id of findReferencedAttachmentIds(note.markdown)) {
+			referencedIds.add(id);
 		}
 	}
 
@@ -113,9 +111,7 @@ export async function createMarkdownExportBlob(): Promise<Blob> {
 
 	for (const attachment of attachments) {
 		if (!referencedIds.has(attachment.id)) continue;
-		files[`attachments/${attachment.id}/${attachment.filename}`] = new Uint8Array(
-			await attachment.blob.arrayBuffer()
-		);
+		files[formatAttachmentPath(attachment)] = new Uint8Array(await attachment.blob.arrayBuffer());
 	}
 
 	const zipped = zipSync(files, { level: 6 });
@@ -153,7 +149,7 @@ export async function prepareRestore(file: File): Promise<PreparedRestore> {
 	const attachments: Attachment[] = [];
 
 	for (const record of manifest.attachments) {
-		const path = `attachments/${record.id}/${record.filename}`;
+		const path = formatAttachmentPath(record);
 		const data = unzipped[path];
 		if (!data) {
 			throw new Error(`The backup is missing attachment "${record.filename}".`);
