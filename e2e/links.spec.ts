@@ -22,6 +22,19 @@ async function storedNotes(page: Page): Promise<StoredNote[]> {
 	);
 }
 
+async function welcomeMarkdown(page: Page): Promise<string> {
+	const notes = await storedNotes(page);
+	return notes.find((note) => note.slug === 'welcome-to-my-notes')?.markdown ?? '';
+}
+
+async function typeAtEnd(page: Page, text: string) {
+	await page.goto('/notes/welcome-to-my-notes?focus=1');
+	await expect(page.locator('.cm-content')).toBeVisible();
+	await page.locator('.cm-content').click();
+	await page.keyboard.press('ControlOrMeta+End');
+	await page.keyboard.type(text);
+}
+
 test('the [[ picker links notes and backlinks appear', async ({ page }) => {
 	await page.goto('/notes');
 	await page.getByRole('button', { name: 'New Note' }).first().click();
@@ -37,6 +50,7 @@ test('the [[ picker links notes and backlinks appear', async ({ page }) => {
 	await page.keyboard.type('\n\n[[Link Target');
 
 	await expect(page.locator('.cm-tooltip-autocomplete')).toContainText('Link Target');
+	await expect(page.locator('.cm-tooltip-autocomplete')).not.toContainText('Create Page Note');
 	await page.keyboard.press('Enter');
 	await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
@@ -51,4 +65,66 @@ test('the [[ picker links notes and backlinks appear', async ({ page }) => {
 	await expect(page.locator('section[aria-label="Backlinks"]')).toContainText(
 		'Welcome to My Notes'
 	);
+});
+
+test('the [[ picker creates a missing Page Note without leaving the editor', async ({ page }) => {
+	await typeAtEnd(page, '\n\n[[Kitchen');
+
+	const tooltip = page.locator('.cm-tooltip-autocomplete');
+	await expect(tooltip).toContainText('Kitchen Sink');
+	await expect(tooltip).toContainText('Create Page Note “Kitchen”');
+
+	// Create is last, so one Up from the selected first match wraps to it.
+	await page.keyboard.press('ArrowUp');
+	await page.keyboard.press('Enter');
+
+	await expect(page).toHaveURL(/\/notes\/welcome-to-my-notes\?focus=1$/);
+	await expect.poll(() => welcomeMarkdown(page)).toContain('[Kitchen](/notes/kitchen)');
+
+	const markdown = await welcomeMarkdown(page);
+	expect(markdown).not.toContain('[[Kitchen');
+
+	const notes = await storedNotes(page);
+	expect(notes.filter((note) => note.slug === 'kitchen')).toHaveLength(1);
+	expect(notes.some((note) => note.slug === 'kitchen-2')).toBe(false);
+
+	await page.goto('/notes/kitchen');
+	await expect(page.locator('section[aria-label="Backlinks"]')).toContainText(
+		'Welcome to My Notes'
+	);
+});
+
+test('Create is the default when no Page Note matches', async ({ page }) => {
+	await typeAtEnd(page, '\n\n[[Kitchen Plan');
+
+	const tooltip = page.locator('.cm-tooltip-autocomplete');
+	await expect(tooltip).toContainText('Create Page Note “Kitchen Plan”');
+	await page.keyboard.press('Enter');
+
+	await expect.poll(() => welcomeMarkdown(page)).toContain('[Kitchen Plan](/notes/kitchen-plan)');
+
+	const notes = await storedNotes(page);
+	expect(notes.some((note) => note.slug === 'kitchen-plan')).toBe(true);
+});
+
+test('a slug-equivalent Title links the existing Page Note', async ({ page }) => {
+	await typeAtEnd(page, '\n\n[[Kitchen Sink!');
+
+	const tooltip = page.locator('.cm-tooltip-autocomplete');
+	await expect(tooltip).toContainText('Kitchen Sink');
+	await expect(tooltip).not.toContainText('Create Page Note');
+
+	await page.keyboard.press('Enter');
+	await expect
+		.poll(async () => {
+			const markdown = await welcomeMarkdown(page);
+			return (markdown.match(/\[Kitchen Sink\]\(\/notes\/kitchen-sink\)/g) ?? []).length;
+		})
+		.toBe(2);
+
+	const markdown = await welcomeMarkdown(page);
+	expect(markdown).not.toContain('[[Kitchen Sink!');
+
+	const notes = await storedNotes(page);
+	expect(notes.some((note) => note.slug === 'kitchen-sink-2')).toBe(false);
 });
