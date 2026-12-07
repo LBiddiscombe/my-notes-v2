@@ -1,7 +1,11 @@
 import { cleanupOrphanAttachments } from './attachments';
 import { db } from './db';
+import {
+	readNote,
+	rewriteInternalLinks as rewriteLinks,
+	setTitle as editTitle
+} from '#lib/noteSyntax';
 import type { Note } from '#lib/types';
-import { getExplicitTitle, getTitle, rewriteInternalLinks, setTitle } from '#lib/utils/markdown';
 import { slugify } from '#lib/utils/slug';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -14,6 +18,10 @@ export interface RenameResult {
 	newTitle: string;
 	updatedNotes: number;
 	renamed: boolean;
+}
+
+function noteTitle(markdown: string): string {
+	return readNote(markdown).title ?? 'Untitled Note';
 }
 
 async function slugTaken(slug: string, noteId: number): Promise<boolean> {
@@ -115,7 +123,7 @@ export async function renamePageNote(
 	}
 
 	const oldSlug = note.slug;
-	const oldTitle = getExplicitTitle(note.markdown) ?? getTitle(note.markdown);
+	const oldTitle = noteTitle(note.markdown);
 	const newTitle = requestedTitle.trim() || oldTitle;
 	const baseSlug = slugify(newTitle);
 	let newSlug = baseSlug;
@@ -125,7 +133,7 @@ export async function renamePageNote(
 		newSlug = `${baseSlug}-${suffix++}`;
 	}
 
-	const nextMarkdown = setTitle(markdown, newTitle);
+	const nextMarkdown = editTitle(markdown, newTitle).markdown;
 
 	if (newSlug === oldSlug) {
 		await db.notes.update(noteId, { markdown: nextMarkdown, updatedAt: new Date() });
@@ -151,7 +159,7 @@ export async function renamePageNote(
 		const allNotes = await db.notes.toArray();
 		for (const candidate of allNotes) {
 			if (!candidate.id) continue;
-			const rewritten = rewriteInternalLinks(candidate.markdown, oldSlug, newSlug);
+			const rewritten = rewriteLinks(candidate.markdown, oldSlug, newSlug).markdown;
 			if (rewritten !== candidate.markdown) {
 				await db.notes.update(candidate.id, {
 					markdown: rewritten,
@@ -181,8 +189,8 @@ export async function undoPageNoteRename(
 		throw new Error('The original URL is already in use');
 	}
 
-	const currentTitle = getExplicitTitle(note.markdown) ?? getTitle(note.markdown);
-	const nextMarkdown = setTitle(note.markdown, oldTitle);
+	const currentTitle = noteTitle(note.markdown);
+	const nextMarkdown = editTitle(note.markdown, oldTitle).markdown;
 	let updatedNotes = 0;
 
 	await db.transaction('rw', db.notes, async () => {
@@ -196,7 +204,7 @@ export async function undoPageNoteRename(
 			const allNotes = await db.notes.toArray();
 			for (const candidate of allNotes) {
 				if (!candidate.id) continue;
-				const rewritten = rewriteInternalLinks(candidate.markdown, currentSlug, oldSlug);
+				const rewritten = rewriteLinks(candidate.markdown, currentSlug, oldSlug).markdown;
 				if (rewritten !== candidate.markdown) {
 					await db.notes.update(candidate.id, {
 						markdown: rewritten,

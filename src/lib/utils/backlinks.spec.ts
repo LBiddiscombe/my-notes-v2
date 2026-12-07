@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Note } from '#lib/types';
-import { getBacklinks, getInternalLinks } from './backlinks';
+import { getBacklinks } from './backlinks';
 
 function note(overrides: Partial<Note> & Pick<Note, 'markdown'>): Note {
 	return {
@@ -13,22 +13,7 @@ function note(overrides: Partial<Note> & Pick<Note, 'markdown'>): Note {
 	};
 }
 
-describe('internal links', () => {
-	it('extracts page and journal links', () => {
-		const links = getInternalLinks(
-			'[A](/notes/alpha) [B](/journal/2026-12-04) [C](/notes/beta#section)'
-		);
-		expect(links.map((link) => [link.label, link.path])).toEqual([
-			['A', '/notes/alpha'],
-			['B', '/journal/2026-12-04'],
-			['C', '/notes/beta']
-		]);
-	});
-
-	it('ignores links in code', () => {
-		expect(getInternalLinks('`[A](/notes/a)`\n\n```\n[B](/notes/b)\n```')).toEqual([]);
-	});
-
+describe('backlinks', () => {
 	it('finds backlinks and excludes the target note', () => {
 		const target = note({ id: 1, slug: 'target', markdown: '# Target' });
 		const linking = note({ id: 2, slug: 'source', markdown: '[Target](/notes/target)' });

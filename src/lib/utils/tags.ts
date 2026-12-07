@@ -1,6 +1,5 @@
-import { removeTag as removeTagEdit, renameTag as renameTagEdit } from '#lib/noteSyntax';
+import { readNote } from '#lib/noteSyntax';
 import type { Note } from '#lib/types';
-import { getTags } from './markdown';
 
 export interface TagSummary {
 	tag: string;
@@ -22,7 +21,7 @@ export function filterNotesByTags(notes: Note[], tags: string[]): Note[] {
 	if (required.length === 0) return notes;
 
 	return notes.filter((note) => {
-		const noteTags = getTags(note.markdown);
+		const noteTags = readNote(note.markdown).tags;
 		return required.every((tag) => noteTags.includes(tag));
 	});
 }
@@ -31,7 +30,7 @@ export function getTagSummaries(notes: Note[]): TagSummary[] {
 	const counts = new Map<string, number>();
 
 	for (const note of notes) {
-		for (const tag of getTags(note.markdown)) {
+		for (const tag of readNote(note.markdown).tags) {
 			counts.set(tag, (counts.get(tag) ?? 0) + 1);
 		}
 	}
@@ -63,14 +62,4 @@ export function activeTagsFromUrl(
 	}
 
 	return [...new Set(tags.filter(Boolean))];
-}
-
-/** Renames a tag in Markdown without touching tags inside code blocks, inline code, link destinations or bare URLs. */
-export function renameTagInMarkdown(markdown: string, from: string, to: string): string {
-	return renameTagEdit(markdown, from, to).markdown;
-}
-
-/** Removes a tag from Markdown, leaving the surrounding text intact. */
-export function removeTagFromMarkdown(markdown: string, tag: string): string {
-	return removeTagEdit(markdown, tag).markdown;
 }

@@ -1,5 +1,6 @@
 import { db } from './db';
-import { normalizeTag, removeTagFromMarkdown, renameTagInMarkdown } from '#lib/utils/tags';
+import { removeTag, renameTag as renameTagEdit } from '#lib/noteSyntax';
+import { normalizeTag } from '#lib/utils/tags';
 
 export async function renameTag(from: string, to: string): Promise<number> {
 	const source = normalizeTag(from);
@@ -12,7 +13,7 @@ export async function renameTag(from: string, to: string): Promise<number> {
 		const notes = await db.notes.toArray();
 		for (const note of notes) {
 			if (!note.id) continue;
-			const markdown = renameTagInMarkdown(note.markdown, source, target);
+			const markdown = renameTagEdit(note.markdown, source, target).markdown;
 			if (markdown === note.markdown) continue;
 			await db.notes.update(note.id, { markdown, updatedAt: new Date() });
 			changed += 1;
@@ -32,7 +33,7 @@ export async function deleteTag(tag: string): Promise<number> {
 		const notes = await db.notes.toArray();
 		for (const note of notes) {
 			if (!note.id) continue;
-			const markdown = removeTagFromMarkdown(note.markdown, source);
+			const markdown = removeTag(note.markdown, source).markdown;
 			if (markdown === note.markdown) continue;
 			await db.notes.update(note.id, { markdown, updatedAt: new Date() });
 			changed += 1;

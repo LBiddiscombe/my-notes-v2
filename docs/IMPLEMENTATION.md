@@ -242,16 +242,15 @@ Ordered so each step ships independently and ends with checks plus tests. All st
 - `src/lib/components/JournalDay.svelte` — one day, active editor or read-only preview.
 - `src/lib/components/MarkdownPreview.svelte` — sanitized preview, task toggles, attachment URLs.
 - `src/lib/utils/search.ts` — ranked global search and note links/snippets.
-- `src/lib/utils/tags.ts` — tag summaries, AND filters and safe tag rewriting.
-- `src/lib/utils/backlinks.ts` — internal-link parsing and derived Backlinks.
-- `src/lib/utils/markdownImages.ts` — rewrites image references to sized HTML and repairs attachment paths.
+- `src/lib/utils/tags.ts` — tag summaries and AND filters.
+- `src/lib/utils/backlinks.ts` — derived Backlinks from Note Syntax internal links.
 - `src/lib/utils/imageResize.ts` — four-handle image resizing with width/height and Shift aspect lock.
 - `src/lib/utils/attachmentCards.ts` — shared attachment file card, download-only card and missing-attachment repair card.
 - `src/lib/utils/attachmentTypes.ts` — MIME normalisation, inline image allowlist and safe-open policy.
-- `src/lib/noteSyntax/` — pure Note Syntax reader/writer over Lezer GFM; not yet wired to call sites.
+- `src/lib/noteSyntax/` — pure Note Syntax reader/writer over Lezer GFM, used by every Markdown call site.
 - `docs/NOTE-SYNTAX-PLAN.md` — Note Syntax migration progress, next session and acceptance checklist.
 - `docs/adr/0004-note-syntax.md` — the one Markdown read/write model decision.
-- `src/lib/utils/tasks.ts` — task parsing, Planned Day, buckets, grouping, date edits and carried-over rules.
+- `src/lib/utils/tasks.ts` — task Planned Day, buckets, grouping, filters and carried-over rules.
 - `src/routes/tasks/+page.svelte` — Today/Upcoming/No date/Completed filters, tag filter, completion toggles and rescheduling.
 - `src/lib/components/TaskRow.svelte` — one task row with badges, Note link, checkbox and date pickers.
 - `src/lib/components/AddTaskDialog.svelte` — append a task to a future Journal day.
@@ -285,7 +284,6 @@ Ordered so each step ships independently and ends with checks plus tests. All st
 - `src/lib/db/settings.spec.ts` — settings and storage-request tests.
 - `src/lib/import/v1.spec.ts` — v1 manifest validation, per-Note failures, duplicate handling, reports and rollback.
 - `src/lib/backup/backup.spec.ts` — backup manifest validation, attachment checks and no-write rejection.
-- `src/lib/utils/markdownImages.spec.ts` — sized image rewriting and attachment path repair.
 - `e2e/trash.spec.ts` — delete, restore and permanent-delete flows.
 - `e2e/settings.spec.ts` — storage status and backup-reminder flows.
 - `e2e/theme.spec.ts` — theme selection, persistence and system changes.

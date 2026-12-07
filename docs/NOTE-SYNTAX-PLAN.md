@@ -1,10 +1,19 @@
 # Note Syntax implementation plan
 
 **Decision:** [ADR-0004](./adr/0004-note-syntax.md)
-**Status:** Step 3 Phase D complete (import/export). Step 3 Phase E next.
+**Status:** Step 3 complete — Note Syntax is wired into every Markdown call site and the adapters are deleted.
 **Goal:** replace the scattered Markdown regexes with one pure Note Syntax module for reading and rewriting Markdown, then migrate callers behind thin adapters and delete the adapters.
 
 ## Progress
+
+**2026-12-07 — Step 3 Phase E complete (migration complete)**
+
+- Every call site now imports `readNote` and the edit functions from `#lib/noteSyntax`; routes, components, db modules and editor extensions no longer import the old Markdown adapters.
+- Deleted `utils/markdown.ts`, `utils/markdownImages.ts`, `getInternalLinks`, the tag rewrite helpers, the task parse/edit helpers and their moved parsing specs.
+- Kept domain helpers: `slug`, `date`, `search`, `attachmentTypes`, tag summaries/filters, task grouping/buckets and Backlinks.
+- Updated the key-file list in `docs/IMPLEMENTATION.md`.
+- Verified: `npm run check`, `npm run lint`, `npm run test:unit -- --run` (86 tests), full `NO_PROXY='*' npm run test:e2e` (52 passed) and `npm run build` (CSP check included).
+- The Note Syntax migration is complete. Memoisation, the attachment renderer and the presentation refactor remain separate candidates.
 
 **2026-12-07 — Step 3 Phase D complete**
 
@@ -244,14 +253,11 @@ Run `readNote` over `src/lib/db/seed/kitchen-sink.md` and assert the title, tags
 
 ## Next session
 
-Start at **Step 3, Phase E**. Every call site must use Note Syntax directly before the adapters and their moved parsing tests are deleted.
+The Note Syntax migration is complete. Before starting another candidate, re-run the verification block above. The next candidates are the existing non-goals:
 
-Read in this order:
-
-1. Remaining adapter imports of `utils/markdown.ts`, `utils/backlinks.ts`, `utils/tags.ts`, `utils/tasks.ts` and `utils/markdownImages.ts`.
-2. Routes/components that render titles, tags or excerpts, plus `db/notes.ts`, `db/tags.ts` and `db/tasks.ts`.
-3. Delete the adapter modules and the parsing cases in `markdown.spec.ts`, `backlinks.spec.ts`, `tags.spec.ts`, `tasks.spec.ts` and `markdownImages.spec.ts`; keep domain tests.
-4. Run the full suite: `npm run check`, `npm run lint`, `npm run test:unit -- --run`, `NO_PROXY='*' npm run test:e2e`, `npm run build`.
+- Memoised library index for repeated `readNote` passes.
+- Attachment renderer rewrite.
+- Presentation refactor (`getNoteHref`, card markup, Note summary).
 
 Constraints to preserve:
 
@@ -340,9 +346,9 @@ The full e2e suite must pass unchanged: `tasks`, `attachments`, `links`, `rename
 - [x] `readNote` covers title, tags, links, attachments, tasks and plainText with the fixtures above.
 - [x] Every edit returns the Markdown + changes invariant and a no-op for invalid input.
 - [x] The fenced-task toggle regression is fixed and tested at the Note Syntax seam.
-- [ ] The editor dispatches `changes`, not a full-document replacement.
-- [ ] Multi-Note rename/rewrite still runs inside one transaction.
-- [ ] Old parsing adapters and their tests are deleted.
+- [x] The editor dispatches `changes`, not a full-document replacement.
+- [x] Multi-Note rename/rewrite still runs inside one transaction.
+- [x] Old parsing adapters and their tests are deleted.
 - [x] `CONTEXT.md` and ADR-0004 are the durable description.
 - [x] `npm run check`, `npm run lint`, `npm run test:unit -- --run` and `npm run build` pass for Step 1.
-- [ ] Full e2e suite passes after call-site migration.
+- [x] Full e2e suite passes after call-site migration.

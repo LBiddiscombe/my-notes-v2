@@ -9,7 +9,7 @@
 	import type { Note } from '#lib/types';
 	import { formatJournalDate } from '#lib/utils/date';
 	import { focusTrap } from '#lib/utils/focusTrap';
-	import { getExcerpt } from '#lib/utils/markdown';
+	import { readNote } from '#lib/noteSyntax';
 	import { getNoteTitle } from '#lib/utils/search';
 
 	const RETENTION_DAYS = 30;
@@ -177,7 +177,7 @@
 										<p
 											class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-stone-500 dark:text-stone-400"
 										>
-											{getExcerpt(note.markdown, 140)}
+											{readNote(note.markdown).plainText.slice(0, 140)}
 										</p>
 										<p class="mt-1.5 text-[11px] text-stone-400 dark:text-stone-500">
 											{note.kind === 'journal' ? 'Journal entry' : 'Page note'} · deleted

@@ -1,13 +1,6 @@
-import {
-	appendTask,
-	readNote,
-	setTaskCompletedDate as setTaskCompletedDateEdit,
-	setTaskDueDate as setTaskDueDateEdit,
-	takeTask
-} from '#lib/noteSyntax';
+import { readNote } from '#lib/noteSyntax';
 import type { Note } from '#lib/types';
 import { shiftISODate, todayISO } from './date';
-import { getTags } from './markdown';
 import { normalizeTag } from './tags';
 
 export type TaskMarker = '-' | '*' | '+';
@@ -52,12 +45,13 @@ export interface UpcomingTaskGroup {
 	tasks: Task[];
 }
 
-/**
- * Parses task-list lines, ignoring anything inside fenced code blocks.
- * `@due(...)` and `@completed(...)` are read from anywhere in the task line.
- */
-export function parseTaskLines(markdown: string): ParsedTask[] {
-	return readNote(markdown).tasks.map((task) => ({
+/** All tasks in one Note, with its Journal Date as the Planned Day. */
+export function getNoteTasks(note: Note): Task[] {
+	const noteKey = getNoteKey(note);
+	const syntax = readNote(note.markdown);
+	const plannedDay = note.kind === 'journal' ? note.journalDate : undefined;
+
+	return syntax.tasks.map((task) => ({
 		line: task.line,
 		taskIndex: task.index,
 		indent: task.indent,
@@ -65,21 +59,10 @@ export function parseTaskLines(markdown: string): ParsedTask[] {
 		checked: task.checked,
 		text: task.text,
 		dueDate: task.dueDate,
-		completedDate: task.completedDate
-	}));
-}
-
-/** All tasks in one Note, with its Journal Date as the Planned Day. */
-export function getNoteTasks(note: Note): Task[] {
-	const noteKey = getNoteKey(note);
-	const tags = getTags(note.markdown);
-	const plannedDay = note.kind === 'journal' ? note.journalDate : undefined;
-
-	return parseTaskLines(note.markdown).map((task) => ({
-		...task,
+		completedDate: task.completedDate,
 		key: `${noteKey}:${task.line}`,
 		note,
-		tags,
+		tags: syntax.tags,
 		plannedDay
 	}));
 }
@@ -118,39 +101,6 @@ export function getTaskBucket(task: Task, today = todayISO()): TaskBucket {
 	if (task.plannedDay) return task.plannedDay <= today ? 'today' : 'upcoming';
 
 	return 'no-date';
-}
-
-/** Sets, replaces or clears a task's Due Date. */
-export function setTaskDueDate(markdown: string, taskIndex: number, date: string | null): string {
-	return setTaskDueDateEdit(markdown, taskIndex, date).markdown;
-}
-
-/** Sets, replaces or clears a task's Completed Date. */
-export function setTaskCompletedDate(
-	markdown: string,
-	taskIndex: number,
-	date: string | null
-): string {
-	return setTaskCompletedDateEdit(markdown, taskIndex, date).markdown;
-}
-
-/**
- * Removes a task line from Markdown and returns it, ready to be appended to
- * another Journal Entry. The remaining body is tidied but not otherwise changed.
- */
-export function takeTaskAtIndex(
-	markdown: string,
-	taskIndex: number
-): { line: string; markdown: string } | undefined {
-	const taken = takeTask(markdown, taskIndex);
-	if (taken.line === undefined) return undefined;
-
-	return { line: taken.line, markdown: taken.markdown };
-}
-
-/** Appends a task line to a Journal body with a blank line between blocks. */
-export function appendTaskLine(markdown: string, line: string): string {
-	return appendTask(markdown, line).markdown;
 }
 
 /** The date a task is grouped under: its Due Date, else its Planned Day. */

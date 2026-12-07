@@ -21,9 +21,9 @@
 	import { settingsState } from '#lib/stores/settings.svelte';
 	import type { Note } from '#lib/types';
 	import { isBackupStale } from '#lib/utils/backupStatus';
-	import { getExcerpt, getTags, getTitle } from '#lib/utils/markdown';
 	import { getNoteTitle, searchNotes } from '#lib/utils/search';
 	import { activeTagsFromUrl } from '#lib/utils/tags';
+	import { readNote } from '#lib/noteSyntax';
 	import NewNoteDialog from '#lib/components/NewNoteDialog.svelte';
 	import Calendar from '#lib/components/Calendar.svelte';
 
@@ -328,9 +328,10 @@
 			{:else}
 				<ul class="space-y-0.5">
 					{#each pageNotes as note (note.id)}
-						{@const title = getTitle(note.markdown)}
-						{@const excerpt = getExcerpt(note.markdown, 90)}
-						{@const tags = getTags(note.markdown).slice(0, 3)}
+						{@const syntax = readNote(note.markdown)}
+						{@const title = syntax.title ?? 'Untitled Note'}
+						{@const excerpt = syntax.plainText.slice(0, 90)}
+						{@const tags = syntax.tags.slice(0, 3)}
 						<li>
 							<a
 								href={note.slug ? resolve('/notes/[slug]', { slug: note.slug }) : resolve('/notes')}

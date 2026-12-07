@@ -1,9 +1,9 @@
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete';
 import { createPageNote } from '#lib/db/notes';
+import { readNote } from '#lib/noteSyntax';
 import { notesState } from '#lib/stores/notes.svelte';
 import type { Note } from '#lib/types';
 import { formatJournalDate } from '#lib/utils/date';
-import { getTitle } from '#lib/utils/markdown';
 
 interface LinkMatch {
 	from: number;
@@ -83,12 +83,12 @@ function isInsideFence(context: CompletionContext): boolean {
 
 function noteLinkTitle(note: Note): string {
 	if (note.kind === 'journal' && note.journalDate) return formatJournalDate(note.journalDate);
-	return getTitle(note.markdown);
+	return readNote(note.markdown).title ?? 'Untitled Note';
 }
 
 function noteLinkMarkdown(note: Note): string {
 	if (note.kind === 'journal' && note.journalDate) {
 		return `[${formatJournalDate(note.journalDate)}](/journal/${note.journalDate})`;
 	}
-	return `[${getTitle(note.markdown)}](/notes/${note.slug ?? ''})`;
+	return `[${noteLinkTitle(note)}](/notes/${note.slug ?? ''})`;
 }

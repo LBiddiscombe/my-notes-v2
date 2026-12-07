@@ -15,10 +15,10 @@
 	} from '#lib/db/notes';
 	import { notesState } from '#lib/stores/notes.svelte';
 	import { showNotice } from '#lib/stores/notice.svelte';
+	import { readNote } from '#lib/noteSyntax';
 	import type { Note } from '#lib/types';
 	import { getBacklinks } from '#lib/utils/backlinks';
 	import { formatJournalDate } from '#lib/utils/date';
-	import { getExplicitTitle, getTags, getTitle } from '#lib/utils/markdown';
 	import { waitForPrintableContent } from '#lib/utils/print';
 
 	interface Props {
@@ -32,7 +32,7 @@
 	let status = $state<'saved' | 'dirty' | 'saving' | 'error'>('saved');
 	let error = $state('');
 	let saveTimer: ReturnType<typeof setTimeout> | undefined;
-	let committedTitle = untrack(() => getTitle(note.markdown));
+	let committedTitle = untrack(() => readNote(note.markdown).title ?? 'Untitled Note');
 	let renaming = $state(false);
 	let bookmarked = $state(untrack(() => note.bookmarked ?? false));
 	let bookmarking = $state(false);
@@ -42,8 +42,9 @@
 	let printRoot = $state<HTMLElement>();
 	let editorRef = $state<{ pickFiles: (accept?: string) => void }>();
 
-	const title = $derived(getTitle(markdown));
-	const tags = $derived(getTags(markdown));
+	const syntax = $derived(readNote(markdown));
+	const title = $derived(syntax.title ?? 'Untitled Note');
+	const tags = $derived(syntax.tags);
 	const backlinks = $derived(getBacklinks(notesState.notes, note));
 	const statusLabel = $derived(
 		status === 'saving'
@@ -149,7 +150,7 @@
 	async function handleTitleCommit(value: string) {
 		if (renaming || !note.id) return;
 
-		const nextTitle = getExplicitTitle(value);
+		const nextTitle = readNote(value).title;
 		if (!nextTitle || nextTitle === committedTitle) return;
 
 		const id = note.id;
@@ -192,7 +193,7 @@
 
 	function sourceTitle(note: Note) {
 		if (note.kind === 'journal' && note.journalDate) return formatJournalDate(note.journalDate);
-		return getTitle(note.markdown);
+		return readNote(note.markdown).title ?? 'Untitled Note';
 	}
 
 	function sourceHref(note: Note) {

@@ -1,5 +1,5 @@
+import { appendTask, takeTask } from '#lib/noteSyntax';
 import type { Task } from '#lib/utils/tasks';
-import { appendTaskLine, takeTaskAtIndex } from '#lib/utils/tasks';
 import { isValidJournalDate } from '#lib/utils/date';
 import { db } from './db';
 import { getJournalEntry, saveJournalEntry } from './notes';
@@ -25,11 +25,13 @@ export async function rescheduleTask(task: Task, targetDate: string): Promise<vo
 		const source = await db.notes.get(sourceId);
 		if (!source) throw new Error('The source Journal Entry no longer exists.');
 
-		const taken = takeTaskAtIndex(source.markdown, task.taskIndex);
-		if (!taken) throw new Error('The task could not be found in its Journal Entry.');
+		const taken = takeTask(source.markdown, task.taskIndex);
+		if (taken.line === undefined) {
+			throw new Error('The task could not be found in its Journal Entry.');
+		}
 
 		const target = await getJournalEntry(targetDate);
-		const targetMarkdown = appendTaskLine(target?.markdown ?? '', taken.line);
+		const targetMarkdown = appendTask(target?.markdown ?? '', taken.line).markdown;
 		const now = new Date();
 
 		if (target?.id !== undefined) {
@@ -67,5 +69,5 @@ export async function addTaskToJournal(date: string, text: string): Promise<void
 
 	const line = TASK_LINE_RE.test(clean) ? clean : `- [ ] ${clean}`;
 	const existing = await getJournalEntry(date);
-	await saveJournalEntry(date, appendTaskLine(existing?.markdown ?? '', line));
+	await saveJournalEntry(date, appendTask(existing?.markdown ?? '', line).markdown);
 }

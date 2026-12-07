@@ -14,7 +14,7 @@
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import type { Note } from '#lib/types';
 	import { formatJournalDate, todayISO } from '#lib/utils/date';
-	import { getTags } from '#lib/utils/markdown';
+	import { readNote } from '#lib/noteSyntax';
 	import { waitForPrintableContent } from '#lib/utils/print';
 
 	interface Props {
@@ -45,7 +45,7 @@
 
 	const label = $derived(formatJournalDate(date));
 	const isToday = $derived(date === todayISO());
-	const tags = $derived(getTags(active ? markdown : (note?.markdown ?? '')));
+	const tags = $derived(readNote(active ? markdown : (note?.markdown ?? '')).tags);
 	const statusLabel = $derived(
 		status === 'saving'
 			? 'Saving…'

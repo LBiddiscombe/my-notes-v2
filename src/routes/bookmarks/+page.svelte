@@ -6,7 +6,7 @@
 	import { notesState } from '#lib/stores/notes.svelte';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import type { Note } from '#lib/types';
-	import { getExcerpt, getTags } from '#lib/utils/markdown';
+	import { readNote } from '#lib/noteSyntax';
 	import { getNoteTitle } from '#lib/utils/search';
 
 	let removing = $state<number | null>(null);
@@ -91,9 +91,11 @@
 			{:else}
 				<ul class="grid gap-3 sm:grid-cols-2">
 					{#each bookmarks as note (note.id)}
-						{@const title = getNoteTitle(note)}
-						{@const excerpt = getExcerpt(note.markdown, 180)}
-						{@const tags = getTags(note.markdown)}
+						{@const syntax = readNote(note.markdown)}
+						{@const title =
+							note.kind === 'journal' ? getNoteTitle(note) : (syntax.title ?? 'Untitled Note')}
+						{@const excerpt = syntax.plainText.slice(0, 180)}
+						{@const tags = syntax.tags}
 						<li
 							class="group relative rounded-2xl border border-stone-200/90 bg-white/70 p-5 transition hover:border-stone-300 hover:bg-white hover:shadow-sm dark:border-stone-800 dark:bg-stone-900/50 dark:hover:border-stone-700 dark:hover:bg-stone-900"
 						>

@@ -5,8 +5,8 @@
 	import { formatDistanceToNow } from 'date-fns';
 	import { CalendarDays, FileText, Star, Tags } from '@lucide/svelte';
 	import { notesState } from '#lib/stores/notes.svelte';
+	import { readNote } from '#lib/noteSyntax';
 	import type { Note } from '#lib/types';
-	import { getExcerpt, getTags } from '#lib/utils/markdown';
 	import { getNoteTitle } from '#lib/utils/search';
 	import { normalizeTag } from '#lib/utils/tags';
 
@@ -17,7 +17,7 @@
 	const selectedTags = $derived([...new Set([tag, ...extraTags].filter(Boolean))]);
 	const taggedNotes = $derived(
 		notesState.notes.filter((note) => {
-			const noteTags = getTags(note.markdown);
+			const noteTags = readNote(note.markdown).tags;
 			return selectedTags.every((item) => noteTags.includes(item));
 		})
 	);
@@ -25,8 +25,9 @@
 		[
 			...new Set(
 				notesState.notes
-					.filter((note) => getTags(note.markdown).includes(tag))
-					.flatMap((note) => getTags(note.markdown))
+					.map((note) => readNote(note.markdown).tags)
+					.filter((noteTags) => noteTags.includes(tag))
+					.flat()
 			)
 		]
 			.filter((item) => item !== tag)
@@ -137,9 +138,11 @@
 			{:else}
 				<ul class="grid gap-3 sm:grid-cols-2">
 					{#each taggedNotes as note (note.id)}
-						{@const title = getNoteTitle(note)}
-						{@const excerpt = getExcerpt(note.markdown, 180)}
-						{@const tags = getTags(note.markdown)}
+						{@const syntax = readNote(note.markdown)}
+						{@const title =
+							note.kind === 'journal' ? getNoteTitle(note) : (syntax.title ?? 'Untitled Note')}
+						{@const excerpt = syntax.plainText.slice(0, 180)}
+						{@const tags = syntax.tags}
 						<li>
 							<a
 								href={noteHref(note)}

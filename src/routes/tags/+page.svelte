@@ -5,7 +5,7 @@
 	import { notesState } from '#lib/stores/notes.svelte';
 	import { focusTrap } from '#lib/utils/focusTrap';
 	import { showNotice } from '#lib/stores/notice.svelte';
-	import { getTags } from '#lib/utils/markdown';
+	import { readNote } from '#lib/noteSyntax';
 	import { getNoteTitle } from '#lib/utils/search';
 	import { getTagSummaries, isValidTag, normalizeTag } from '#lib/utils/tags';
 
@@ -18,12 +18,12 @@
 	const tags = $derived(getTagSummaries(notesState.notes));
 	const renameAffected = $derived(
 		renameTarget
-			? notesState.notes.filter((note) => getTags(note.markdown).includes(renameTarget!))
+			? notesState.notes.filter((note) => readNote(note.markdown).tags.includes(renameTarget!))
 			: []
 	);
 	const deleteAffected = $derived(
 		deleteTarget
-			? notesState.notes.filter((note) => getTags(note.markdown).includes(deleteTarget!))
+			? notesState.notes.filter((note) => readNote(note.markdown).tags.includes(deleteTarget!))
 			: []
 	);
 	const renameDestination = $derived(normalizeTag(renameValue));

@@ -7,8 +7,12 @@
 	import { rescheduleTask } from '#lib/db/tasks';
 	import { notesState } from '#lib/stores/notes.svelte';
 	import { showNotice } from '#lib/stores/notice.svelte';
+	import {
+		setTaskCompletedDate,
+		setTaskDueDate,
+		toggleTask as toggleTaskEdit
+	} from '#lib/noteSyntax';
 	import { formatJournalDate, todayISO } from '#lib/utils/date';
-	import { toggleTaskAtIndex } from '#lib/utils/markdown';
 	import {
 		collectTasks,
 		filterTasksByTags,
@@ -17,8 +21,6 @@
 		getTaskTags,
 		groupTasksForToday,
 		groupUpcomingTasks,
-		setTaskCompletedDate,
-		setTaskDueDate,
 		type CompletedRange,
 		type Task,
 		type UpcomingTaskGroup
@@ -110,15 +112,18 @@
 	}
 
 	function toggleTask(task: Task) {
-		return updateTask(task, (markdown) => toggleTaskAtIndex(markdown, task.taskIndex));
+		return updateTask(task, (markdown) => toggleTaskEdit(markdown, task.taskIndex).markdown);
 	}
 
 	function setDue(task: Task, date: string | null) {
-		return updateTask(task, (markdown) => setTaskDueDate(markdown, task.taskIndex, date));
+		return updateTask(task, (markdown) => setTaskDueDate(markdown, task.taskIndex, date).markdown);
 	}
 
 	function setCompleted(task: Task, date: string | null) {
-		return updateTask(task, (markdown) => setTaskCompletedDate(markdown, task.taskIndex, date));
+		return updateTask(
+			task,
+			(markdown) => setTaskCompletedDate(markdown, task.taskIndex, date).markdown
+		);
 	}
 
 	async function reschedule(task: Task, date: string) {

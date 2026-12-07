@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Note } from '#lib/types';
 import {
-	appendTaskLine,
 	collectTasks,
 	filterTasksByTags,
 	getCompletedTasks,
@@ -14,10 +13,6 @@ import {
 	groupUpcomingTasks,
 	isCarriedOver,
 	isOverdue,
-	parseTaskLines,
-	setTaskCompletedDate,
-	setTaskDueDate,
-	takeTaskAtIndex,
 	type Task
 } from './tasks';
 
@@ -46,138 +41,6 @@ function task(overrides: Partial<Task> = {}): Task {
 		...overrides
 	};
 }
-
-describe('task parser', () => {
-	it('parses checked, unchecked and nested task lines', () => {
-		const tasks = parseTaskLines(
-			['- [ ] First', '  - [x] Nested', '* [X] Star', '+ [ ] Plus'].join('\n')
-		);
-
-		expect(tasks).toHaveLength(4);
-		expect(tasks[0]).toMatchObject({
-			line: 0,
-			taskIndex: 0,
-			indent: '',
-			marker: '-',
-			checked: false,
-			text: 'First'
-		});
-		expect(tasks[1]).toMatchObject({
-			line: 1,
-			taskIndex: 1,
-			indent: '  ',
-			marker: '-',
-			checked: true,
-			text: 'Nested'
-		});
-		expect(tasks[2]).toMatchObject({ marker: '*', checked: true, text: 'Star' });
-		expect(tasks[3]).toMatchObject({ marker: '+', checked: false, text: 'Plus' });
-	});
-
-	it('extracts Due and Completed Dates and removes them from the text', () => {
-		const [parsed] = parseTaskLines('- [x] Ship release @due(2026-12-11) @completed(2026-12-09)');
-
-		expect(parsed.text).toBe('Ship release');
-		expect(parsed.dueDate).toBe('2026-12-11');
-		expect(parsed.completedDate).toBe('2026-12-09');
-	});
-
-	it('reads date tokens at the start of a task', () => {
-		const [parsed] = parseTaskLines('- [ ] @due(2026-12-11) Send the report');
-
-		expect(parsed.text).toBe('Send the report');
-		expect(parsed.dueDate).toBe('2026-12-11');
-	});
-
-	it('leaves invalid date tokens visible and unparsed', () => {
-		const [parsed] = parseTaskLines('- [ ] Wait @due(2026-13-40)');
-
-		expect(parsed.dueDate).toBeUndefined();
-		expect(parsed.text).toBe('Wait @due(2026-13-40)');
-	});
-
-	it('ignores task lines inside fenced code blocks', () => {
-		const markdown = [
-			'- [ ] Real',
-			'```md',
-			'- [ ] Backtick fake',
-			'```',
-			'~~~',
-			'- [ ] Tilde fake',
-			'~~~',
-			'- [ ] After'
-		].join('\n');
-		const tasks = parseTaskLines(markdown);
-
-		expect(tasks.map((parsed) => parsed.text)).toEqual(['Real', 'After']);
-		expect(tasks.map((parsed) => parsed.line)).toEqual([0, 7]);
-		expect(tasks.map((parsed) => parsed.taskIndex)).toEqual([0, 1]);
-	});
-
-	it('parses Windows line endings', () => {
-		const tasks = parseTaskLines('- [ ] First\r\n- [x] Second');
-
-		expect(tasks.map((parsed) => parsed.text)).toEqual(['First', 'Second']);
-		expect(tasks.map((parsed) => parsed.line)).toEqual([0, 1]);
-	});
-
-	it('ignores ordered lists, plain bullets and inline checkboxes', () => {
-		const tasks = parseTaskLines(
-			['1. [ ] Ordered', '- Plain bullet', 'Text with - [ ] inline', '- [ ] Real'].join('\n')
-		);
-
-		expect(tasks.map((parsed) => parsed.text)).toEqual(['Real']);
-	});
-});
-
-describe('task Markdown edits', () => {
-	it('sets, replaces and clears a Due Date', () => {
-		const markdown = '- [ ] Ship it';
-
-		const added = setTaskDueDate(markdown, 0, '2026-12-11');
-		expect(added).toBe('- [ ] Ship it @due(2026-12-11)');
-
-		const replaced = setTaskDueDate(`${added}\n- [x] Done @completed(2026-12-01)`, 0, '2026-12-12');
-		expect(replaced).toContain('- [ ] Ship it @due(2026-12-12)');
-		expect(replaced).toContain('- [x] Done @completed(2026-12-01)');
-
-		expect(setTaskDueDate(added, 0, null)).toBe('- [ ] Ship it');
-		expect(setTaskDueDate(markdown, 0, '2026-13-40')).toBe(markdown);
-	});
-
-	it('sets and clears a Completed Date', () => {
-		const checked = '- [x] Done';
-
-		expect(setTaskCompletedDate(checked, 0, '2026-12-06')).toBe(
-			'- [x] Done @completed(2026-12-06)'
-		);
-		expect(setTaskCompletedDate('- [x] Done @completed(2026-12-06)', 0, null)).toBe('- [x] Done');
-	});
-
-	it('edits the right task when a fenced code block contains a fake task', () => {
-		const markdown = ['```md', '- [ ] Fake', '```', '', '- [ ] Real'].join('\n');
-
-		expect(setTaskDueDate(markdown, 0, '2026-12-11')).toContain('```md\n- [ ] Fake\n```');
-		expect(setTaskDueDate(markdown, 0, '2026-12-11')).toContain('- [ ] Real @due(2026-12-11)');
-	});
-
-	it('takes a task out of Markdown and returns the line', () => {
-		const markdown = ['#journal', '', '- [ ] First', '- [ ] Second', '', 'Tail'].join('\n');
-		const taken = takeTaskAtIndex(markdown, 0);
-
-		expect(taken?.line).toBe('- [ ] First');
-		expect(taken?.markdown).toBe(['#journal', '', '- [ ] Second', '', 'Tail'].join('\n'));
-		expect(takeTaskAtIndex('- [ ] Only', 0)?.markdown).toBe('');
-		expect(takeTaskAtIndex(markdown, 5)).toBeUndefined();
-	});
-
-	it('appends a task with one blank line between blocks', () => {
-		expect(appendTaskLine('', '- [ ] First')).toBe('- [ ] First\n');
-		expect(appendTaskLine('#journal\n\nBody\n\n', '- [ ] Next')).toBe(
-			'#journal\n\nBody\n\n- [ ] Next\n'
-		);
-	});
-});
 
 describe('tasks derived from Notes', () => {
 	it('gives Journal tasks a Planned Day and both kinds their Tags', () => {

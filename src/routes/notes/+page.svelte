@@ -6,7 +6,7 @@
 	import { FileText, Plus, Sparkles, Star, X } from '@lucide/svelte';
 	import NewNoteDialog from '#lib/components/NewNoteDialog.svelte';
 	import { notesState } from '#lib/stores/notes.svelte';
-	import { getExcerpt, getTags, getTitle } from '#lib/utils/markdown';
+	import { readNote } from '#lib/noteSyntax';
 	import { searchNotes } from '#lib/utils/search';
 	import { filterNotesByTags, normalizeTag } from '#lib/utils/tags';
 
@@ -18,7 +18,7 @@
 	);
 	const pageNotes = $derived(notesState.notes.filter((note) => note.kind === 'page'));
 	const allTags = $derived(
-		[...new Set(pageNotes.flatMap((note) => getTags(note.markdown)))].sort()
+		[...new Set(pageNotes.flatMap((note) => readNote(note.markdown).tags))].sort()
 	);
 	const tagOptions = $derived([...new Set([...allTags, ...activeTags])].sort());
 	const visibleCards = $derived.by(() => {
@@ -31,12 +31,15 @@
 			}));
 		}
 
-		return filterNotesByTags(pageNotes, activeTags).map((note) => ({
-			note,
-			title: getTitle(note.markdown),
-			excerpt: getExcerpt(note.markdown, 180),
-			tags: getTags(note.markdown)
-		}));
+		return filterNotesByTags(pageNotes, activeTags).map((note) => {
+			const syntax = readNote(note.markdown);
+			return {
+				note,
+				title: syntax.title ?? 'Untitled Note',
+				excerpt: syntax.plainText.slice(0, 180),
+				tags: syntax.tags
+			};
+		});
 	});
 
 	function updateFilters(tags: string[], query = searchQuery) {
