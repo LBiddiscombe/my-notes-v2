@@ -4,16 +4,34 @@ test('global search finds a body match and opens the note', async ({ page }) => 
 	await page.goto('/journal');
 	await expect(page.locator('.cm-content')).toHaveCount(1);
 
-	const search = page.locator('aside input[type="search"]').first();
-	await search.fill('WYSIWYG');
+	const trigger = page.locator('aside').first().getByRole('button', { name: 'Search notes' });
+	await trigger.click();
 
-	const result = page.locator('aside a', { hasText: 'Welcome to My Notes' }).first();
+	const dialog = page.getByRole('dialog', { name: 'Search notes' });
+	await expect(dialog).toBeVisible();
+
+	await dialog.getByPlaceholder('Search all notes…').fill('WYSIWYG');
+
+	const result = dialog.locator('button', { hasText: 'Welcome to My Notes' }).first();
 	await expect(result).toBeVisible();
-	await expect(page.locator('aside')).toContainText('WYSIWYG');
+	await expect(dialog).toContainText('WYSIWYG');
 
 	await result.click();
 	await expect(page).toHaveURL(/\/notes\/welcome-to-my-notes$/);
 	await expect(page.locator('.cm-content')).toContainText('WYSIWYG');
+});
+
+test('the keyboard shortcut opens and closes the command palette', async ({ page }) => {
+	await page.goto('/notes');
+	await expect(page.getByText('Welcome to My Notes').first()).toBeVisible();
+
+	await page.keyboard.press('ControlOrMeta+k');
+	const dialog = page.getByRole('dialog', { name: 'Search notes' });
+	await expect(dialog).toBeVisible();
+	await expect(dialog.getByPlaceholder('Search all notes…')).toBeFocused();
+
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
 });
 
 test('the Tags view counts, filters and renames tags', async ({ page }) => {

@@ -34,7 +34,7 @@ A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ord
 - Inline `#tags` with tag filtering, a Tags view with counts, tag detail pages, related-tag narrowing, and tag rename/delete.
 - `[[` internal-link picker with **Create note** for unmatched queries; Page Notes show derived Backlinks.
 - Bookmarks view, star controls and a compact sidebar section.
-- Global sidebar search across titles, dates, tags and bodies, with ranked results, snippets and `Cmd/Ctrl+K`.
+- Global search command palette (`Cmd/Ctrl+K`) across titles, dates, tags and bodies, with ranked results, snippets and keyboard navigation.
 - Mermaid fenced blocks render as SVG in read-only previews.
 - Fresh databases include a Welcome note and a linked **Kitchen Sink** note covering every supported Markdown element, plus a sample image and file attachment.
 

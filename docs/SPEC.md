@@ -92,7 +92,7 @@ No Skeleton UI, TipTap, daisyUI, Svelte DnD or Svelte Lazy in v2.
 
 Top to bottom:
 
-1. Search box.
+1. Search command palette trigger.
 2. **New Note** button.
 3. Primary navigation:
    - Journal
@@ -127,7 +127,7 @@ The calendar marks days that have Journal Entries. Clicking a date opens the Jou
 
 ### 7.4 Keyboard shortcuts
 
-- `Cmd/Ctrl+K` — focus search.
+- `Cmd/Ctrl+K` — open the search command palette.
 - `Cmd/Ctrl+N` — new Page Note.
 - `Cmd/Ctrl+Enter` — on a list item, cycle `list → unchecked task → checked task → list`.
 - `Cmd/Ctrl+B` — cycle emphasis (normal → italic → bold → bold italic), per the editor.
@@ -330,13 +330,14 @@ Requirements:
 
 ## 12. Search
 
-- A global search box lives in the sidebar.
+- A global search command palette opens from the sidebar search trigger, the mobile header, or `Cmd/Ctrl+K`.
 - Searches Page Note Titles, Journal Dates, Markdown bodies and Tags.
 - Title matches rank above body matches.
 - Results show the Note title/date, a short body snippet, and matching Tags.
+- `↑`/`↓` move between results, `Enter` opens the active result, and `Escape` closes the palette.
 - Selecting a result opens the Note.
-- Search combines with the active Tag filter using AND.
-- Search is case-insensitive and debounced.
+- The Notes view combines its own `?q=` search with active Tag filters using AND.
+- Search is case-insensitive and updates as you type.
 
 ## 13. Attachments
 

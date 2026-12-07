@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
 		BookOpen,
@@ -19,11 +18,9 @@
 	import { formatDistanceToNow } from 'date-fns';
 	import { library } from '#lib/stores/library.svelte';
 	import { settingsState } from '#lib/stores/settings.svelte';
-	import type { Note } from '#lib/types';
 	import { isBackupStale } from '#lib/utils/backupStatus';
 	import { noteHref, noteTitle, summariseNote } from '#lib/utils/noteSummary';
-	import { searchNotes } from '#lib/utils/search';
-	import { activeTagsFromUrl } from '#lib/utils/tags';
+	import { openSearchPalette } from '#lib/utils/searchPalette';
 	import NewNoteDialog from '#lib/components/NewNoteDialog.svelte';
 	import Calendar from '#lib/components/Calendar.svelte';
 
@@ -33,9 +30,6 @@
 
 	let { onNavigate }: Props = $props();
 
-	let query = $state('');
-	let debouncedQuery = $state('');
-	let searchInput = $state<HTMLInputElement>();
 	let showNewNote = $state(false);
 
 	const navItems = [
@@ -49,21 +43,7 @@
 
 	const pageNotes = $derived(library.pageNotes);
 	const bookmarks = $derived(library.bookmarks);
-	const filterTags = $derived(activeTagsFromUrl(page.url.pathname, page.url.searchParams));
-	const searchResults = $derived(
-		searchNotes(library.activeNotes, debouncedQuery, filterTags, library.syntaxFor)
-	);
-	const isSearching = $derived(debouncedQuery.trim().length > 0);
 	const needsBackup = $derived(!settingsState.loading && isBackupStale(settingsState.lastBackupAt));
-
-	$effect(() => {
-		const value = query;
-		const timer = setTimeout(() => {
-			debouncedQuery = value;
-		}, 140);
-		return () => clearTimeout(timer);
-	});
-
 	const journalDates = $derived(library.journalNotes.map((note) => note.journalDate as string));
 
 	function isActive(href: string) {
@@ -74,25 +54,9 @@
 		onNavigate?.();
 	}
 
-	function openResult(note: Note) {
-		query = '';
-		debouncedQuery = '';
+	function openSearch() {
 		onNavigate?.();
-		void goto(noteHref(note));
-	}
-
-	function handleSearchKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') {
-			query = '';
-			debouncedQuery = '';
-			searchInput?.blur();
-			return;
-		}
-
-		if (event.key === 'Enter' && searchResults[0]) {
-			event.preventDefault();
-			openResult(searchResults[0].note);
-		}
+		openSearchPalette();
 	}
 
 	function handleShortcut(event: KeyboardEvent) {
@@ -103,20 +67,10 @@
 
 		if (!(event.metaKey || event.ctrlKey)) return;
 
-		const key = event.key.toLowerCase();
-		if (key === 'n') {
-			event.preventDefault();
-			if (showNewNote || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-			showNewNote = true;
-			return;
-		}
-
-		if (key !== 'k') return;
-		const input = searchInput;
-		if (!input || input.offsetParent === null) return;
+		if (event.key.toLowerCase() !== 'n') return;
 		event.preventDefault();
-		input.focus();
-		input.select();
+		if (showNewNote || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+		showNewNote = true;
 	}
 </script>
 
@@ -150,22 +104,24 @@
 	</header>
 
 	<div class="space-y-2 px-3">
-		<label class="relative block">
-			<span class="sr-only">Search notes</span>
+		<button
+			type="button"
+			class="relative flex w-full items-center gap-2 rounded-xl border border-stone-200 bg-white/80 py-2 pr-3 pl-9 text-left text-sm text-stone-400 transition hover:border-stone-300 hover:bg-white dark:border-stone-700 dark:bg-stone-950/70 dark:hover:border-stone-600"
+			onclick={openSearch}
+			aria-label="Search notes"
+		>
 			<Search
 				size={15}
 				strokeWidth={1.8}
 				class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-stone-400"
 			/>
-			<input
-				bind:this={searchInput}
-				bind:value={query}
-				onkeydown={handleSearchKeydown}
-				type="search"
-				placeholder="Search notes…"
-				class="w-full rounded-xl border border-stone-200 bg-white/80 py-2 pr-3 pl-9 text-sm transition outline-none placeholder:text-stone-400 focus:border-stone-400 focus:ring-2 focus:ring-stone-400/15 dark:border-stone-700 dark:bg-stone-950/70 dark:placeholder:text-stone-600 dark:focus:border-stone-500"
-			/>
-		</label>
+			<span class="truncate">Search notes…</span>
+			<kbd
+				class="ml-auto rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-sans text-[10px] text-stone-400 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-500"
+			>
+				⌘K
+			</kbd>
+		</button>
 
 		<button
 			type="button"
@@ -198,13 +154,11 @@
 		</ul>
 	</nav>
 
-	{#if !isSearching}
-		<div class="sidebar-calendar">
-			<Calendar {journalDates} {onNavigate} />
-		</div>
-	{/if}
+	<div class="sidebar-calendar">
+		<Calendar {journalDates} {onNavigate} />
+	</div>
 
-	{#if !isSearching && bookmarks.length > 0}
+	{#if bookmarks.length > 0}
 		<div class="mt-4 px-3">
 			<div class="mb-1.5 flex items-center justify-between px-1">
 				<p
@@ -247,72 +201,16 @@
 			<p
 				class="text-[10px] font-semibold tracking-[0.16em] text-stone-400 uppercase dark:text-stone-500"
 			>
-				{isSearching ? 'Search' : 'Notes'}
+				Notes
 			</p>
 			<span class="text-[10px] text-stone-400 tabular-nums dark:text-stone-500">
-				{isSearching ? searchResults.length : pageNotes.length}
+				{pageNotes.length}
 			</span>
 		</div>
 
 		<div class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-4">
 			{#if library.loading}
 				<p class="px-2 py-3 text-sm text-stone-400">Loading notes…</p>
-			{:else if isSearching}
-				{#if filterTags.length > 0}
-					<p class="mb-1 px-2 text-[10px] text-stone-400 dark:text-stone-500">
-						Filtered by {filterTags.map((tag) => `#${tag}`).join(' · ')}
-					</p>
-				{/if}
-				{#if searchResults.length === 0}
-					<p class="px-2 py-3 text-sm text-stone-400">No matches for “{debouncedQuery}”.</p>
-				{:else}
-					<ul class="space-y-0.5">
-						{#each searchResults as result (result.note.id)}
-							{@const tags =
-								result.matchedTags.length > 0 ? result.matchedTags : result.tags.slice(0, 3)}
-							<li>
-								<a
-									href={noteHref(result.note)}
-									onclick={(event) => {
-										event.preventDefault();
-										openResult(result.note);
-									}}
-									class="block rounded-lg px-2.5 py-2 transition hover:bg-stone-200/60 dark:hover:bg-stone-800/60"
-								>
-									<div class="flex items-baseline justify-between gap-2">
-										<span class="flex min-w-0 items-center gap-1.5">
-											{#if result.note.kind === 'journal'}
-												<CalendarDays size={12} strokeWidth={1.8} class="shrink-0 text-stone-400" />
-											{:else}
-												<FileText size={12} strokeWidth={1.8} class="shrink-0 text-stone-400" />
-											{/if}
-											<span class="truncate text-[13px] font-medium">{result.title}</span>
-										</span>
-										<span class="shrink-0 text-[10px] text-stone-400 dark:text-stone-500">
-											{formatDistanceToNow(result.note.updatedAt, { addSuffix: true })}
-										</span>
-									</div>
-									{#if result.snippet}
-										<p class="mt-0.5 line-clamp-2 text-[11px] text-stone-500 dark:text-stone-500">
-											{result.snippet}
-										</p>
-									{/if}
-									{#if tags.length > 0}
-										<div class="mt-1 flex flex-wrap gap-1">
-											{#each tags as tag (tag)}
-												<span
-													class="rounded-full bg-stone-200/80 px-1.5 py-0.5 text-[10px] text-stone-500 dark:bg-stone-800 dark:text-stone-400"
-												>
-													#{tag}
-												</span>
-											{/each}
-										</div>
-									{/if}
-								</a>
-							</li>
-						{/each}
-					</ul>
-				{/if}
 			{:else if pageNotes.length === 0}
 				<p class="px-2 py-3 text-sm text-stone-400">No notes yet.</p>
 			{:else}

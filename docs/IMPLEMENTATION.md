@@ -32,12 +32,12 @@
 - Scroll anchoring follows the clicked point while the active day and neighbouring previews settle.
 - Every day keeps the same minimum writing area as a preview, focused editor or empty placeholder.
 - Read-only previews use `marked` + lazily imported DOMPurify, with attachment image resolution.
-- Global sidebar search: debounced, ranked title/date/tag/body matches, snippets, `Cmd/Ctrl+K`, and Journal Date results.
+- Global search command palette: instant ranked title/date/tag/body matches, snippets, keyboard navigation and `Cmd/Ctrl+K`.
 - Tags view with counts, tag detail pages, related-tag narrowing and Notes tag filters using AND.
 - Tag rename/delete with an affected-note preview, rewriting Markdown outside code, links and URLs.
 - Notes list supports `?q=` search results and multi-tag `?tags=` filtering.
 - Bookmarks view with note cards, bookmark removal and a compact sidebar section.
-- Sidebar search hides the calendar while active, and the calendar hides on short screens to leave room for lists.
+- The command palette is reachable from the sidebar trigger and the mobile header; the calendar hides on short screens to leave room for lists.
 - `[[` internal-link picker inserts Markdown links; unmatched queries offer creating a Page Note.
 - Page Notes show derived Backlinks from other notes.
 - Attachment upload via paste, drag/drop and `/image` / `/file` pickers; content-hash deduplicated (identical files share one attachment, while different content gets a new id even with the same filename).

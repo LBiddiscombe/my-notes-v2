@@ -1,10 +1,12 @@
 <script lang="ts">
 	import './layout.css';
 	import { onMount } from 'svelte';
-	import { Menu } from '@lucide/svelte';
+	import { Menu, Search } from '@lucide/svelte';
 	import type { LayoutProps } from './$types';
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import Notice from '#lib/components/Notice.svelte';
+	import CommandPalette from '#lib/components/CommandPalette.svelte';
+	import { openSearchPalette } from '#lib/utils/searchPalette';
 	import { library, startLibrary } from '#lib/stores/library.svelte';
 	import { startSettings } from '#lib/stores/settings.svelte';
 	import { startInstallPrompt } from '#lib/stores/install.svelte';
@@ -59,6 +61,14 @@
 				<Menu size={19} strokeWidth={1.8} />
 			</button>
 			<span class="text-sm font-semibold tracking-tight">My Notes</span>
+			<button
+				type="button"
+				class="ml-auto rounded-lg p-2 text-stone-500 transition hover:bg-stone-100 hover:text-stone-800 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+				onclick={() => openSearchPalette()}
+				aria-label="Search notes"
+			>
+				<Search size={18} strokeWidth={1.8} />
+			</button>
 		</header>
 
 		{#if library.error}
@@ -94,3 +104,5 @@
 {/if}
 
 <Notice />
+
+<CommandPalette onNavigate={() => (mobileOpen = false)} />
