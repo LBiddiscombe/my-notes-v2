@@ -1,25 +1,35 @@
 # Architecture follow-up plan
 
 **Source:** [December 2026 architecture review](./architecture-review-2026-12-06.html)
-**Status:** All Strong candidates and the `[[` picker race are complete.
+**Status:** All Strong candidates, the `[[` picker race and Create Page Note from the picker are complete.
 **Goal:** follow through on the review’s Strong candidates without reopening storage, Markdown semantics or the completed Note Syntax migration.
 
 ## Start here (next session)
 
-No planned task remains. The `[[` Note link picker race was fixed on 2026-12-07; see [Progress](#progress) and the updated [brief](#-note-link-picker--library-load-race). The remaining Known gaps are unplanned follow-ups, not a queue.
+No planned task remains. The `[[` picker now creates missing Page Notes; see [Progress](#progress) and [Candidate 9](#candidate-9--create-a-page-note-from-the--picker). The remaining Known gaps are unplanned follow-ups, not a queue.
 
-If you do revisit the editor, the relevant files are:
+If you do revisit the picker, the relevant files are:
 
-1. `src/lib/editor/extensions/wysiwygMarkdown/noteLinks.ts`
-2. `src/lib/editor/extensions/index.ts`
-3. `src/lib/stores/library.svelte.ts`
-4. `e2e/links.spec.ts`
+1. `src/lib/editor/noteLinkPlan.ts` — pure candidate and Create planning.
+2. `src/lib/editor/extensions/wysiwygMarkdown/noteLinks.ts` — completion wiring and link insertion.
+3. `src/lib/editor/noteLinkPlan.spec.ts` — planner unit tests.
+4. `e2e/links.spec.ts` — picker e2e regressions.
 
-Current state: Candidates 1–4 and the picker fix are complete and committed. If `HEAD` differs, run `git log --oneline -10` and treat the newer commits as current. Do not re-implement Candidates 2–4; use their sections for rationale only.
+Current state: Candidates 1–4, the picker race fix and Candidate 9 are complete and committed. If `HEAD` differs, run `git log --oneline -10` and treat the newer commits as current. Do not re-implement Candidates 2–4; use their sections for rationale only.
 
 Use the [local e2e harness](#local-e2e-harness) below. A normal `npm run test:e2e` can fail to start because the repo often has a Vite dev server running on port 5173; the harness starts a disposable server on 4173 with `--bypass-lock`.
 
 ## Progress
+
+**2026-12-07 — Create Page Note from the `[[` picker**
+
+- Added `src/lib/editor/noteLinkPlan.ts` with `planNoteLink`, a pure planner for candidates, Create suppression and CodeMirror filtering, plus `noteLinkPlan.spec.ts`.
+- Trigger: offer Create whenever the typed text is not an exact active Page Note Title (trimmed, case-insensitive) or a Slug-equivalent Page Note. Partial matches no longer suppress it.
+- Ordering: existing Note matches stay first and Create is last, so Enter still links the best match. Create becomes the default only when nothing matches; one Up from the first option wraps to Create.
+- Created Notes are normal Page Notes written asynchronously, then linked. A write failure leaves `[[Title` untouched and shows a Notice. Insertion guards the original token so typing during the write cannot be overwritten.
+- The Slug guard also switches off CodeMirror’s label filter so `Kitchen Sink!` can surface `Kitchen Sink` even though the query is longer than the Title.
+- Regressions: planner unit tests plus e2e for partial-match Create, no-match default Create, exact-Title suppression and the Slug guard.
+- Verified: `npm run check`, `npm run lint`, `npm run test:unit -- --run` (112 tests), focused e2e parallel (11 passed), full e2e parallel (56 passed) and `npm run build` (CSP check included).
 
 **2026-12-07 — `[[` Note link picker race fixed**
 
@@ -67,19 +77,17 @@ Use the [local e2e harness](#local-e2e-harness) below. A normal `npm run test:e2
 
 - **Candidate 1 — Collapse the Markdown scanners into one Note Syntax model.**
   Implemented in `src/lib/noteSyntax/` and wired into every call site. The adapter modules and moved parsing tests are gone. ADR-0004 records the decision.
+- **Candidate 2 — Note summary and navigation module.** One `noteSummary.ts` owns Title, href, kind label, excerpt and Tags; search ranks through the same facts.
+- **Candidate 3 — Library index.** One `db.notes` subscription, derived buckets, a memoised Note Syntax cache, one error surface and an active-only `noteBySlug`. ADR-0005 records the read model.
+- **Candidate 4 — Attachment reference and render module.** One reference parser and one render adapter; preview, editor and print share sanitized Markdown output.
 - **`[[` Note link picker race.** Fixed in `noteLinks.ts` and the editor autocompletion config; the picker no longer drops Enter while the query is pending. See [Progress](#progress).
-
-### In scope
-
-- **Candidate 2 — Note summary and navigation module** (Strong).
-- **Candidate 3 — Library index** (Strong).
-- **Candidate 4 — Attachment reference and render module** (Strong).
+- **Candidate 9 — Create a Page Note from the `[[` picker.** The picker offers Create whenever the typed text is not an existing active Page Note by Title or Slug, creates the Note in the background and inserts the link without navigation. See [Candidate 9](#candidate-9--create-a-page-note-from-the--picker).
 
 ### Parked
 
-- **Candidate 5 — Note session rune** (Worth exploring). Strong testability win, but not part of this follow-through.
-- **Candidate 6 — Typed editor command seam** (Worth exploring).
-- **Candidate 7 — Page Note / Journal Entry discriminated union** (Worth exploring). If promoted, land it with Candidate 2 because both touch title/href branching.
+- **Candidate 5 — Note session rune** (Worth exploring). Reassessed 2026-12-07: the save lifecycle is duplicated but has been stable. Worth only a narrow autosave controller with tests; skipped for now.
+- **Candidate 6 — Typed editor command seam** (Worth exploring). Reassessed 2026-12-07: three in-process events covered by e2e do not justify a full command port. A small typed event helper is enough if the editor is touched again.
+- **Candidate 7 — Page Note / Journal Entry discriminated union** (Worth exploring). Reassessed 2026-12-07: 21 guards remain after Candidates 2 and 3, mostly display branches; the broad type churn is not worth the marginal invariant. Parked indefinitely.
 - **Candidate 8 — Shared import/restore/export schema** (Speculative).
 - The review’s four structural gaps. Fold the error surface and active-Note rule into Candidate 3; leave the restore entry point and coverage gaps for a later pass.
 
@@ -137,6 +145,8 @@ Recommended sequence: **Candidate 2 → Candidate 4 → Candidate 3**. Confirmed
 
 Candidate 3 and Candidate 4 touch mostly disjoint files, so they may run in parallel if needed. Do not start Candidate 3 before Candidate 2 has landed. The order was confirmed in the first grilling session.
 
+After that sequence, Candidates 5–7 were reassessed and parked; Candidate 9 replaced that slot.
+
 Each candidate is a separate phase with a local commit and its own verification gate.
 
 ## Grilling protocol
@@ -156,8 +166,9 @@ Use the `grill-with-docs` skill **before** each candidate, not during mechanical
 | Grill 2    | Before Candidate 4                      | Reference API, render adapter contract and sanitization.       |
 | Grill 3    | Before Candidate 3                      | Index ownership, subscription shape, cache and error contract. |
 | Grill 4    | Only if Candidate 5, 6 or 7 is promoted | Session lifecycle, command port or Note union.                 |
+| Grill 5    | Before Candidate 9                      | Trigger, ordering, Slug guard and failure behaviour.           |
 
-All three Strong candidates and their grilling checkpoints are complete. ADR-0005 records the library read model.
+All three Strong candidates, the picker race and Candidate 9 are complete. ADR-0005 records the library read model. Grill 4 did not run: Candidates 5–7 were reassessed and parked on 2026-12-07.
 
 ## Candidate 2 — Note summary and navigation module
 
@@ -320,6 +331,30 @@ A library read model, provisionally `src/lib/stores/library.svelte.ts`:
 9. Should search consume the library index? Recommended: pass Notes into `searchNotes` unchanged for now; ranking is not the index’s concern.
 10. Does this need an ADR? Recommended: only if the grilling fixes a hard-to-reverse boundary such as “the library owns the only subscription and the only Note Syntax cache”. If so, record ADR-0005 rather than burying it in code.
 
+## Candidate 9 — Create a Page Note from the `[[` picker
+
+> Implemented 2026-12-07. This section records the design that replaced the parked 5–7 slot.
+
+### Current evidence
+
+- The picker’s Create option only appeared when the filtered list was empty, so typing `Kitchen` with `Kitchen Sink` present offered no way to create `Kitchen`.
+- The existing create path already wrote the Page Note asynchronously and inserted the link without navigating; the gap was when the option appeared.
+- Exact Title matches were not distinguished from prefix matches.
+- Slugs strip punctuation and collapse whitespace, so `Kitchen Sink!` could create a near-duplicate at `kitchen-sink-2`.
+
+### Target
+
+- Add a pure planner, `src/lib/editor/noteLinkPlan.ts`, that receives the active Notes, the typed query and a title accessor.
+- Offer Create when the trimmed query is non-empty and no active Page Note matches by exact Title (case-insensitive) or by Slug.
+- A Slug match counts as the existing Page Note, is pinned first and suppresses Create; the result disables CodeMirror’s label filter so a Title that does not textually match the query still appears.
+- Keep existing Note matches first and Create last. Enter links the best existing match; Create is the default only when it is the sole option. The list wraps, so one Up from the first match reaches Create.
+- Create a normal Page Note through `createPageNote`, then replace the original `[[Title` token. On failure, leave the typed text and show a Notice. Guard the async insertion against intervening edits and a closed editor.
+
+### Tests
+
+- `noteLinkPlan.spec.ts` covers no match, partial match, exact Title, Slug equivalence, Journal exclusion, the 40-candidate cap and an empty query.
+- `e2e/links.spec.ts` covers partial-match Create (one Up), no-match default Create, exact-Title suppression and the Slug guard (`Kitchen Sink!` links `Kitchen Sink`, no `kitchen-sink-2`).
+
 ## Cross-cutting constraints
 
 - Markdown remains canonical (ADR-0001); no storage schema change.
@@ -371,6 +406,7 @@ Omit `--workers=1` for the focused set; the `[[` race is fixed. Run serially onl
 - [x] Each candidate was grilled before implementation and `CONTEXT.md` reflects resolved terms.
 - [x] [ADR-0005](./adr/0005-library-read-model.md) records the library read model and passes the three-part ADR test.
 - [x] The `[[` picker accepts Enter immediately after the options appear; the links e2e asserts the saved Markdown, no residue, no duplicate Note and the Backlink.
+- [x] Candidate 9 offers Create for non-existing Page Note Titles or Slugs, keeps existing matches first, creates in the background and leaves the typed text on failure.
 - [x] `npm run check`, `npm run lint`, `npm run test:unit -- --run`, full e2e and `npm run build` pass.
 
 ## Next session
@@ -415,4 +451,15 @@ Record decisions here as the sessions resolve them.
 - Note detail route confirmed: resolve reactively through `library.noteBySlug`; the mounted editor keeps its local draft; active-only by default.
 - Search integration confirmed: `searchNotes` accepts an optional `syntaxFor(note)` accessor; the library passes its cache.
 - ADR confirmed: add ADR-0005 — the library is the app’s read model over Notes.
+- Status: implemented and verified (see Progress).
+
+### Candidate 9
+
+- Trigger confirmed: Create appears whenever the trimmed query is not an active Page Note by exact Title (case-insensitive) or by Slug. Partial matches do not suppress it; Journals and Trashed Notes do not count as existing.
+- Ordering confirmed: existing Note matches first, Create last. Enter links the best match; Create is the default only when nothing matches. The list wraps, so one Up from the first match reaches Create.
+- Slug guard confirmed: `Kitchen Sink!` counts as `Kitchen Sink` and links the existing Note instead of creating `kitchen-sink-2`.
+- Creation confirmed: write the Page Note first, then insert the link. The wait is local and has no dialog or navigation.
+- Failure confirmed: leave `[[Title` untouched and show a Notice; never insert a link to a missing Page Note. Guard the async insertion against intervening edits and a closed editor.
+- Module confirmed: a pure `planNoteLink` planner plus the existing completion source.
+- ADR confirmed: none; this is reversible picker behaviour.
 - Status: implemented and verified (see Progress).
