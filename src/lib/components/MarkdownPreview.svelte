@@ -10,6 +10,8 @@
 		toggleTask
 	} from '#lib/noteSyntax';
 	import { renderMarkdownHtml } from '#lib/utils/markdownHtml';
+	import { followInternalLink } from '#lib/utils/linkNavigation';
+	import { applyExternalLinkTarget } from '#lib/utils/linkTargets';
 
 	interface Props {
 		markdown: string;
@@ -113,11 +115,7 @@
 		}
 
 		for (const link of container.querySelectorAll<HTMLAnchorElement>('a[href]')) {
-			const href = link.getAttribute('href') ?? '';
-			if (/^https?:/i.test(href)) {
-				link.target = '_blank';
-				link.rel = 'noopener noreferrer';
-			}
+			applyExternalLinkTarget(link);
 		}
 	}
 
@@ -153,6 +151,9 @@
 
 	function handleClick(event: MouseEvent) {
 		const target = event.target as HTMLElement | null;
+		const link = target?.closest<HTMLAnchorElement>('a[href]');
+		if (link && followInternalLink(event, link.getAttribute('href') ?? '')) return;
+
 		const input = target?.closest<HTMLInputElement>('input[type="checkbox"]');
 		if (!input?.dataset.taskIndex) return;
 

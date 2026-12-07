@@ -107,6 +107,32 @@ test('Create is the default when no Page Note matches', async ({ page }) => {
 	expect(notes.some((note) => note.slug === 'kitchen-plan')).toBe(true);
 });
 
+test('internal links stay in the tab and external links open a new tab', async ({
+	page,
+	context
+}) => {
+	await page.goto('/notes/kitchen-sink');
+	await expect(page.locator('.cm-content')).toBeVisible();
+	await page.locator('.cm-scroller').evaluate((element) => {
+		element.scrollTop = element.scrollHeight;
+	});
+
+	const internal = page.locator('.cm-content a[href="/notes/welcome-to-my-notes"]');
+	const external = page.locator('.cm-content a[href="https://commonmark.org/"]').last();
+	await expect(internal).toBeVisible();
+	await expect(external).toBeVisible();
+	await expect(internal).not.toHaveAttribute('target', '_blank');
+	await expect(external).toHaveAttribute('target', '_blank');
+	await expect(external).toHaveAttribute('rel', 'noopener noreferrer');
+
+	const opened: Page[] = [];
+	context.on('page', (tab) => opened.push(tab));
+
+	await internal.click();
+	await expect(page).toHaveURL(/\/notes\/welcome-to-my-notes$/);
+	expect(opened).toHaveLength(0);
+});
+
 test('a slug-equivalent Title links the existing Page Note', async ({ page }) => {
 	await typeAtEnd(page, '\n\n[[Kitchen Sink!');
 

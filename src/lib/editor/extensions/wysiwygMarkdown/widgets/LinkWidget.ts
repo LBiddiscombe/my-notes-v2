@@ -1,6 +1,8 @@
 import { WidgetType } from '@codemirror/view';
 import { isAttachmentPath } from '#lib/attachments/reference';
 import { renderAttachment } from '#lib/attachments/render';
+import { followInternalLink } from '#lib/utils/linkNavigation';
+import { applyExternalLinkTarget } from '#lib/utils/linkTargets';
 
 function requestRepair(element: HTMLElement, path: string) {
 	element.dispatchEvent(
@@ -42,9 +44,9 @@ export class LinkWidget extends WidgetType {
 		const link = document.createElement('a');
 		link.textContent = this.text;
 		link.href = this.url;
-		link.target = '_blank';
-		link.rel = 'noopener noreferrer';
 		link.className = 'cursor-pointer font-sans text-blue-600 underline';
+		applyExternalLinkTarget(link);
+		link.addEventListener('click', (event) => followInternalLink(event, this.url));
 		host.appendChild(link);
 
 		return host;
