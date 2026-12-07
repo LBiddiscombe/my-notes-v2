@@ -249,6 +249,7 @@ Ordered so each step ships independently and ends with checks plus tests. All st
 - `src/lib/utils/attachmentTypes.ts` — MIME normalisation, inline image allowlist and safe-open policy.
 - `src/lib/noteSyntax/` — pure Note Syntax reader/writer over Lezer GFM, used by every Markdown call site.
 - `docs/NOTE-SYNTAX-PLAN.md` — Note Syntax migration progress, next session and acceptance checklist.
+- `docs/architecture-review-2026-12-06.html` — point-in-time architecture review that seeded the Note Syntax, Note summary, library-index and attachment-renderer candidates.
 - `docs/adr/0004-note-syntax.md` — the one Markdown read/write model decision.
 - `src/lib/utils/tasks.ts` — task Planned Day, buckets, grouping, filters and carried-over rules.
 - `src/routes/tasks/+page.svelte` — Today/Upcoming/No date/Completed filters, tag filter, completion toggles and rescheduling.

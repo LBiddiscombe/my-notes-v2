@@ -1,0 +1,1319 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Architecture review — my-notes-v2</title>
+		<script src="https://cdn.tailwindcss.com"></script>
+		<script type="module">
+			import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+			mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+		</script>
+		<style>
+			.seam {
+				stroke-dasharray: 5 5;
+			}
+			.deep {
+				background: linear-gradient(135deg, #0f172a, #1e293b);
+			}
+			.mermaid svg {
+				max-width: 100%;
+				height: auto;
+			}
+			.diagram-shell {
+				min-height: 300px;
+			}
+			.mono-xs {
+				font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+				font-size: 11px;
+			}
+			.grid-paper {
+				background-image:
+					linear-gradient(to right, rgba(120, 113, 108, 0.08) 1px, transparent 1px),
+					linear-gradient(to bottom, rgba(120, 113, 108, 0.08) 1px, transparent 1px);
+				background-size: 16px 16px;
+			}
+		</style>
+	</head>
+	<body class="bg-stone-50 font-sans text-slate-900 antialiased">
+		<main class="mx-auto max-w-5xl space-y-12 px-6 py-12">
+			<header class="border-b border-stone-200 pb-8">
+				<div class="flex flex-wrap items-end justify-between gap-6">
+					<div>
+						<p class="text-xs font-semibold tracking-[0.22em] text-stone-400 uppercase">
+							Architecture review
+						</p>
+						<h1 class="mt-2 font-serif text-4xl font-semibold tracking-tight">my-notes-v2</h1>
+						<p class="mt-2 text-sm text-stone-500">
+							Phase 1 feature-complete · 6 December 2026 · 12,682 lines across
+							<code class="mono-xs">src</code>
+						</p>
+					</div>
+					<div class="flex flex-wrap gap-4 text-[11px] text-stone-500">
+						<span class="inline-flex items-center gap-1.5">
+							<span class="inline-block h-3 w-5 rounded border border-stone-400 bg-white"></span>
+							module
+						</span>
+						<span class="inline-flex items-center gap-1.5">
+							<svg width="26" height="8">
+								<line
+									x1="1"
+									y1="4"
+									x2="25"
+									y2="4"
+									stroke="#78716c"
+									stroke-width="2"
+									stroke-dasharray="4 4"
+								/>
+							</svg>
+							seam
+						</span>
+						<span class="inline-flex items-center gap-1.5">
+							<svg width="26" height="8">
+								<line x1="1" y1="4" x2="25" y2="4" stroke="#dc2626" stroke-width="2.5" />
+							</svg>
+							leakage
+						</span>
+						<span class="inline-flex items-center gap-1.5">
+							<span class="deep inline-block h-3 w-5 rounded"></span>
+							deep module
+						</span>
+					</div>
+				</div>
+				<p class="mt-6 max-w-3xl text-sm leading-relaxed text-stone-600">
+					Seven deepening candidates and one speculative seam. The dominant pattern: Markdown is
+					canonical, but every derived fact — title, tags, links, tasks, attachments, plain text —
+					is re-discovered by a separate regex in a separate module, and every route re-derives the
+					same Note summaries. That is where locality is currently leaking.
+				</p>
+			</header>
+
+			<section id="candidates" class="space-y-12">
+				<!-- ── CANDIDATE 1 ─────────────────────────────────────────── -->
+				<article id="c1" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								1 · Collapse the Markdown scanners into one Note Syntax model
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								One interface for every fact a Note contains.
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold text-emerald-800"
+							>
+								Strong
+							</span>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+							>
+								in-process
+							</span>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-2 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>src/lib/utils/markdown.ts</li>
+								<li>src/lib/utils/tags.ts</li>
+								<li>src/lib/utils/tasks.ts</li>
+								<li>src/lib/utils/backlinks.ts</li>
+								<li>src/lib/utils/search.ts</li>
+								<li>src/lib/db/attachments.ts</li>
+								<li>src/lib/import/v1.ts · backup/backup.ts</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200">
+							<p class="font-semibold">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								Six different strip-and-match policies:
+								<code>getTags</code> removes fences, inline code and link destinations;
+								<code>getInternalLinks</code> removes fences and inline code only;
+								<code>parseTaskLines</code> has its own <code>fencedLineMask</code>;
+								<code>cleanupOrphanAttachments</code> scans raw text; the Markdown export uses a
+								fifth regex; <code>plainText</code> in search re-implements <code>getExcerpt</code>.
+								This already produces a visible bug: <code>toggleTaskAtIndex</code> cannot see
+								fences, while Markdown preview assigns task indices without them, so a fenced
+								<code>- [ ]</code> line can shift a checkbox toggle onto the wrong task.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before
+							</p>
+							<pre class="mermaid">
+flowchart LR
+  MD[("Note markdown")]
+  A["getTags<br/>regex A"] -.-> MD
+  B["getInternalLinks<br/>regex B"] -.-> MD
+  C["parseTaskLines<br/>regex C"] -.-> MD
+  D["cleanupOrphanAttachments<br/>regex D"] -.-> MD
+  E["createMarkdownExport<br/>regex E"] -.-> MD
+  F["plainText<br/>regex F"] -.-> MD
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#991b1b;
+  class A,B,C,D,E,F leak
+							</pre>
+						</div>
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After
+							</p>
+							<pre class="mermaid">
+flowchart LR
+  MD[("Note markdown")] --> DOC["parseNote()"]
+  subgraph DOC_INNER["Note Syntax"]
+    T["title"]
+    TG["tags"]
+    L["links"]
+    K["tasks"]
+    AT["attachments"]
+    P["plainText"]
+  end
+  DOC --> DOC_INNER
+  DOC --> A["tags view"]
+  DOC --> B["backlinks"]
+  DOC --> C["tasks view"]
+  DOC --> D["orphan GC"]
+  DOC --> E["export"]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class DOC deep
+							</pre>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Code-block exclusion, date-token parsing and tag boundaries are re-implemented per
+								consumer, so the same Note can yield different facts in different views.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								A <code>readNote(markdown)</code> module returns
+								<code>{ title, tags, links, tasks, attachments, plainText }</code>; callers ask for
+								facts instead of running regex.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• locality: fence rules fixed once</li>
+							<li>• leverage: one interface, 8+ call sites</li>
+							<li>• tests hit one seam</li>
+							<li>• orphan GC and export agree</li>
+							<li>• delete three regex copies</li>
+							<li>• editor and views share one model</li>
+						</ul>
+					</div>
+
+					<div
+						class="mt-4 rounded-lg bg-stone-50 px-4 py-2 text-[11px] text-stone-500 ring-1 ring-stone-200"
+					>
+						Honours ADR-0001: Markdown stays canonical; this deepens the reading of it, not the
+						storage.
+					</div>
+				</article>
+
+				<!-- ── CANDIDATE 2 ─────────────────────────────────────────── -->
+				<article id="c2" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								2 · Make Note summary and navigation one module
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								One answer for “what is this Note called and where does it live?”
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold text-emerald-800"
+								>Strong</span
+							>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+								>in-process</span
+							>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-2 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>
+									src/lib/utils/search.ts
+									<span class="text-stone-400">(getNoteTitle, getNoteHref)</span>
+								</li>
+								<li>src/lib/components/Sidebar.svelte:86</li>
+								<li>src/routes/bookmarks/+page.svelte:26</li>
+								<li>src/routes/tags/[tag]/+page.svelte:52</li>
+								<li>src/lib/components/NoteEditor.svelte:193</li>
+								<li>src/lib/components/TaskRow.svelte:31</li>
+								<li>src/lib/editor/…/noteLinks.ts:84</li>
+								<li>src/routes/trash/+page.svelte:46</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200">
+							<p class="font-semibold">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								<code>getNoteHref</code> already exists at <code>search.ts:22</code> — but only
+								search uses it. Five more <code>noteHref</code> copies exist (Sidebar, Bookmarks,
+								Tag detail, TaskRow, NoteEditor backlinks). Title/date branching repeats in seven
+								modules; the Notes library calls <code>getTitle</code> while every other view calls
+								<code>getNoteTitle</code>. Card views independently re-derive title, excerpt and
+								tags in four places.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell grid-paper relative rounded-xl border border-stone-200 p-4">
+							<p class="mb-3 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before · five copies
+							</p>
+							<div class="grid grid-cols-2 gap-2">
+								<div class="rounded-lg border border-red-300 bg-white p-2">
+									<p class="text-[10px] font-semibold text-red-700">Sidebar</p>
+									<p class="mono-xs text-stone-500">noteHref()</p>
+								</div>
+								<div class="rounded-lg border border-red-300 bg-white p-2">
+									<p class="text-[10px] font-semibold text-red-700">Bookmarks</p>
+									<p class="mono-xs text-stone-500">noteHref()</p>
+								</div>
+								<div class="rounded-lg border border-red-300 bg-white p-2">
+									<p class="text-[10px] font-semibold text-red-700">Tag page</p>
+									<p class="mono-xs text-stone-500">noteHref()</p>
+								</div>
+								<div class="rounded-lg border border-red-300 bg-white p-2">
+									<p class="text-[10px] font-semibold text-red-700">Backlinks</p>
+									<p class="mono-xs text-stone-500">sourceHref()</p>
+								</div>
+								<div class="rounded-lg border border-red-300 bg-white p-2">
+									<p class="text-[10px] font-semibold text-red-700">Task row</p>
+									<p class="mono-xs text-stone-500">inline href</p>
+								</div>
+								<div class="rounded-lg border border-dashed border-stone-300 bg-white p-2">
+									<p class="text-[10px] font-semibold text-stone-500">search.ts</p>
+									<p class="mono-xs text-stone-400">getNoteHref()</p>
+								</div>
+							</div>
+							<svg class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+								<line
+									x1="20%"
+									y1="48%"
+									x2="50%"
+									y2="70%"
+									stroke="#dc2626"
+									stroke-width="2"
+									stroke-dasharray="4 4"
+								/>
+								<line
+									x1="78%"
+									y1="48%"
+									x2="50%"
+									y2="70%"
+									stroke="#dc2626"
+									stroke-width="2"
+									stroke-dasharray="4 4"
+								/>
+								<line
+									x1="30%"
+									y1="86%"
+									x2="50%"
+									y2="70%"
+									stroke="#dc2626"
+									stroke-width="2"
+									stroke-dasharray="4 4"
+								/>
+							</svg>
+						</div>
+						<div
+							class="diagram-shell flex flex-col justify-center rounded-xl border border-stone-200 bg-stone-50/60 p-4"
+						>
+							<p class="mb-3 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After · one deep module
+							</p>
+							<div class="deep rounded-xl p-4 text-center text-stone-50 shadow-lg">
+								<p class="text-[10px] font-semibold tracking-[0.18em] text-stone-300 uppercase">
+									Note summary
+								</p>
+								<p class="mt-2 font-mono text-sm">summariseNote(note)</p>
+								<p class="mt-1 text-[11px] text-stone-400">
+									title · href · excerpt · tags · kindLabel
+								</p>
+							</div>
+							<div class="mt-4 grid grid-cols-3 gap-1.5 text-center text-[10px] text-stone-500">
+								<span class="rounded border border-stone-200 bg-white py-1">cards</span>
+								<span class="rounded border border-stone-200 bg-white py-1">sidebar</span>
+								<span class="rounded border border-stone-200 bg-white py-1">search</span>
+								<span class="rounded border border-stone-200 bg-white py-1">backlinks</span>
+								<span class="rounded border border-stone-200 bg-white py-1">tasks</span>
+								<span class="rounded border border-stone-200 bg-white py-1">trash</span>
+							</div>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Navigation and display rules are copied, so a change to Journal Date or Slug
+								handling must be found and repeated in five components.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Move <code>getNoteTitle</code>/<code>getNoteHref</code> out of search into a Note
+								summary module and have every card, row and picker consume it.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• interface shrinks; one nav rule</li>
+							<li>• delete four href copies</li>
+							<li>• rename/slug changes stop drifting</li>
+							<li>• tests cover summary once</li>
+							<li>• card markup gets simpler</li>
+							<li>• search loses a presentation concern</li>
+						</ul>
+					</div>
+				</article>
+
+				<!-- ── CANDIDATE 3 ─────────────────────────────────────────── -->
+				<article id="c3" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								3 · Deepen the notes store into the library index
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								One subscription; selectors for every derived collection.
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold text-emerald-800"
+								>Strong</span
+							>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+								>local-substitutable</span
+							>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-2 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>src/lib/stores/notes.svelte.ts:21</li>
+								<li>src/lib/db/notes.ts:24, 225</li>
+								<li>src/routes/trash/+page.svelte:27</li>
+								<li>src/routes/notes/+page.svelte:19</li>
+								<li>src/routes/tags/+page.svelte:18</li>
+								<li>src/routes/bookmarks/+page.svelte:14</li>
+								<li>src/lib/components/JournalView.svelte:43</li>
+								<li>src/routes/tasks/+page.svelte:51</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200">
+							<p class="font-semibold">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								<code>notesState</code> re-implements <code>listNotes()</code> inside its
+								<code>liveQuery</code>; both copies are now dead in the repository. Trash opens a
+								second liveQuery and re-implements <code>listTrashedNotes()</code>. The Note detail
+								route ignores the store and makes a one-shot <code>getNoteBySlug</code> query, so it
+								does not react to imports or edits elsewhere. <code>notesState.error</code> is
+								collected but never rendered. Every route filters and re-scans the full array for
+								its own page, journal map, tag counts or task set.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before · routes own derivation
+							</p>
+							<pre class="mermaid">
+flowchart TB
+  R1["Notes route"] --> DB[("Dexie notes")]
+  R2["Tags route"] --> DB
+  R3["Bookmarks route"] --> DB
+  R4["Journal route"] --> DB
+  R5["Tasks route"] --> DB
+  R6["Trash route"] --> DB
+  R7["Sidebar"] --> DB
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#991b1b;
+  class R1,R2,R3,R4,R5,R6,R7 leak
+							</pre>
+						</div>
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After · one index
+							</p>
+							<pre class="mermaid">
+flowchart TB
+  R1["routes"] --> LIB["library"]
+  R2["components"] --> LIB
+  LIB --> DB[("Dexie notes")]
+  subgraph LIB_INNER["selectors"]
+    P["pageNotes"]
+    J["journalByDate"]
+    B["bookmarks"]
+    T["trashed"]
+    G["tagSummaries"]
+    K["tasks"]
+  end
+  LIB --> LIB_INNER
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class LIB deep
+							</pre>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								There is no owner of the library’s derived shape. Each route re-filters all Notes
+								and re-scans Markdown on every reactive pass; Trash sits outside the live store
+								entirely.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								One library module subscribes once to active and trashed Notes and exposes
+								selectors. Routes become presentational; derivation is memoised.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• one Dexie subscription</li>
+							<li>• Trash joins the store</li>
+							<li>• selectors tested without DOM</li>
+							<li>• routes stop knowing Dexie</li>
+							<li>• derivation computed once per change</li>
+							<li>• removal of duplicate list queries</li>
+						</ul>
+					</div>
+					<div
+						class="mt-4 rounded-lg bg-stone-50 px-4 py-2 text-[11px] text-stone-500 ring-1 ring-stone-200"
+					>
+						Keeps ADR-0002 intact: the index holds data, not editors; the Journal still has one live
+						editor.
+					</div>
+				</article>
+
+				<!-- ── CANDIDATE 4 ─────────────────────────────────────────── -->
+				<article id="c4" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								4 · One attachment reference and render module
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								Parse a stable path once; render it the same way in preview, editor and print.
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold text-emerald-800"
+								>Strong</span
+							>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+								>local-substitutable</span
+							>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-2 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>src/lib/db/attachments.ts:25, 90, 107</li>
+								<li>src/lib/utils/attachmentCards.ts</li>
+								<li>src/lib/components/MarkdownPreview.svelte:125</li>
+								<li>src/lib/editor/…/widgets/BlockWidget.ts:60</li>
+								<li>src/lib/editor/…/widgets/LinkWidget.ts:39</li>
+								<li>src/lib/backup/backup.ts:83</li>
+								<li>src/lib/import/v1.ts</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200">
+							<p class="font-semibold">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								The stable path is formatted, parsed or pattern-matched in nine sites with at least
+								three different tokenisation rules. The “lookup → missing card / file card / inline
+								image / Blob URL” branch is repeated in three renderers, and only the preview path
+								sanitises its <code>marked</code> output — the editor widget renders
+								<code>marked</code>
+								HTML without DOMPurify.
+								<code>saveAttachment</code> is also re-implemented inside v1 import because it does
+								not return a path; card rendering re-derives filenames from the path. Only the MIME
+								policy in <code>attachmentTypes.ts</code> is already shared.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before · three render copies
+							</p>
+							<pre class="mermaid">
+flowchart LR
+  P["preview"] --> Q{"attachment?"}
+  E["editor widget"] --> Q2{"attachment?"}
+  L["link widget"] --> Q3{"attachment?"}
+  Q --> B["broken card"]
+  Q --> F["file card"]
+  Q --> I["inline image"]
+  Q2 --> B
+  Q2 --> F
+  Q2 --> I
+  Q3 --> B
+  Q3 --> F
+  Q3 --> I
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#991b1b;
+  class Q,Q2,Q3 leak
+							</pre>
+						</div>
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After · one renderer
+							</p>
+							<pre class="mermaid">
+flowchart LR
+  P["preview"] --> R["renderAttachment()"]
+  E["editor widget"] --> R
+  L["link widget"] --> R
+  PR["print"] --> R
+  R --> REF["parseAttachmentRef()"]
+  R --> MIME["attachmentTypes"]
+  R --> CARD["card / image / broken"]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class R deep
+							</pre>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Attachment policy leaks across the seam: a change to broken-card behaviour,
+								download-only handling or path parsing must be made in three renderers and two
+								maintenance queries.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								An attachment reference module owns parse/format/findReferencedIds. A shared render
+								adapter produces the card, image or broken state for preview, editor and print.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• preview and editor agree</li>
+							<li>• orphan GC uses the same parser</li>
+							<li>• replace flow lives once</li>
+							<li>• tests hit one render seam</li>
+							<li>• export references stay consistent</li>
+							<li>• interface: path in, node out</li>
+						</ul>
+					</div>
+					<div
+						class="mt-4 rounded-lg bg-stone-50 px-4 py-2 text-[11px] text-stone-500 ring-1 ring-stone-200"
+					>
+						Honours ADR-0003: attachments remain IndexedDB Blobs referenced by stable Markdown
+						paths.
+					</div>
+				</article>
+
+				<!-- ── CANDIDATE 5 ─────────────────────────────────────────── -->
+				<article id="c5" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								5 · Extract the note session from NoteEditor and JournalDay
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								Autosave, flush and status behind one rune interface.
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-800"
+								>Worth exploring</span
+							>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+								>in-process</span
+							>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-2 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>src/lib/components/NoteEditor.svelte:34, 58–83</li>
+								<li>src/lib/components/NoteEditor.svelte:206–227</li>
+								<li>src/lib/components/JournalDay.svelte:34, 88–116</li>
+								<li>src/lib/components/JournalDay.svelte:72–86, 175–207</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200">
+							<p class="font-semibold">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								Both components carry the same ~60 lines: <code>saveTimer</code>, dirty/saving/error
+								status, 500 ms debounce, <code>flushPendingSave</code>,
+								<code>visibilitychange</code> and <code>pagehide</code> listeners, teardown flush.
+								Both also duplicate print orchestration.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell grid-paper rounded-xl border border-stone-200 p-4">
+							<p class="mb-3 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before · two shallow copies
+							</p>
+							<div class="grid grid-cols-2 gap-3">
+								<div class="rounded-lg border border-red-300 bg-white p-3">
+									<p class="text-[10px] font-semibold text-red-700">NoteEditor</p>
+									<div class="mt-2 space-y-1 text-[9px] text-stone-500">
+										<div class="h-2 rounded bg-stone-200"></div>
+										<div class="h-2 rounded bg-stone-200"></div>
+										<div class="h-2 rounded bg-stone-200"></div>
+										<div class="h-2 rounded bg-stone-200"></div>
+									</div>
+									<p class="mono-xs mt-2 text-stone-400">~60 lines</p>
+								</div>
+								<div class="rounded-lg border border-red-300 bg-white p-3">
+									<p class="text-[10px] font-semibold text-red-700">JournalDay</p>
+									<div class="mt-2 space-y-1 text-[9px] text-stone-500">
+										<div class="h-2 rounded bg-stone-200"></div>
+										<div class="h-2 rounded bg-stone-200"></div>
+										<div class="h-2 rounded bg-stone-200"></div>
+										<div class="h-2 rounded bg-stone-200"></div>
+									</div>
+									<p class="mono-xs mt-2 text-stone-400">~60 lines</p>
+								</div>
+							</div>
+						</div>
+						<div
+							class="diagram-shell flex flex-col justify-center rounded-xl border border-stone-200 bg-stone-50/60 p-4"
+						>
+							<p class="mb-3 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After · one deep session
+							</p>
+							<div class="deep rounded-xl p-4 text-stone-50">
+								<p class="text-[10px] font-semibold tracking-[0.18em] text-stone-300 uppercase">
+									Note session
+								</p>
+								<p class="mt-1 font-mono text-xs">createNoteSession({ initial, save })</p>
+								<div class="mt-3 grid grid-cols-3 gap-1 text-center text-[10px] text-stone-300">
+									<span class="rounded bg-white/10 py-1">value</span>
+									<span class="rounded bg-white/10 py-1">status</span>
+									<span class="rounded bg-white/10 py-1">flush()</span>
+								</div>
+								<p class="mt-3 text-[10px] text-stone-400">
+									debounce · visibility · teardown hidden inside
+								</p>
+							</div>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								The save lifecycle is untested and duplicated; a fix to flush-on-hide or error
+								status must land twice, and the two copies can drift.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								A session rune owns value, status and flush; the save callback is injected, so the
+								page (Note id) and journal (date upsert) keep their own persistence.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• debounce/flush tested once</li>
+							<li>• lifecycle bugs concentrate</li>
+							<li>• interface: value/status/flush</li>
+							<li>• save port has two adapters</li>
+							<li>• print orchestration shrinks</li>
+							<li>• components become chrome</li>
+						</ul>
+					</div>
+				</article>
+
+				<!-- ── CANDIDATE 6 ─────────────────────────────────────────── -->
+				<article id="c6" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								6 · Replace stringly editor events with a typed command seam
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								Extensions and host should share a contract, not DOM event names.
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-800"
+								>Worth exploring</span
+							>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+								>in-process</span
+							>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-2 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>src/lib/components/Editor.svelte:255–271</li>
+								<li>src/lib/editor/…/completions.ts:51, 62</li>
+								<li>src/lib/editor/…/dueDates.ts:41</li>
+								<li>src/lib/editor/…/widgets/BlockWidget.ts:9</li>
+								<li>src/lib/editor/…/widgets/LinkWidget.ts:6</li>
+								<li>src/lib/components/NoteEditor.svelte:268</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200">
+							<p class="font-semibold">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								Three custom event names carry no types across the CodeMirror boundary:
+								<code>my-notes:attach</code>, <code>my-notes:due-date</code>,
+								<code>my-notes:repair-attachment</code>. Payloads are read with casts in
+								<code>Editor.svelte</code>; callers also reach in via the exported
+								<code>pickFiles</code>. Generic-looking props encode caller-specific semantics:
+								<code>oncommit</code> exists for Page Note title renaming,
+								<code>startAtBody</code> is Page-only, <code>caretPoint</code>/<code
+									>autoHeight</code
+								>
+								are Journal-only, and <code>getContent</code> has no callers.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-4">
+							<p class="mb-3 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before · strings across a DOM boundary
+							</p>
+							<div class="flex items-center justify-between gap-2">
+								<div class="rounded-lg border border-stone-300 bg-white p-2 text-center">
+									<p class="text-[10px] font-semibold">extensions</p>
+									<p class="mono-xs text-red-600">dispatchEvent</p>
+								</div>
+								<svg width="70" height="26" aria-hidden="true">
+									<line x1="2" y1="13" x2="68" y2="13" stroke="#dc2626" stroke-width="2" />
+									<text x="8" y="9" font-size="7" fill="#991b1b">"my-notes:…"</text>
+								</svg>
+								<div class="rounded-lg border border-stone-300 bg-white p-2 text-center">
+									<p class="text-[10px] font-semibold">Editor</p>
+									<p class="mono-xs text-red-600">addEventListener</p>
+								</div>
+							</div>
+							<div
+								class="mt-4 rounded-lg border border-dashed border-red-300 bg-white p-2 text-[10px] text-stone-500"
+							>
+								payload cast in host:<br />
+								<code class="mono-xs">detail as CustomEvent&lt;string&gt;</code>
+							</div>
+						</div>
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-4">
+							<p class="mb-3 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After · typed commands
+							</p>
+							<div class="deep rounded-xl p-3 text-stone-50">
+								<p class="text-[10px] font-semibold tracking-[0.18em] text-stone-300 uppercase">
+									EditorCommands
+								</p>
+								<p class="mt-1 font-mono text-[10px] leading-relaxed">
+									requestAttachment(kind)<br />
+									requestDueDate(range)<br />
+									requestRepair(path)
+								</p>
+							</div>
+							<div class="mt-3 grid grid-cols-2 gap-2 text-center text-[10px] text-stone-500">
+								<span class="rounded border border-stone-200 bg-white py-1">completions</span>
+								<span class="rounded border border-stone-200 bg-white py-1">dueDates</span>
+								<span class="rounded border border-stone-200 bg-white py-1">widgets</span>
+								<span class="rounded border border-stone-200 bg-white py-1">toolbar</span>
+							</div>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								The editor’s command interface is encoded in untyped DOM events, so a renamed event
+								or changed payload fails at runtime, not at compile time.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Define an <code>EditorCommands</code> port; extensions receive it and the host
+								implements it. The toolbar and NoteEditor use the same typed interface.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• interface typed end to end</li>
+							<li>• no stringly event names</li>
+							<li>• commands discoverable in one place</li>
+							<li>• test fake replaces the host</li>
+							<li>• payload drift becomes a compile error</li>
+							<li>• editor ownership clearer</li>
+						</ul>
+					</div>
+				</article>
+
+				<!-- ── CANDIDATE 7 ─────────────────────────────────────────── -->
+				<article id="c7" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								7 · Make Page Note and Journal Entry a discriminated union
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								Stop representing impossible Notes; remove 29 repeated guards.
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-800"
+								>Worth exploring</span
+							>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+								>in-process</span
+							>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-2 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>src/lib/types.ts:7</li>
+								<li>src/lib/utils/search.ts:17–28</li>
+								<li>src/lib/utils/backlinks.ts:31</li>
+								<li>src/lib/components/TaskRow.svelte:31</li>
+								<li>src/lib/components/Sidebar.svelte:86</li>
+								<li>src/lib/backup/manifest.ts:61–78</li>
+								<li>src/lib/editor/…/noteLinks.ts:84</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200">
+							<p class="font-semibold">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								<code>Note</code> makes <code>slug</code> and <code>journalDate</code> optional
+								beside <code>kind</code>, so both can be absent or both present. 29 call sites
+								re-check <code>kind === 'journal' &amp;&amp; journalDate</code>. The backup
+								validator has to re-assert the cross-field rule at runtime.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell grid-paper rounded-xl border border-stone-200 p-4">
+							<p class="mb-3 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before · guards at every consumer
+							</p>
+							<div class="space-y-2">
+								<div
+									class="rounded-lg border border-red-300 bg-white p-2 text-[10px] text-stone-600"
+								>
+									<span class="font-semibold text-red-700">Sidebar</span> · kind === 'journal'
+									&amp;&amp; journalDate
+								</div>
+								<div
+									class="rounded-lg border border-red-300 bg-white p-2 text-[10px] text-stone-600"
+								>
+									<span class="font-semibold text-red-700">TaskRow</span> · kind === 'journal'
+									&amp;&amp; journalDate
+								</div>
+								<div
+									class="rounded-lg border border-red-300 bg-white p-2 text-[10px] text-stone-600"
+								>
+									<span class="font-semibold text-red-700">Backlinks</span> · kind === 'journal'
+									&amp;&amp; journalDate
+								</div>
+								<div
+									class="rounded-lg border border-red-300 bg-white p-2 text-[10px] text-stone-600"
+								>
+									<span class="font-semibold text-red-700">Manifest</span> · both fields
+									re-validated
+								</div>
+							</div>
+						</div>
+						<div
+							class="diagram-shell flex flex-col justify-center rounded-xl border border-stone-200 bg-stone-50/60 p-4"
+						>
+							<p class="mb-3 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After · narrow once
+							</p>
+							<div class="space-y-2 font-mono text-[11px]">
+								<div
+									class="rounded-lg border border-emerald-300 bg-emerald-50 p-2 text-emerald-900"
+								>
+									PageNote { slug: string }
+								</div>
+								<div class="rounded-lg border border-indigo-300 bg-indigo-50 p-2 text-indigo-900">
+									JournalEntry { journalDate: string }
+								</div>
+								<div class="rounded-lg border border-stone-300 bg-white p-2 text-stone-700">
+									type Note = PageNote | JournalEntry
+								</div>
+							</div>
+							<p class="mt-3 text-[10px] text-stone-500">
+								Consumers switch once on <code>kind</code>; required fields follow.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Invalid states are representable, so every consumer carries defensive guards and the
+								manifest validator repeats an invariant the type should hold.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Split <code>Note</code> into <code>PageNote</code> (slug required) and
+								<code>JournalEntry</code> (journalDate required), unioned by <code>kind</code>.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• 29 guards collapse to a switch</li>
+							<li>• invalid rows cannot be constructed</li>
+							<li>• summary module narrows once</li>
+							<li>• validator invariants shrink</li>
+							<li>• editor callbacks get precise types</li>
+							<li>• tests describe real states</li>
+						</ul>
+					</div>
+					<div
+						class="mt-4 rounded-lg bg-stone-50 px-4 py-2 text-[11px] text-stone-500 ring-1 ring-stone-200"
+					>
+						Best sequenced with candidate 2: a discriminated union plus one summary module removes
+						both the guards and the duplicated navigation.
+					</div>
+				</article>
+
+				<!-- ── CANDIDATE 8 ─────────────────────────────────────────── -->
+				<article id="c8" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								8 · Share one schema module across import, restore and export
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								The same validation primitives are copied into three validators.
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-slate-200 px-3 py-1 text-[11px] font-semibold text-slate-700"
+								>Speculative</span
+							>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+								>in-process</span
+							>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-2 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>src/lib/backup/manifest.ts:13–55</li>
+								<li>src/lib/import/validation.ts:5–17</li>
+								<li>src/lib/import/dexie-export.ts:59–65</li>
+								<li>src/lib/import/v1.ts (589 lines)</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200">
+							<p class="font-semibold">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								<code>malformed()</code>, <code>isRecord()</code> and optional/required string/date
+								helpers exist in three near-identical versions. <code>v1.ts</code> mixes parsing,
+								slug resolution, HTML conversion, attachment dedupe, writing and undo.
+								<code>prepareV1Import</code> is 284 lines with hidden cross-pass state;
+								<code>undoImportBatch</code> runs orphan GC after its transaction commits. Two
+								restore entry points exist with different guarantees, and ZIP creation plus
+								HTML→Markdown have no unit coverage.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before · three validators
+							</p>
+							<pre class="mermaid">
+flowchart TB
+  A["backup/manifest.ts"] --> H1["malformed / isRecord / requireDate"]
+  B["import/validation.ts"] --> H2["malformed / optionalString / optionalDate"]
+  C["import/dexie-export.ts"] --> H3["malformed / isRecord / reviveValue"]
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#991b1b;
+  class H1,H2,H3 leak
+							</pre>
+						</div>
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After · one schema module
+							</p>
+							<pre class="mermaid">
+flowchart TB
+  A["backup manifest"] --> S["schema primitives"]
+  B["v1 row validation"] --> S
+  C["Dexie export"] --> S
+  subgraph S_INNER["schema"]
+    H["malformed / isRecord"]
+    D["requireString / optionalDate"]
+    R["reviveValue"]
+  end
+  S --> S_INNER
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class S deep
+							</pre>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Validation messages and accepted shapes can drift between backup restore and v1
+								import; <code>v1.ts</code> is hard to test stage by stage.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								One schema module for primitives; split <code>v1.ts</code> into parse, prepare,
+								apply and undo behind its existing public interface.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• validation messages consistent</li>
+							<li>• one set of primitives</li>
+							<li>• v1 stages testable</li>
+							<li>• no duplicated guards</li>
+							<li>• restore/import share shape</li>
+							<li>• smaller prepare function</li>
+						</ul>
+					</div>
+					<div
+						class="mt-4 rounded-lg bg-stone-50 px-4 py-2 text-[11px] text-stone-500 ring-1 ring-stone-200"
+					>
+						Speculative because the current public seam (<code>prepareV1Import</code> →
+						<code>applyV1Import</code> → <code>undoImportBatch</code>) already works; this is
+						internal locality, not a behavioural gap.
+					</div>
+				</article>
+			</section>
+
+			<!-- ── STRUCTURAL GAPS ───────────────────────────────────────── -->
+			<section id="gaps" class="rounded-2xl border border-stone-200 bg-stone-50 p-6 sm:p-8">
+				<p class="text-[10px] font-semibold tracking-[0.18em] text-stone-400 uppercase">
+					Structural gaps
+				</p>
+				<h2 class="mt-2 font-serif text-2xl font-semibold tracking-tight">
+					Four gaps that are smaller than a candidate but still structural
+				</h2>
+				<div class="mt-5 grid gap-3 sm:grid-cols-2">
+					<div class="rounded-xl border border-stone-200 bg-white p-4">
+						<p class="text-sm font-semibold">Failures are collected, then hidden</p>
+						<p class="mt-1 text-xs leading-relaxed text-stone-600">
+							<code>notesState.error</code> is written but never read; the settings liveQuery
+							discards its error entirely. A failed IndexedDB subscription renders as an empty
+							library with no explanation. One error surface at the store interface would close
+							this.
+						</p>
+					</div>
+					<div class="rounded-xl border border-stone-200 bg-white p-4">
+						<p class="text-sm font-semibold">The “active Note” rule leaks to callers</p>
+						<p class="mt-1 text-xs leading-relaxed text-stone-600">
+							<code>getNoteBySlug</code> returns trashed Notes, so
+							<code>notes/[slug]</code> re-applies <code>!found.deletedAt</code> itself. Soft-delete
+							visibility belongs inside the read interface, not at the route.
+						</p>
+					</div>
+					<div class="rounded-xl border border-stone-200 bg-white p-4">
+						<p class="text-sm font-semibold">Restore has two entry points</p>
+						<p class="mt-1 text-xs leading-relaxed text-stone-600">
+							<code>restoreBackup()</code> and the lower-level <code>prepareRestore</code>/<code
+								>applyRestore</code
+							>
+							pair offer different guarantees. The UI uses the lower-level pair to insert the
+							pre-restore backup step, so the safety policy lives in the page rather than the
+							module.
+						</p>
+					</div>
+					<div class="rounded-xl border border-stone-200 bg-white p-4">
+						<p class="text-sm font-semibold">Coverage follows the environment, not the risk</p>
+						<p class="mt-1 text-xs leading-relaxed text-stone-600">
+							Pure utilities and validation are well covered; the store/route derivation layer, ZIP
+							creation and HTML→Markdown conversion are e2e-only. Those are the places where the
+							duplication above actually lives.
+						</p>
+					</div>
+				</div>
+			</section>
+
+			<!-- ── TOP RECOMMENDATION ─────────────────────────────────────── -->
+			<section
+				id="top-recommendation"
+				class="rounded-2xl border-2 border-stone-900 bg-white p-6 shadow-sm sm:p-8"
+			>
+				<p class="text-[10px] font-semibold tracking-[0.18em] text-stone-400 uppercase">
+					Top recommendation
+				</p>
+				<h2 class="mt-2 font-serif text-3xl font-semibold tracking-tight">
+					Start with the Note Syntax model
+				</h2>
+				<p class="mt-3 max-w-3xl text-sm leading-relaxed text-stone-700">
+					Candidate 1 is the only change that pays back across every other candidate. Tags, links,
+					tasks, attachments and excerpts all derive from Markdown today through separate regexes
+					with different code-block rules — a correctness risk before it is a cleanliness one.
+					Deepening that seam into Note Syntax gives candidates 2, 3 and 4 a shared vocabulary,
+					makes the Tasks and Journal views agree, and gives the next phase (snippets, timer) one
+					place to ask what a Note contains.
+				</p>
+				<div class="mt-5 flex flex-wrap items-center gap-3 text-sm">
+					<a
+						href="#c1"
+						class="inline-flex rounded-xl bg-stone-900 px-4 py-2 font-medium text-white transition hover:bg-stone-700"
+					>
+						Jump to candidate 1
+					</a>
+					<span class="text-stone-500"
+						>Then: candidate 2, which is small and immediately visible.</span
+					>
+				</div>
+				<div class="mt-6 grid gap-2 text-[11px] text-stone-500 sm:grid-cols-3">
+					<div class="rounded-lg bg-stone-50 px-3 py-2 ring-1 ring-stone-200">
+						<strong class="text-stone-700">Next smallest win</strong><br />Candidate 2 removes four
+						duplicated href functions without touching storage.
+					</div>
+					<div class="rounded-lg bg-stone-50 px-3 py-2 ring-1 ring-stone-200">
+						<strong class="text-stone-700">Biggest test gain</strong><br />Candidate 5 makes
+						autosave testable without mounting Svelte.
+					</div>
+					<div class="rounded-lg bg-stone-50 px-3 py-2 ring-1 ring-stone-200">
+						<strong class="text-stone-700">Do not rush</strong><br />Candidate 7 touches every
+						consumer; land it with candidate 2.
+					</div>
+				</div>
+			</section>
+		</main>
+	</body>
+</html>

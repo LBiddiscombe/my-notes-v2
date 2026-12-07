@@ -61,6 +61,8 @@
 
 ## Non-goals
 
+These boundaries follow the candidate split in the [December 2026 architecture review](./architecture-review-2026-12-06.html): Note Syntax is candidate 1, Note summary/navigation is candidate 2, the library index is candidate 3 and the attachment renderer is candidate 4.
+
 - No new Markdown features. Task grammar stays `-`, `*`, `+`, indentation and fenced-code exclusion.
 - No library cache or store rewrite. Memoisation belongs to the library-index candidate.
 - No attachment renderer rewrite. Note Syntax exposes attachment references; the render module stays a separate candidate.
