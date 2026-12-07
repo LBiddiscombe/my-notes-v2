@@ -255,11 +255,13 @@ Run `readNote` over `src/lib/db/seed/kitchen-sink.md` and assert the title, tags
 
 ## Next session
 
-The Note Syntax migration is complete. Before starting another candidate, re-run the verification block above. The next candidates are the existing non-goals:
+The Note Syntax migration is complete. Follow the Strong-candidate sequence in [ARCHITECTURE-REVIEW-PLAN.md](./ARCHITECTURE-REVIEW-PLAN.md):
 
-- Memoised library index for repeated `readNote` passes.
-- Attachment renderer rewrite.
-- Presentation refactor (`getNoteHref`, card markup, Note summary).
+1. Candidate 2 — Note summary and navigation module.
+2. Candidate 4 — Attachment reference and render module.
+3. Candidate 3 — Library index.
+
+Each candidate starts with a `grill-with-docs` checkpoint before implementation. Memoisation, the attachment renderer and the presentation refactor remain separate candidates.
 
 Constraints to preserve:
 
