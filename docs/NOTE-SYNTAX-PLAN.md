@@ -1,10 +1,20 @@
 # Note Syntax implementation plan
 
 **Decision:** [ADR-0004](./adr/0004-note-syntax.md)
-**Status:** Step 3 Phase B complete (Markdown rewrites). Step 3 Phase C next.
+**Status:** Step 3 Phase C complete (editor changes). Step 3 Phase D next.
 **Goal:** replace the scattered Markdown regexes with one pure Note Syntax module for reading and rewriting Markdown, then migrate callers behind thin adapters and delete the adapters.
 
 ## Progress
+
+**2026-12-07 — Step 3 Phase C complete**
+
+- `TaskMarkerWidget` and `MarkdownPreview` toggle Tasks through `toggleTask`, and the preview maps checkboxes from `readNote().tasks` so fenced lines cannot shift indices.
+- `keyMap` keeps list cycling local but uses `toggleTask`/`setTaskCompletedDate` for the `@completed` part; its duplicate completed-date regex is gone.
+- `Editor.svelte` uploads through `insertAttachment`, repairs attachments with `replaceAttachmentPath` changes, and applies the due picker through `setTaskDueDate` in one transaction.
+- `dueDates.ts` checks task lines with `readNote`, so fenced and non-bullet lines stop offering dates.
+- `BlockWidget` resizing and the preview’s image edits call Note Syntax directly, dispatching `changes` wherever a CodeMirror view exists.
+- Verified: `npm run check`, `npm run lint`, `npm run test:unit -- --run` (116 tests) and targeted e2e `tasks`, `attachments`, `links`, `rename`, `search-tags` (19 passed).
+- Next session starts at **Step 3, Phase D — import and export**.
 
 **2026-12-07 — Step 3 Phase B complete**
 
@@ -226,16 +236,16 @@ Run `readNote` over `src/lib/db/seed/kitchen-sink.md` and assert the title, tags
 
 ## Next session
 
-Start at **Step 3, Phase C**. Make the editor consume `EditResult.changes` at the CodeMirror boundary so task toggles, due-date changes and attachment edits dispatch one transaction instead of replacing the document.
+Start at **Step 3, Phase D**. Route import and export through Note Syntax and remove the remaining metadata title adapter.
 
 Read in this order:
 
-1. `src/lib/noteSyntax/edit.ts` and `types.ts` — `EditResult.changes` and no-op semantics.
-2. `src/lib/editor/extensions/wysiwygMarkdown/` — task marker widget, `keyMap.ts`, `dueDates.ts` and `BlockWidget`.
-3. `src/lib/components/Editor.svelte` (upload/repair), `MarkdownPreview.svelte` (checkbox and image resize).
-4. Re-run `npm run check`, `npm run lint`, `npm run test:unit -- --run` after Phase C.
+1. `src/lib/import/v1.ts` — existing-tag checks and title handling.
+2. `src/lib/backup/backup.ts` — metadata titles and attachment references.
+3. `src/lib/db/seed.ts` and the fixtures — confirm no behaviour change.
+4. Re-run `npm run check`, `npm run lint`, `npm run test:unit -- --run` after Phase D.
 
-Then continue Phase D (import/export) and Phase E (delete). Do not delete adapters or old parsing tests until Phase E.
+Then continue Phase E: delete adapters and moved parsing tests, run the full e2e suite and `npm run build`.
 
 Constraints to preserve:
 

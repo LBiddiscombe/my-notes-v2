@@ -8,11 +8,15 @@
 		saveAttachment
 	} from '#lib/db/attachments';
 	import { mermaidHelper } from '#lib/editor/extensions/wysiwygMarkdown/widgets/mermaidHelper';
+	import {
+		readNote,
+		replaceAttachmentPath,
+		setAttachmentImageSize,
+		toggleTask
+	} from '#lib/noteSyntax';
 	import { createAttachmentFileCard, createBrokenAttachmentCard } from '#lib/utils/attachmentCards';
 	import { isInlineImageMime } from '#lib/utils/attachmentTypes';
 	import { attachImageResizeHandles } from '#lib/utils/imageResize';
-	import { toggleTaskAtIndex } from '#lib/utils/markdown';
-	import { replaceAttachmentImageSize, replaceAttachmentPath } from '#lib/utils/markdownImages';
 
 	interface Props {
 		markdown: string;
@@ -28,7 +32,6 @@
 	let html = $state('');
 
 	const TRANSPARENT_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
-	const TASK_LINE_RE = /^(\s*)([-*]) \[([ xX])\]/;
 
 	let purifyPromise: Promise<typeof import('dompurify').default> | undefined;
 
@@ -44,7 +47,11 @@
 		wrapper.appendChild(image);
 
 		attachImageResizeHandles(image, wrapper, ({ width, height }) => {
-			const next = replaceAttachmentImageSize(markdown, path, width, height, image.alt);
+			const next = setAttachmentImageSize(markdown, path, {
+				width,
+				height,
+				alt: image.alt
+			}).markdown;
 			if (next !== markdown) onchange?.(next);
 		});
 
@@ -70,7 +77,7 @@
 
 		try {
 			const attachment = await saveAttachment(file, file.name || 'attachment');
-			const next = replaceAttachmentPath(markdown, path, attachmentPath(attachment));
+			const next = replaceAttachmentPath(markdown, path, attachmentPath(attachment)).markdown;
 			repairError = '';
 			if (next !== markdown) onchange?.(next);
 		} catch (cause) {
@@ -109,17 +116,14 @@
 		}
 
 		const inputs = [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
-		let taskIndex = 0;
+		const tasks = readNote(source).tasks;
 
-		for (const line of source.split('\n')) {
-			if (!TASK_LINE_RE.test(line)) continue;
+		for (let taskIndex = 0; taskIndex < tasks.length; taskIndex += 1) {
 			const input = inputs[taskIndex];
-			if (input) {
-				input.dataset.taskIndex = String(taskIndex);
-				input.disabled = false;
-				input.classList.add('cursor-pointer');
-			}
-			taskIndex += 1;
+			if (!input) continue;
+			input.dataset.taskIndex = String(taskIndex);
+			input.disabled = false;
+			input.classList.add('cursor-pointer');
 		}
 
 		for (const image of container.querySelectorAll<HTMLImageElement>('img[data-attachment-src]')) {
@@ -212,7 +216,7 @@
 
 		event.preventDefault();
 		event.stopPropagation();
-		onchange?.(toggleTaskAtIndex(markdown, Number(input.dataset.taskIndex)));
+		onchange?.(toggleTask(markdown, Number(input.dataset.taskIndex)).markdown);
 	}
 </script>
 

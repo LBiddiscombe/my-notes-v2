@@ -1,8 +1,6 @@
 import type { KeyBinding } from '@codemirror/view';
 import { EditorSelection, type StateCommand } from '@codemirror/state';
-import { todayISO } from '#lib/utils/date';
-
-const COMPLETED_RE = /\s*@completed\(\d{4}-\d{2}-\d{2}\)/g;
+import { readNote, setTaskCompletedDate, toggleTask } from '#lib/noteSyntax';
 
 export const cycleListType: StateCommand = ({ state, dispatch }) => {
 	if (state.readOnly) return false;
@@ -15,26 +13,48 @@ export const cycleListType: StateCommand = ({ state, dispatch }) => {
 	const [, indent, bullet, stateMarker, content] = match;
 	const isBullet = stateMarker === undefined;
 	const isChecked = stateMarker?.toLowerCase() === 'x';
+	const doc = state.doc.toString();
+	const task = isBullet
+		? undefined
+		: readNote(doc).tasks.find((candidate) => candidate.line === line.number - 1);
 
-	const nextPrefix = isBullet ? `${bullet} [ ] ` : isChecked ? `${bullet} ` : `${bullet} [x] `;
+	if (!isBullet && !task) return false;
 
-	let nextContent = content.replace(COMPLETED_RE, '');
-	if (!isBullet && !isChecked) {
-		nextContent = `${nextContent.trimEnd()} @completed(${todayISO()})`.trimEnd();
+	let changes: readonly { from: number; to: number; insert: string }[] | undefined;
+	let nextPrefix: string;
+	let nextContent: string;
+
+	if (isBullet) {
+		nextPrefix = `${indent}${bullet} [ ] `;
+		nextContent = content;
+	} else if (!isChecked) {
+		const result = toggleTask(doc, task!.index);
+		const lineText = result.markdown.split(/\r?\n/)[line.number - 1] ?? '';
+		const toggled = lineText.match(/^(\s*[-*]) \[[ xX]\] (.*)$/);
+
+		if (!toggled) return false;
+		nextPrefix = `${toggled[1]} [x] `;
+		nextContent = toggled[2];
+		changes = result.changes;
+	} else {
+		const cleared = setTaskCompletedDate(doc, task!.index, null).markdown;
+		const lineText = cleared.split(/\r?\n/)[line.number - 1] ?? '';
+		const clearedTask = lineText.match(/^(\s*)([-*]) \[[ xX]\] (.*)$/);
+
+		if (!clearedTask) return false;
+		nextPrefix = `${clearedTask[1]}${clearedTask[2]} `;
+		nextContent = clearedTask[3];
 	}
 
-	const markerStart = line.from + indent.length;
-	const oldPrefixLength = isBullet ? 2 : 6;
-	const cursorInContent = Math.max(
-		0,
-		Math.min(from - (markerStart + oldPrefixLength), content.length)
-	);
-	const newContentStart = markerStart + nextPrefix.length;
-	const insert = `${indent}${nextPrefix}${nextContent}`;
+	changes ??= [{ from: line.from, to: line.to, insert: `${nextPrefix}${nextContent}` }];
+
+	const oldPrefixLength = indent.length + (isBullet ? 2 : 6);
+	const cursorInContent = Math.max(0, Math.min(from - line.from - oldPrefixLength, content.length));
+	const newContentStart = line.from + nextPrefix.length;
 
 	dispatch(
 		state.update({
-			changes: { from: line.from, to: line.to, insert },
+			changes,
 			selection: EditorSelection.cursor(
 				newContentStart + Math.min(cursorInContent, nextContent.length)
 			)

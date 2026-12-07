@@ -1,7 +1,5 @@
 import { EditorView, WidgetType } from '@codemirror/view';
-import { todayISO } from '#lib/utils/date';
-
-const COMPLETED_RE = /\s*@completed\(\d{4}-\d{2}-\d{2}\)/g;
+import { readNote, toggleTask } from '#lib/noteSyntax';
 
 export class TaskMarkerWidget extends WidgetType {
 	constructor(
@@ -25,17 +23,15 @@ export class TaskMarkerWidget extends WidgetType {
 		containerElement.innerHTML = `<input type='checkbox' class='mr-1 ml-2 h-4 w-4 cursor-pointer rounded align-baseline' ${checked ? 'checked' : ''}>`;
 
 		containerElement.onclick = () => {
-			const line = view.state.doc.lineAt(this.from);
-			const match = line.text.match(/^(\s*[-*] )\[[ xX]\](.*)$/);
-			if (!match) return;
+			const doc = view.state.doc.toString();
+			const line = view.state.doc.lineAt(this.from).number - 1;
+			const task = readNote(doc).tasks.find((candidate) => candidate.line === line);
+			if (!task) return;
 
-			const [, prefix, rest] = match;
-			const nextChecked = !checked;
-			let content = rest.replace(COMPLETED_RE, '');
-			if (nextChecked) content = `${content.trimEnd()} @completed(${todayISO()})`;
+			const result = toggleTask(doc, task.index);
+			if (result.changes.length === 0) return;
 
-			const insert = `${prefix}[${nextChecked ? 'x' : ' '}]${content}`;
-			view.dispatch({ changes: { from: line.from, to: line.to, insert } });
+			view.dispatch({ changes: result.changes });
 		};
 
 		return containerElement;

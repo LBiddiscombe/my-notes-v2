@@ -5,9 +5,8 @@ import {
 	type CompletionResult
 } from '@codemirror/autocomplete';
 import type { EditorView } from '@codemirror/view';
+import { readNote } from '#lib/noteSyntax';
 import { shiftISODate, todayISO } from '#lib/utils/date';
-
-const TASK_LINE_RE = /^\s*[-*+]\s+\[[ xX]\]/;
 
 /**
  * Typing `@` on a task line offers common Due Dates and a custom date picker.
@@ -16,8 +15,12 @@ const TASK_LINE_RE = /^\s*[-*+]\s+\[[ xX]\]/;
 export function dueDateCompletions(context: CompletionContext): CompletionResult | null {
 	const match = context.matchBefore(/(?:^|\s)@([^\s]*)$/);
 	if (!match) return null;
-	if (isInsideFence(context)) return null;
-	if (!TASK_LINE_RE.test(context.state.doc.lineAt(context.pos).text)) return null;
+
+	const line = context.state.doc.lineAt(context.pos).number - 1;
+	const isTaskLine = readNote(context.state.doc.toString()).tasks.some(
+		(task) => task.line === line
+	);
+	if (!isTaskLine) return null;
 
 	const atIndex = match.text.lastIndexOf('@');
 	if (atIndex === -1) return null;
@@ -67,9 +70,4 @@ function insertDueDate(view: EditorView, from: number, to: number, date: string)
 		changes: { from, to, insert: token },
 		selection: { anchor: from + token.length }
 	});
-}
-
-function isInsideFence(context: CompletionContext): boolean {
-	const before = context.state.sliceDoc(0, context.pos);
-	return (before.match(/```/g)?.length ?? 0) % 2 === 1;
 }

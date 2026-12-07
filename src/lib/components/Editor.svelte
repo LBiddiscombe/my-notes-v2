@@ -5,9 +5,14 @@
 	import { attachmentPath, saveAttachment } from '#lib/db/attachments';
 	import { extensions } from '#lib/editor/extensions';
 	import { theme } from '#lib/editor/extensions/wysiwygMarkdown/theme';
+	import {
+		insertAttachment,
+		readNote,
+		replaceAttachmentPath,
+		setTaskDueDate
+	} from '#lib/noteSyntax';
 	import { isInlineImageMime } from '#lib/utils/attachmentTypes';
 	import { focusTrap } from '#lib/utils/focusTrap';
-	import { replaceAttachmentPath } from '#lib/utils/markdownImages';
 
 	interface Props {
 		content: string;
@@ -54,28 +59,28 @@
 		for (const file of files) {
 			const attachment = await saveAttachment(file, file.name || 'attachment');
 			const path = attachmentPath(attachment);
-			const alt = attachment.filename.replace(/\.[^.]+$/, '') || attachment.filename;
-			const markdown = isInlineImageMime(attachment.mime)
-				? `![${alt}](${path})`
-				: `[${attachment.filename}](${path})`;
+			const image = isInlineImageMime(attachment.mime);
+			const label = image
+				? attachment.filename.replace(/\.[^.]+$/, '') || attachment.filename
+				: attachment.filename;
 
 			if (!view) return;
 			at = Math.min(at, view.state.doc.length);
-			view.dispatch({
-				changes: { from: at, insert: markdown },
-				selection: { anchor: at + markdown.length }
+			const result = insertAttachment(view.state.doc.toString(), at, {
+				path,
+				kind: image ? 'image' : 'file',
+				label
 			});
-			at += markdown.length;
+			const inserted = result.changes[0]?.insert ?? '';
+
+			view.dispatch({
+				changes: result.changes,
+				selection: { anchor: at + inserted.length }
+			});
+			at += inserted.length;
 		}
 
 		if (!view) return;
-		const line = view.state.doc.lineAt(at);
-		if (line.to === at) {
-			view.dispatch({
-				changes: { from: at, insert: '\n' },
-				selection: { anchor: at + 1 }
-			});
-		}
 		view.focus();
 	}
 
@@ -100,15 +105,14 @@
 
 		try {
 			const attachment = await saveAttachment(file, file.name || 'attachment');
-			const current = view.state.doc.toString();
-			const next = replaceAttachmentPath(current, path, attachmentPath(attachment));
-			if (next === current) return;
+			const result = replaceAttachmentPath(
+				view.state.doc.toString(),
+				path,
+				attachmentPath(attachment)
+			);
+			if (result.changes.length === 0) return;
 
-			const anchor = Math.min(view.state.selection.main.head, next.length);
-			view.dispatch({
-				changes: { from: 0, to: current.length, insert: next },
-				selection: { anchor }
-			});
+			view.dispatch({ changes: result.changes });
 			view.focus();
 		} catch (error) {
 			console.error('Unable to replace the attachment', error);
@@ -149,10 +153,41 @@
 	function applyDueDate() {
 		if (!view || !dueRange || !dueDate) return;
 
+		const range = dueRange;
+		const current = view.state.doc.toString();
+		const line = view.state.doc.lineAt(range.from).number - 1;
+		const task = readNote(current).tasks.find((candidate) => candidate.line === line);
+
+		if (task) {
+			const withoutTrigger = current.slice(0, range.from) + current.slice(range.to);
+			const result = setTaskDueDate(withoutTrigger, task.index, dueDate);
+
+			if (result.changes.length > 0) {
+				const delta = range.to - range.from;
+				const mapPosition = (position: number) =>
+					position <= range.from ? position : position <= range.to ? range.from : position + delta;
+				const changes = result.changes.map((change) => ({
+					from: mapPosition(change.from),
+					to: mapPosition(change.to),
+					insert: change.insert
+				}));
+				const last = changes[changes.length - 1];
+
+				view.dispatch({
+					changes,
+					selection: { anchor: last.from + last.insert.length }
+				});
+				dueRange = null;
+				dueDate = '';
+				view.focus();
+				return;
+			}
+		}
+
 		const token = `@due(${dueDate})`;
 		view.dispatch({
-			changes: { from: dueRange.from, to: dueRange.to, insert: token },
-			selection: { anchor: dueRange.from + token.length }
+			changes: { from: range.from, to: range.to, insert: token },
+			selection: { anchor: range.from + token.length }
 		});
 		dueRange = null;
 		dueDate = '';

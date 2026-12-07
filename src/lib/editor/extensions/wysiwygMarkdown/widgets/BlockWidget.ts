@@ -1,10 +1,10 @@
 import { EditorView, WidgetType } from '@codemirror/view';
 import { marked } from 'marked';
 import { getAttachmentByPath, resolveAttachmentUrl } from '#lib/db/attachments';
+import { setAttachmentImageSize } from '#lib/noteSyntax';
 import { createAttachmentFileCard, createBrokenAttachmentCard } from '#lib/utils/attachmentCards';
 import { isInlineImageMime } from '#lib/utils/attachmentTypes';
 import { attachImageResizeHandles } from '#lib/utils/imageResize';
-import { replaceAttachmentImageSize } from '#lib/utils/markdownImages';
 
 function requestRepair(element: HTMLElement, path: string) {
 	element.dispatchEvent(
@@ -27,12 +27,16 @@ function addResizeHandle(
 	attachImageResizeHandles(image, wrapper, ({ width, height }) => {
 		const start = view.posAtDOM(container);
 		const current = view.state.doc.sliceString(start, start + source.length);
-		const next = replaceAttachmentImageSize(current, path, width, height, image.alt);
-		if (next !== current) {
-			view.dispatch({
-				changes: { from: start, to: start + current.length, insert: next }
-			});
-		}
+		const result = setAttachmentImageSize(current, path, { width, height, alt: image.alt });
+		if (result.changes.length === 0) return;
+
+		view.dispatch({
+			changes: result.changes.map((change) => ({
+				from: start + change.from,
+				to: start + change.to,
+				insert: change.insert
+			}))
+		});
 	});
 
 	return wrapper;
