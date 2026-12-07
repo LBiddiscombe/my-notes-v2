@@ -56,7 +56,49 @@
 - **Candidate 8 — Shared import/restore/export schema** (Speculative).
 - The review’s four structural gaps. Fold the error surface and active-Note rule into Candidate 3; leave the restore entry point and coverage gaps for a later pass.
 
-## Current baseline
+### Known gaps
+
+- **`[[` Note link picker can race the library load.** See the detailed brief below before starting the next session.
+- **Restore still has two entry points.** `restoreBackup()` and the lower-level `prepareRestore`/`applyRestore` pair offer different guarantees, and the page owns the pre-restore backup policy.
+- **Settings liveQuery errors are still discarded.** The library error surface covers Notes, not the settings subscription.
+- **Coverage still follows environment rather than risk.** ZIP creation and HTML→Markdown remain mostly e2e-only.
+
+#### `[[` Note link picker / library load race
+
+**Status:** known, pre-existing, not started.
+
+**Symptom:** typing `[[Title` immediately after a route loads can leave the typed text in place instead of inserting `[Title](/notes/slug)`. The editor may show `[[Title` with an auto-inserted `]]`, or the picker may offer only “Create note” for a Note that already exists. The expected Backlink then does not appear.
+
+**Reproduction:** `e2e/links.spec.ts` fails under parallel workers, while the full suite passes serially. The failure reproduced on the pre-Candidate-2 commit. The failing run left the Welcome Note Markdown as `[[Link Target\n]]` even though the Link Target Note existed in IndexedDB.
+
+**Affected files:**
+
+- `src/lib/editor/extensions/wysiwygMarkdown/noteLinks.ts` — reads `library.activeNotes`, builds the completion options and applies the link.
+- `src/lib/stores/library.svelte.ts` — starts the one Notes subscription.
+- `src/routes/+layout.svelte` — calls `startLibrary()` in `onMount`.
+- `e2e/links.spec.ts` — the parallel regression.
+
+**Hypotheses to confirm first:**
+
+1. The completion runs before the library snapshot arrives, so `activeNotes` is empty and only the “Create note” option exists.
+2. The note option is visible, but the completion is no longer active when Enter is pressed under load; Enter inserts a newline and the bracket-closing extension inserts `]]`.
+3. The test observes a lingering tooltip from an earlier completion state rather than the live one.
+
+**Next-session brief:**
+
+1. Reproduce with the focused set and parallel workers:
+   `NO_PROXY='*' npx playwright test e2e/links.spec.ts e2e/rename.spec.ts e2e/bookmarks.spec.ts e2e/search-tags.spec.ts e2e/journal.spec.ts`
+2. Add temporary logging in `noteLinkCompletions` for `library.loading`, `library.activeNotes.length`, the candidate count, option labels and whether `apply` runs. Inspect the saved Markdown after the Enter key.
+3. Choose a fix only after confirming which hypothesis holds:
+   - gate note-link completion while `library.loading`, then reopen or defer;
+   - make the editor wait for the library snapshot before accepting input;
+   - or, if the completion is active but Enter is lost, address the CodeMirror interaction rather than the data.
+4. Add a regression: type `[[Link Target` immediately after load and assert the Markdown becomes `[Link Target](/notes/link-target)`, only one Link Target Note exists, and the Backlink appears.
+5. Re-run the focused set in parallel and the full e2e suite.
+
+**Acceptance:** the `links` e2e passes in parallel; no `[[Title\n]]` residue; no duplicate `link-target-2` Note is created; the Backlink appears.
+
+## Baseline before the follow-through (historical)
 
 After the Note Syntax migration:
 
@@ -293,6 +335,10 @@ npm run build
 - [x] Each candidate was grilled before implementation and `CONTEXT.md` reflects resolved terms.
 - [x] [ADR-0005](./adr/0005-library-read-model.md) records the library read model and passes the three-part ADR test.
 - [x] `npm run check`, `npm run lint`, `npm run test:unit -- --run`, full e2e and `npm run build` pass.
+
+## Next session
+
+Start with the **`[[` Note link picker / library load race** under Known gaps. It is a focused bug fix: confirm the hypothesis, fix the completion/load ordering, add the regression, then run the focused e2e set in parallel followed by the full suite and build.
 
 ## Grilling log
 
