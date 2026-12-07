@@ -1,30 +1,36 @@
 # Architecture follow-up plan
 
 **Source:** [December 2026 architecture review](./architecture-review-2026-12-06.html)
-**Status:** All three remaining Strong candidates complete (2, 4, 3).
+**Status:** All Strong candidates and the `[[` picker race are complete.
 **Goal:** follow through on the review’s Strong candidates without reopening storage, Markdown semantics or the completed Note Syntax migration.
 
 ## Start here (next session)
 
-The Strong-candidate work is complete. The only planned next task is the **`[[` Note link picker / library load race** under Known gaps below. Read that brief first, then these files:
+No planned task remains. The `[[` Note link picker race was fixed on 2026-12-07; see [Progress](#progress) and the updated [brief](#-note-link-picker--library-load-race). The remaining Known gaps are unplanned follow-ups, not a queue.
+
+If you do revisit the editor, the relevant files are:
 
 1. `src/lib/editor/extensions/wysiwygMarkdown/noteLinks.ts`
-2. `src/lib/stores/library.svelte.ts`
-3. `src/lib/components/Editor.svelte` — completion registration and editor lifecycle.
-4. `e2e/links.spec.ts` — the parallel regression.
+2. `src/lib/editor/extensions/index.ts`
+3. `src/lib/stores/library.svelte.ts`
+4. `e2e/links.spec.ts`
 
-Current state: Candidates 1–4 are complete and committed (latest code commit `e42e80c`; the known-gap document update is `528192e`). If `HEAD` differs, run `git log --oneline -10` and treat the newer commits as current. Do not re-implement Candidates 2–4; use their sections for rationale only.
+Current state: Candidates 1–4 and the picker fix are complete and committed. If `HEAD` differs, run `git log --oneline -10` and treat the newer commits as current. Do not re-implement Candidates 2–4; use their sections for rationale only.
 
 Use the [local e2e harness](#local-e2e-harness) below. A normal `npm run test:e2e` can fail to start because the repo often has a Vite dev server running on port 5173; the harness starts a disposable server on 4173 with `--bypass-lock`.
 
-Guardrails:
-
-- Confirm which hypothesis holds before changing the completion or library lifecycle.
-- Do not weaken existing e2e assertions. Adding a regression is allowed.
-- If the fix is test-only, say so explicitly and still add the product-level regression described in the brief if possible.
-- Update this plan’s Progress and Known gaps, then commit the fix separately.
-
 ## Progress
+
+**2026-12-07 — `[[` Note link picker race fixed**
+
+- Confirmed the failure by instrumenting the completion and Enter handler. At the failing keypress the option list was visible, `completionStatus` was `active` and the list was not disabled — but it had opened only ~37ms earlier.
+- Two CodeMirror guards were dropping Enter:
+  1. `interactionDelay` (default 75ms) made `acceptCompletion` decline the key while the picker was newly open.
+  2. Every keystroke started a debounced async re-query, which disabled the still-visible picker for ~100ms.
+- Ruled out the library-load hypothesis: the Note editor only mounts once `library.loading` is false (`notes/[slug]/+page.svelte` shows a loader first), so the picker never queries an empty snapshot on this route.
+- Fix: note-link results now rebuild their options through the `CompletionResult.update` hook in the same transaction as the query change, and the editor autocompletion config sets `interactionDelay: 0` for the local completion sources. `noteLinkTitle` now reuses `library.syntaxFor()` so the synchronous rebuild does not re-parse Markdown.
+- Regression: `e2e/links.spec.ts` now asserts the saved Welcome Markdown contains `[Link Target](/notes/link-target)`, no `[[Link Target` residue remains, exactly one `link-target` Note exists and no `link-target-2` was created.
+- Verified: `npm run check`, `npm run lint`, `npm run test:unit -- --run` (105 tests), focused e2e parallel (8 passed), `e2e/links.spec.ts` stress (25/25 with the fix; 3/20 and 5/25 failed without the two halves), full e2e parallel (53 passed) and `npm run build` (CSP check included).
 
 **2026-12-07 — Candidate 3 complete**
 
@@ -61,6 +67,7 @@ Guardrails:
 
 - **Candidate 1 — Collapse the Markdown scanners into one Note Syntax model.**
   Implemented in `src/lib/noteSyntax/` and wired into every call site. The adapter modules and moved parsing tests are gone. ADR-0004 records the decision.
+- **`[[` Note link picker race.** Fixed in `noteLinks.ts` and the editor autocompletion config; the picker no longer drops Enter while the query is pending. See [Progress](#progress).
 
 ### In scope
 
@@ -78,43 +85,34 @@ Guardrails:
 
 ### Known gaps
 
-- **`[[` Note link picker can race the library load.** See the detailed brief below before starting the next session.
 - **Restore still has two entry points.** `restoreBackup()` and the lower-level `prepareRestore`/`applyRestore` pair offer different guarantees, and the page owns the pre-restore backup policy.
 - **Settings liveQuery errors are still discarded.** The library error surface covers Notes, not the settings subscription.
 - **Coverage still follows environment rather than risk.** ZIP creation and HTML→Markdown remain mostly e2e-only.
 
 #### `[[` Note link picker / library load race
 
-**Status:** known, pre-existing, not started.
+**Status:** fixed on 2026-12-07. Retained as the diagnosis record.
 
-**Symptom:** typing `[[Title` immediately after a route loads can leave the typed text in place instead of inserting `[Title](/notes/slug)`. The editor may show `[[Title` with an auto-inserted `]]`, or the picker may offer only “Create note” for a Note that already exists. The expected Backlink then does not appear.
+**Symptom:** typing `[[Title` immediately after a route loads could leave the typed text in place instead of inserting `[Title](/notes/slug)`. The editor showed `[[Title` with an auto-inserted `]]`, or the picker offered only “Create note” for a Note that already existed. The expected Backlink then did not appear.
 
-**Reproduction:** `e2e/links.spec.ts` fails under parallel workers, while the full suite passes serially. The failure reproduced on the pre-Candidate-2 commit. The failing run left the Welcome Note Markdown as `[[Link Target\n]]` even though the Link Target Note existed in IndexedDB.
+**Reproduction:** `e2e/links.spec.ts` failed under parallel workers, while the full suite passed serially. The failure reproduced on the pre-Candidate-2 commit. The failing run left the Welcome Note Markdown as `[[Link Target\n]]` even though the Link Target Note existed in IndexedDB.
 
 **Affected files:**
 
 - `src/lib/editor/extensions/wysiwygMarkdown/noteLinks.ts` — reads `library.activeNotes`, builds the completion options and applies the link.
+- `src/lib/editor/extensions/index.ts` — autocompletion configuration.
 - `src/lib/stores/library.svelte.ts` — starts the one Notes subscription.
-- `src/routes/+layout.svelte` — calls `startLibrary()` in `onMount`.
 - `e2e/links.spec.ts` — the parallel regression.
 
-**Hypotheses to confirm first:**
+**Hypotheses considered:**
 
 1. The completion runs before the library snapshot arrives, so `activeNotes` is empty and only the “Create note” option exists.
 2. The note option is visible, but the completion is no longer active when Enter is pressed under load; Enter inserts a newline and the bracket-closing extension inserts `]]`.
 3. The test observes a lingering tooltip from an earlier completion state rather than the live one.
 
-**Next-session brief:**
+**Confirmed cause:** hypothesis 2, via two CodeMirror timing guards. At the failing keypress the option list was visible, `completionStatus` was `active` and the list was not disabled, but it had opened ~37ms earlier. The default 75ms `interactionDelay` made `acceptCompletion` decline Enter, and each keystroke also started a debounced async re-query that disabled the still-visible picker for ~100ms. Hypothesis 1 was ruled out because `notes/[slug]/+page.svelte` only mounts `NoteEditor` after `library.loading` becomes false.
 
-1. Reproduce with the focused set and parallel workers:
-   `NO_PROXY='*' npx playwright test e2e/links.spec.ts e2e/rename.spec.ts e2e/bookmarks.spec.ts e2e/search-tags.spec.ts e2e/journal.spec.ts`
-2. Add temporary logging in `noteLinkCompletions` for `library.loading`, `library.activeNotes.length`, the candidate count, option labels and whether `apply` runs. Inspect the saved Markdown after the Enter key.
-3. Choose a fix only after confirming which hypothesis holds:
-   - gate note-link completion while `library.loading`, then reopen or defer;
-   - make the editor wait for the library snapshot before accepting input;
-   - or, if the completion is active but Enter is lost, address the CodeMirror interaction rather than the data.
-4. Add a regression: type `[[Link Target` immediately after load and assert the Markdown becomes `[Link Target](/notes/link-target)`, only one Link Target Note exists, and the Backlink appears.
-5. Re-run the focused set in parallel and the full e2e suite.
+**Resolution:** note-link completions rebuild their options synchronously through `CompletionResult.update`, and `autocompletion` uses `interactionDelay: 0` for the local completion sources. The regression in `e2e/links.spec.ts` checks the saved Markdown, the absence of `[[Title` residue, a single `link-target` Note and the Backlink.
 
 **Acceptance:** the `links` e2e passes in parallel; no `[[Title\n]]` residue; no duplicate `link-target-2` Note is created; the Backlink appears.
 
@@ -363,7 +361,7 @@ kill "$(cat /tmp/my-notes-vite-e2e.pid)" 2>/dev/null || true
 exit $rc
 ```
 
-Omit `--workers=1` when reproducing the `[[` race; run serially when checking unrelated work. Do not kill the user’s existing dev server on 5173.
+Omit `--workers=1` for the focused set; the `[[` race is fixed. Run serially only when diagnosing unrelated flakes. Do not kill the user’s existing dev server on 5173.
 
 ## Acceptance checklist
 
@@ -372,11 +370,12 @@ Omit `--workers=1` when reproducing the `[[` race; run serially when checking un
 - [x] Candidate 3 has one subscription, working selectors, a memoised Note Syntax cache, a visible error surface and an active-only `noteBySlug`.
 - [x] Each candidate was grilled before implementation and `CONTEXT.md` reflects resolved terms.
 - [x] [ADR-0005](./adr/0005-library-read-model.md) records the library read model and passes the three-part ADR test.
+- [x] The `[[` picker accepts Enter immediately after the options appear; the links e2e asserts the saved Markdown, no residue, no duplicate Note and the Backlink.
 - [x] `npm run check`, `npm run lint`, `npm run test:unit -- --run`, full e2e and `npm run build` pass.
 
 ## Next session
 
-Start with the **`[[` Note link picker / library load race** under Known gaps. It is a focused bug fix: confirm the hypothesis, fix the completion/load ordering, add the regression, then run the focused e2e set in parallel followed by the full suite and build. See [Start here](#start-here-next-session) for the read order and the local e2e harness.
+No planned task remains. The remaining [Known gaps](#known-gaps) are optional follow-ups. If one is promoted, use the same per-change pattern: confirm behaviour first, add a regression, run the focused e2e set in parallel followed by the full suite and build, then update this plan.
 
 ## Grilling log
 
