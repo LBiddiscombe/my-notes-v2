@@ -5,7 +5,6 @@ import { readNote } from '#lib/noteSyntax';
 import type { Attachment } from '#lib/types';
 import { todayISO } from '#lib/utils/date';
 import { downloadBlob } from '#lib/utils/download';
-import { getTitle } from '#lib/utils/markdown';
 import { validateBackupManifest, type BackupManifest } from './manifest';
 
 export interface RestoreResult {
@@ -92,7 +91,7 @@ export async function createMarkdownExportBlob(): Promise<Blob> {
 		kind: note.kind,
 		slug: note.slug,
 		journalDate: note.journalDate,
-		title: note.kind === 'page' ? getTitle(note.markdown) : undefined,
+		title: note.kind === 'page' ? readNote(note.markdown).title : undefined,
 		bookmarked: Boolean(note.bookmarked),
 		createdAt: note.createdAt.toISOString(),
 		updatedAt: note.updatedAt.toISOString()

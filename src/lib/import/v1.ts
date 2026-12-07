@@ -6,8 +6,8 @@ import {
 	sanitizeFilename
 } from '#lib/db/attachments';
 import type { Attachment, ImportBatch } from '#lib/types';
+import { readNote } from '#lib/noteSyntax';
 import { normalizeAttachmentMime } from '#lib/utils/attachmentTypes';
-import { getTags } from '#lib/utils/markdown';
 import { slugify } from '#lib/utils/slug';
 import { todayISO, toDate } from '#lib/utils/date';
 import { parseDexieExport } from './dexie-export';
@@ -169,14 +169,18 @@ function textToMarkdown(text: string | undefined): string {
 
 function normalizeLeadingH1(body: string, title: string): string {
 	const trimmed = body.replace(/^\n+/, '');
-	const match = trimmed.match(/^#\s+(.+)\n?/);
+	// Match the leading ATX heading so we can remove or demote just that line.
+	const match = trimmed.match(/^#\s+(.*?)(?:\s+#+\s*)?(?:\r?\n|$)/);
 	if (!match) return trimmed;
 
-	if (match[1].trim().toLowerCase() === title.toLowerCase()) {
+	const heading = readNote(trimmed).title;
+	if (!heading || heading !== match[1].trim()) return trimmed;
+
+	if (heading.toLowerCase() === title.toLowerCase()) {
 		return trimmed.slice(match[0].length).replace(/^\n+/, '');
 	}
 
-	return `## ${match[1]}${trimmed.slice(match[0].length)}`;
+	return `## ${heading}${trimmed.slice(match[0].length)}`;
 }
 
 function addSpaceTag(markdown: string, tag: string, kind: 'page' | 'journal'): string {
@@ -184,7 +188,7 @@ function addSpaceTag(markdown: string, tag: string, kind: 'page' | 'journal'): s
 	if (!rawTag) return markdown;
 
 	const cleanTag = slugify(rawTag);
-	if (!cleanTag || getTags(markdown).includes(cleanTag)) return markdown;
+	if (!cleanTag || readNote(markdown).tags.includes(cleanTag)) return markdown;
 
 	if (kind === 'journal') {
 		return `#${cleanTag}\n\n${markdown}`;

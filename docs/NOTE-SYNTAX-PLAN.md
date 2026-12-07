@@ -1,10 +1,18 @@
 # Note Syntax implementation plan
 
 **Decision:** [ADR-0004](./adr/0004-note-syntax.md)
-**Status:** Step 3 Phase C complete (editor changes). Step 3 Phase D next.
+**Status:** Step 3 Phase D complete (import/export). Step 3 Phase E next.
 **Goal:** replace the scattered Markdown regexes with one pure Note Syntax module for reading and rewriting Markdown, then migrate callers behind thin adapters and delete the adapters.
 
 ## Progress
+
+**2026-12-07 — Step 3 Phase D complete**
+
+- `import/v1.ts` checks existing Tags with `readNote().tags` and reads the leading H1 through `readNote` before removing or demoting it.
+- `backup/backup.ts` derives Markdown-export metadata titles from `readNote().title`; a page without an H1 now omits `title` instead of writing “Untitled Note”.
+- `db/seed.ts` and the seed fixtures are unchanged.
+- Verified: `npm run check`, `npm run lint`, `npm run test:unit -- --run` (116 tests) and targeted e2e `import`, `backup` (8 passed).
+- Next session starts at **Step 3, Phase E — delete adapters and moved tests**.
 
 **2026-12-07 — Step 3 Phase C complete**
 
@@ -236,16 +244,14 @@ Run `readNote` over `src/lib/db/seed/kitchen-sink.md` and assert the title, tags
 
 ## Next session
 
-Start at **Step 3, Phase D**. Route import and export through Note Syntax and remove the remaining metadata title adapter.
+Start at **Step 3, Phase E**. Every call site must use Note Syntax directly before the adapters and their moved parsing tests are deleted.
 
 Read in this order:
 
-1. `src/lib/import/v1.ts` — existing-tag checks and title handling.
-2. `src/lib/backup/backup.ts` — metadata titles and attachment references.
-3. `src/lib/db/seed.ts` and the fixtures — confirm no behaviour change.
-4. Re-run `npm run check`, `npm run lint`, `npm run test:unit -- --run` after Phase D.
-
-Then continue Phase E: delete adapters and moved parsing tests, run the full e2e suite and `npm run build`.
+1. Remaining adapter imports of `utils/markdown.ts`, `utils/backlinks.ts`, `utils/tags.ts`, `utils/tasks.ts` and `utils/markdownImages.ts`.
+2. Routes/components that render titles, tags or excerpts, plus `db/notes.ts`, `db/tags.ts` and `db/tasks.ts`.
+3. Delete the adapter modules and the parsing cases in `markdown.spec.ts`, `backlinks.spec.ts`, `tags.spec.ts`, `tasks.spec.ts` and `markdownImages.spec.ts`; keep domain tests.
+4. Run the full suite: `npm run check`, `npm run lint`, `npm run test:unit -- --run`, `NO_PROXY='*' npm run test:e2e`, `npm run build`.
 
 Constraints to preserve:
 
