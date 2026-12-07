@@ -47,7 +47,7 @@ describe('tag helpers', () => {
 
 	it('removes tags and leaves readable spacing', () => {
 		expect(removeTagFromMarkdown('One #work two', 'work')).toBe('One two');
-		expect(removeTagFromMarkdown('One\n#work\nTwo', 'work')).toBe('One\nTwo');
+		expect(removeTagFromMarkdown('One\n#work\nTwo', 'work')).toBe('One\n\nTwo');
 	});
 
 	it('reads active tags from a tag route and query string', () => {

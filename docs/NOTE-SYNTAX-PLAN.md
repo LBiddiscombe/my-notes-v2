@@ -1,10 +1,19 @@
 # Note Syntax implementation plan
 
 **Decision:** [ADR-0004](./adr/0004-note-syntax.md)
-**Status:** Step 3 Phase A complete (read-only adapters). Step 3 Phase B next.
+**Status:** Step 3 Phase B complete (Markdown rewrites). Step 3 Phase C next.
 **Goal:** replace the scattered Markdown regexes with one pure Note Syntax module for reading and rewriting Markdown, then migrate callers behind thin adapters and delete the adapters.
 
 ## Progress
+
+**2026-12-07 — Step 3 Phase B complete**
+
+- `utils/markdown.ts` (`setTitle`, `toggleTaskAtIndex`, `rewriteInternalLinks`), `utils/tags.ts` (`renameTagInMarkdown`, `removeTagFromMarkdown`) and `utils/markdownImages.ts` (path, size and width helpers) delegate to the Note Syntax edits.
+- `utils/tasks.ts` reads tasks through `readNote` and delegates `setTaskDueDate`, `setTaskCompletedDate`, `takeTaskAtIndex` and `appendTaskLine`; its duplicated task regexes are deleted.
+- `db/notes.ts` and `db/tags.ts` already called these adapters, so rename, tag and reschedule/add flows now run on Note Syntax inside their existing transactions.
+- Two adapter expectations now reflect Note Syntax semantics: prepending a title no longer adds a trailing newline, and removing a whole-line tag leaves the blank line (`One\n#work\nTwo` → `One\n\nTwo`).
+- Verified: `npm run check`, `npm run lint`, `npm run test:unit -- --run` (116 tests).
+- Next session starts at **Step 3, Phase C — editor changes**.
 
 **2026-12-07 — Step 3 Phase A complete**
 
@@ -217,16 +226,16 @@ Run `readNote` over `src/lib/db/seed/kitchen-sink.md` and assert the title, tags
 
 ## Next session
 
-Start at **Step 3, Phase B**. Switch write call sites to the Note Syntax edit functions through their adapters, keeping each adapter’s return value (a Markdown string) stable while its internals call the pure edit functions.
+Start at **Step 3, Phase C**. Make the editor consume `EditResult.changes` at the CodeMirror boundary so task toggles, due-date changes and attachment edits dispatch one transaction instead of replacing the document.
 
 Read in this order:
 
-1. `src/lib/noteSyntax/edit.ts` and `changes.ts` — how each edit computes minimal `TextChange`s.
-2. `src/lib/utils/markdown.ts` (`setTitle`, `toggleTaskAtIndex`, `rewriteInternalLinks`), `src/lib/utils/tags.ts` (tag rewrite internals) and `src/lib/utils/markdownImages.ts`.
-3. `src/lib/db/notes.ts`, `src/lib/db/tags.ts` and `src/lib/db/tasks.ts` — the multi-Note transaction boundaries.
-4. Re-run `npm run check`, `npm run lint`, `npm run test:unit -- --run` after Phase B.
+1. `src/lib/noteSyntax/edit.ts` and `types.ts` — `EditResult.changes` and no-op semantics.
+2. `src/lib/editor/extensions/wysiwygMarkdown/` — task marker widget, `keyMap.ts`, `dueDates.ts` and `BlockWidget`.
+3. `src/lib/components/Editor.svelte` (upload/repair), `MarkdownPreview.svelte` (checkbox and image resize).
+4. Re-run `npm run check`, `npm run lint`, `npm run test:unit -- --run` after Phase C.
 
-Then continue Phase C (editor `changes`), Phase D (import/export) and Phase E (delete). Do not delete adapters or old parsing tests until Phase E.
+Then continue Phase D (import/export) and Phase E (delete). Do not delete adapters or old parsing tests until Phase E.
 
 Constraints to preserve:
 

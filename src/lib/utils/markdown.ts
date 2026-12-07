@@ -1,5 +1,9 @@
-import { readNote } from '#lib/noteSyntax';
-import { todayISO } from './date';
+import {
+	readNote,
+	rewriteInternalLinks as rewriteInternalLinksEdit,
+	setTitle as setTitleEdit,
+	toggleTask as toggleTaskEdit
+} from '#lib/noteSyntax';
 
 /** Returns the first H1 in a Page Note's Markdown, if present. */
 export function getExplicitTitle(markdown: string): string | undefined {
@@ -13,47 +17,17 @@ export function getTitle(markdown: string, fallback = 'Untitled Note'): string {
 
 /** Replaces the first H1, or prepends one if the Markdown has no title. */
 export function setTitle(markdown: string, title: string): string {
-	const cleanTitle = title.trim();
-	if (/^#\s+.*$/m.test(markdown)) {
-		return markdown.replace(/^#\s+.*$/m, `# ${cleanTitle}`);
-	}
-	return `# ${cleanTitle}\n\n${markdown}`.trimEnd() + '\n';
-}
-
-function escapeRegExp(value: string): string {
-	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	return setTitleEdit(markdown, title).markdown;
 }
 
 /** Rewrites Markdown links that point at /notes/<oldSlug>. */
 export function rewriteInternalLinks(markdown: string, oldSlug: string, newSlug: string): string {
-	const pattern = new RegExp(`\\(/notes/${escapeRegExp(oldSlug)}(?=[)#?\\s]|$)`, 'g');
-	return markdown.replace(pattern, `(/notes/${newSlug}`);
+	return rewriteInternalLinksEdit(markdown, oldSlug, newSlug).markdown;
 }
-
-const TASK_LINE_RE = /^(\s*)([-*+]) \[([ xX])\](.*)$/;
-const COMPLETED_RE = /\s*@completed\(\d{4}-\d{2}-\d{2}\)/g;
 
 /** Toggles the nth task checkbox in a Markdown document. */
 export function toggleTaskAtIndex(markdown: string, taskIndex: number): string {
-	let index = -1;
-
-	return markdown
-		.split('\n')
-		.map((line) => {
-			const match = line.match(TASK_LINE_RE);
-			if (!match) return line;
-
-			index += 1;
-			if (index !== taskIndex) return line;
-
-			const [, indent, bullet, state, rest] = match;
-			const nextChecked = state.toLowerCase() !== 'x';
-			let content = rest.replace(COMPLETED_RE, '');
-			if (nextChecked) content = `${content.trimEnd()} @completed(${todayISO()})`;
-
-			return `${indent}${bullet} [${nextChecked ? 'x' : ' '}]${content}`;
-		})
-		.join('\n');
+	return toggleTaskEdit(markdown, taskIndex).markdown;
 }
 
 /** Extracts inline #tags, ignoring code and link destinations. */

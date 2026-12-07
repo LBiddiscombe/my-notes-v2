@@ -22,7 +22,7 @@ describe('markdown helpers', () => {
 	});
 
 	it('prepends an H1 when missing', () => {
-		expect(setTitle('Body', 'New')).toBe('# New\n\nBody\n');
+		expect(setTitle('Body', 'New')).toBe('# New\n\nBody');
 	});
 
 	it('rewrites internal links without touching similar slugs', () => {

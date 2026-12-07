@@ -1,8 +1,6 @@
+import { removeTag as removeTagEdit, renameTag as renameTagEdit } from '#lib/noteSyntax';
 import type { Note } from '#lib/types';
 import { getTags } from './markdown';
-
-const TAG_PATTERN = /(^|[\s(])#([\p{L}\p{N}_-]+)/gu;
-const PROTECTED_PATTERN = /\uE000(\d+)\uE000/g;
 
 export interface TagSummary {
 	tag: string;
@@ -67,45 +65,12 @@ export function activeTagsFromUrl(
 	return [...new Set(tags.filter(Boolean))];
 }
 
-/**
- * Renames a tag in Markdown without touching tags inside code blocks, inline code,
- * link destinations or bare URLs.
- */
+/** Renames a tag in Markdown without touching tags inside code blocks, inline code, link destinations or bare URLs. */
 export function renameTagInMarkdown(markdown: string, from: string, to: string): string {
-	return rewriteTagInMarkdown(markdown, from, normalizeTag(to));
+	return renameTagEdit(markdown, from, to).markdown;
 }
 
 /** Removes a tag from Markdown, leaving the surrounding text intact. */
 export function removeTagFromMarkdown(markdown: string, tag: string): string {
-	return rewriteTagInMarkdown(markdown, tag, null);
-}
-
-function rewriteTagInMarkdown(markdown: string, from: string, to: string | null): string {
-	const source = normalizeTag(from);
-	const target = to === null ? null : normalizeTag(to);
-	if (!source || (target !== null && (!target || !isValidTag(target)))) return markdown;
-
-	const segments: string[] = [];
-	const stash = (value: string) => {
-		const index = segments.push(value) - 1;
-		return `\uE000${index}\uE000`;
-	};
-
-	let text = markdown
-		.replace(/```[\s\S]*?```/g, stash)
-		.replace(/`[^`\n]*`/g, stash)
-		.replace(/\]\([^)]*\)/g, (match) => `]${stash(match.slice(1))}`)
-		.replace(/\bhttps?:\/\/[^\s)]+/g, stash);
-
-	text = text.replace(TAG_PATTERN, (match, prefix: string, tag: string) => {
-		if (tag.toLowerCase() !== source) return match;
-
-		if (to === null) {
-			return prefix === '(' ? '(' : '';
-		}
-
-		return `${prefix}#${to}`;
-	});
-
-	return text.replace(PROTECTED_PATTERN, (_match, index: string) => segments[Number(index)] ?? '');
+	return removeTagEdit(markdown, tag).markdown;
 }
