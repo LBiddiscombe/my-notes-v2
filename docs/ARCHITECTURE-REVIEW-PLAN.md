@@ -4,6 +4,26 @@
 **Status:** All three remaining Strong candidates complete (2, 4, 3).
 **Goal:** follow through on the review’s Strong candidates without reopening storage, Markdown semantics or the completed Note Syntax migration.
 
+## Start here (next session)
+
+The Strong-candidate work is complete. The only planned next task is the **`[[` Note link picker / library load race** under Known gaps below. Read that brief first, then these files:
+
+1. `src/lib/editor/extensions/wysiwygMarkdown/noteLinks.ts`
+2. `src/lib/stores/library.svelte.ts`
+3. `src/lib/components/Editor.svelte` — completion registration and editor lifecycle.
+4. `e2e/links.spec.ts` — the parallel regression.
+
+Current state: Candidates 1–4 are complete and committed (latest code commit `e42e80c`; the known-gap document update is `528192e`). If `HEAD` differs, run `git log --oneline -10` and treat the newer commits as current. Do not re-implement Candidates 2–4; use their sections for rationale only.
+
+Use the [local e2e harness](#local-e2e-harness) below. A normal `npm run test:e2e` can fail to start because the repo often has a Vite dev server running on port 5173; the harness starts a disposable server on 4173 with `--bypass-lock`.
+
+Guardrails:
+
+- Confirm which hypothesis holds before changing the completion or library lifecycle.
+- Do not weaken existing e2e assertions. Adding a regression is allowed.
+- If the fix is test-only, say so explicitly and still add the product-level regression described in the brief if possible.
+- Update this plan’s Progress and Known gaps, then commit the fix separately.
+
 ## Progress
 
 **2026-12-07 — Candidate 3 complete**
@@ -142,6 +162,8 @@ Use the `grill-with-docs` skill **before** each candidate, not during mechanical
 All three Strong candidates and their grilling checkpoints are complete. ADR-0005 records the library read model.
 
 ## Candidate 2 — Note summary and navigation module
+
+> The candidate sections are the pre-implementation design record. Current state is in Progress; use these sections for rationale, not as a description of today’s code.
 
 ### Current evidence
 
@@ -327,6 +349,22 @@ NO_PROXY='*' npm run test:e2e
 npm run build
 ```
 
+### Local e2e harness
+
+If another Vite dev server is already running for this project, Playwright’s webServer command can fail with “Found another Vite dev process”. Start a disposable server on the e2e port instead; Playwright reuses it:
+
+```sh
+nohup env NO_PROXY='*' ./node_modules/.bin/vite dev --port 4173 --host 127.0.0.1 --bypass-lock \
+  > /tmp/my-notes-vite-e2e.log 2>&1 & echo $! > /tmp/my-notes-vite-e2e.pid
+for i in $(seq 1 90); do curl -sf -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
+NO_PROXY='*' npx playwright test e2e/links.spec.ts e2e/rename.spec.ts e2e/bookmarks.spec.ts e2e/search-tags.spec.ts e2e/journal.spec.ts
+rc=$?
+kill "$(cat /tmp/my-notes-vite-e2e.pid)" 2>/dev/null || true
+exit $rc
+```
+
+Omit `--workers=1` when reproducing the `[[` race; run serially when checking unrelated work. Do not kill the user’s existing dev server on 5173.
+
 ## Acceptance checklist
 
 - [x] Candidate 2 owns Note title, href, kind label, excerpt and tags; no duplicated `noteHref` remains.
@@ -338,7 +376,7 @@ npm run build
 
 ## Next session
 
-Start with the **`[[` Note link picker / library load race** under Known gaps. It is a focused bug fix: confirm the hypothesis, fix the completion/load ordering, add the regression, then run the focused e2e set in parallel followed by the full suite and build.
+Start with the **`[[` Note link picker / library load race** under Known gaps. It is a focused bug fix: confirm the hypothesis, fix the completion/load ordering, add the regression, then run the focused e2e set in parallel followed by the full suite and build. See [Start here](#start-here-next-session) for the read order and the local e2e harness.
 
 ## Grilling log
 
