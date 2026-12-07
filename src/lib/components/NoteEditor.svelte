@@ -13,7 +13,7 @@
 		softDeleteNote,
 		undoPageNoteRename
 	} from '#lib/db/notes';
-	import { notesState } from '#lib/stores/notes.svelte';
+	import { library } from '#lib/stores/library.svelte';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import { readNote } from '#lib/noteSyntax';
 	import type { Note } from '#lib/types';
@@ -45,7 +45,7 @@
 	const syntax = $derived(readNote(markdown));
 	const title = $derived(syntax.title ?? 'Untitled Note');
 	const tags = $derived(syntax.tags);
-	const backlinks = $derived(getBacklinks(notesState.notes, note));
+	const backlinks = $derived(getBacklinks(library.activeNotes, note));
 	const statusLabel = $derived(
 		status === 'saving'
 			? 'Saving…'

@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { CalendarDays } from '@lucide/svelte';
 	import JournalDay from '#lib/components/JournalDay.svelte';
-	import { notesState } from '#lib/stores/notes.svelte';
+	import { library } from '#lib/stores/library.svelte';
 	import { eachISODate, shiftISODate, todayISO } from '#lib/utils/date';
 
 	interface Props {
@@ -40,20 +40,10 @@
 
 	const today = todayISO();
 	const days = $derived(eachISODate(windowStart, windowEnd));
-	const journalByDate = $derived.by(() => {
-		const map: Record<string, (typeof notesState.notes)[number]> = {};
-		for (const note of notesState.notes) {
-			if (note.kind === 'journal' && note.journalDate) map[note.journalDate] = note;
-		}
-		return map;
-	});
-	const earliestEntry = $derived.by(() => {
-		const dates = notesState.notes
-			.filter((note) => note.kind === 'journal' && note.journalDate)
-			.map((note) => note.journalDate as string)
-			.sort();
-		return dates[0];
-	});
+	const journalByDate = $derived(library.journalByDate);
+	const earliestEntry = $derived(
+		library.journalNotes.map((note) => note.journalDate as string).sort()[0]
+	);
 	const minStart = $derived(shiftISODate(earliestEntry ?? focusDate, -LOAD_DAYS));
 	const maxEnd = $derived(shiftISODate(today, 365));
 
@@ -177,7 +167,7 @@
 	onDestroy(cancelAnchor);
 
 	$effect(() => {
-		if (notesState.loading || initialized) return;
+		if (library.loading || initialized) return;
 
 		void tick().then(() => {
 			scrollToDate(focusDate);
@@ -223,14 +213,14 @@
 		</div>
 	</div>
 
-	{#if notesState.loading}
+	{#if library.loading}
 		<div class="mx-auto max-w-[52rem] px-4 py-8 text-sm text-stone-400">Loading journal…</div>
 	{:else}
 		<div class="pb-32 print:pb-0">
 			{#each days as date (date)}
 				<JournalDay
 					{date}
-					note={journalByDate[date]}
+					note={journalByDate.get(date)}
 					active={date === activeDate}
 					autofocus={date === activeDate}
 					activationPoint={date === activeDate ? activationPoint : null}

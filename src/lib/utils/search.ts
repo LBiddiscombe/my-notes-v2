@@ -1,4 +1,4 @@
-import { readNote } from '#lib/noteSyntax';
+import { readNote, type NoteSyntax } from '#lib/noteSyntax';
 import type { Note } from '#lib/types';
 import { formatJournalDate } from './date';
 import { noteHref, noteTitle } from './noteSummary';
@@ -14,6 +14,10 @@ export interface NoteSearchResult {
 	score: number;
 }
 
+export type SyntaxAccessor = (note: Note) => NoteSyntax;
+
+const readSyntax: SyntaxAccessor = (note) => readNote(note.markdown);
+
 export function getNoteSnippet(note: Note, maxLength = 180): string {
 	return readNote(note.markdown).plainText.slice(0, maxLength);
 }
@@ -25,7 +29,8 @@ export function getNoteSnippet(note: Note, maxLength = 180): string {
 export function searchNotes(
 	notes: Note[],
 	query: string,
-	selectedTags: string[] = []
+	selectedTags: string[] = [],
+	syntaxFor: SyntaxAccessor = readSyntax
 ): NoteSearchResult[] {
 	const term = query.trim().replace(/^#/, '').toLowerCase();
 	if (!term) return [];
@@ -34,7 +39,7 @@ export function searchNotes(
 	const results: NoteSearchResult[] = [];
 
 	for (const note of notes) {
-		const syntax = readNote(note.markdown);
+		const syntax = syntaxFor(note);
 		const tags = syntax.tags;
 		if (required.length > 0 && !required.every((tag) => tags.includes(tag))) continue;
 

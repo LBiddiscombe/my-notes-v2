@@ -3,7 +3,7 @@
 	import { formatDistanceToNow } from 'date-fns';
 	import { CalendarDays, FileText, Star, StarOff } from '@lucide/svelte';
 	import { setNoteBookmarked } from '#lib/db/notes';
-	import { notesState } from '#lib/stores/notes.svelte';
+	import { library } from '#lib/stores/library.svelte';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import type { Note } from '#lib/types';
 	import { noteHref, noteTitle, summariseNote } from '#lib/utils/noteSummary';
@@ -11,15 +11,13 @@
 	let removing = $state<number | null>(null);
 
 	const bookmarks = $derived(
-		notesState.notes
-			.filter((note) => note.bookmarked)
-			.sort((a, b) => {
-				if (a.kind !== b.kind) return a.kind === 'page' ? -1 : 1;
-				if (a.kind === 'journal') {
-					return (b.journalDate ?? '').localeCompare(a.journalDate ?? '');
-				}
-				return noteTitle(a).localeCompare(noteTitle(b));
-			})
+		library.bookmarks.sort((a, b) => {
+			if (a.kind !== b.kind) return a.kind === 'page' ? -1 : 1;
+			if (a.kind === 'journal') {
+				return (b.journalDate ?? '').localeCompare(a.journalDate ?? '');
+			}
+			return noteTitle(a).localeCompare(noteTitle(b));
+		})
 	);
 
 	async function removeBookmark(note: Note) {
@@ -53,7 +51,7 @@
 		</div>
 
 		<div class="mt-8">
-			{#if notesState.loading}
+			{#if library.loading}
 				<div
 					class="rounded-2xl border border-dashed border-stone-200 px-6 py-10 text-sm text-stone-400 dark:border-stone-800"
 				>

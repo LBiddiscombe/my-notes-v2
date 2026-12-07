@@ -1,4 +1,4 @@
-import { readNote } from '#lib/noteSyntax';
+import { readNote, type NoteSyntax } from '#lib/noteSyntax';
 import type { Note } from '#lib/types';
 import { shiftISODate, todayISO } from './date';
 import { normalizeTag } from './tags';
@@ -46,12 +46,12 @@ export interface UpcomingTaskGroup {
 }
 
 /** All tasks in one Note, with its Journal Date as the Planned Day. */
-export function getNoteTasks(note: Note): Task[] {
+export function getNoteTasks(note: Note, syntax?: NoteSyntax): Task[] {
 	const noteKey = getNoteKey(note);
-	const syntax = readNote(note.markdown);
+	const noteSyntax = syntax ?? readNote(note.markdown);
 	const plannedDay = note.kind === 'journal' ? note.journalDate : undefined;
 
-	return syntax.tasks.map((task) => ({
+	return noteSyntax.tasks.map((task) => ({
 		line: task.line,
 		taskIndex: task.index,
 		indent: task.indent,
@@ -62,14 +62,19 @@ export function getNoteTasks(note: Note): Task[] {
 		completedDate: task.completedDate,
 		key: `${noteKey}:${task.line}`,
 		note,
-		tags: syntax.tags,
+		tags: noteSyntax.tags,
 		plannedDay
 	}));
 }
 
 /** All tasks across active Notes; Trashed Notes are excluded. */
-export function collectTasks(notes: Note[]): Task[] {
-	return notes.filter((note) => !note.deletedAt).flatMap(getNoteTasks);
+export function collectTasks(
+	notes: Note[],
+	syntaxFor: (note: Note) => NoteSyntax = (note) => readNote(note.markdown)
+): Task[] {
+	return notes
+		.filter((note) => !note.deletedAt)
+		.flatMap((note) => getNoteTasks(note, syntaxFor(note)));
 }
 
 export function isOverdue(task: Task, today = todayISO()): boolean {

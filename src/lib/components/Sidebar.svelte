@@ -17,7 +17,7 @@
 		X
 	} from '@lucide/svelte';
 	import { formatDistanceToNow } from 'date-fns';
-	import { notesState } from '#lib/stores/notes.svelte';
+	import { library } from '#lib/stores/library.svelte';
 	import { settingsState } from '#lib/stores/settings.svelte';
 	import type { Note } from '#lib/types';
 	import { isBackupStale } from '#lib/utils/backupStatus';
@@ -47,10 +47,12 @@
 		{ title: 'Trash', href: '/trash' as const, icon: Trash2 }
 	];
 
-	const pageNotes = $derived(notesState.notes.filter((note) => note.kind === 'page'));
-	const bookmarks = $derived(notesState.notes.filter((note) => note.bookmarked));
+	const pageNotes = $derived(library.pageNotes);
+	const bookmarks = $derived(library.bookmarks);
 	const filterTags = $derived(activeTagsFromUrl(page.url.pathname, page.url.searchParams));
-	const searchResults = $derived(searchNotes(notesState.notes, debouncedQuery, filterTags));
+	const searchResults = $derived(
+		searchNotes(library.activeNotes, debouncedQuery, filterTags, library.syntaxFor)
+	);
 	const isSearching = $derived(debouncedQuery.trim().length > 0);
 	const needsBackup = $derived(!settingsState.loading && isBackupStale(settingsState.lastBackupAt));
 
@@ -62,11 +64,7 @@
 		return () => clearTimeout(timer);
 	});
 
-	const journalDates = $derived(
-		notesState.notes
-			.filter((note) => note.kind === 'journal' && note.journalDate)
-			.map((note) => note.journalDate as string)
-	);
+	const journalDates = $derived(library.journalNotes.map((note) => note.journalDate as string));
 
 	function isActive(href: string) {
 		return page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
@@ -257,7 +255,7 @@
 		</div>
 
 		<div class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-4">
-			{#if notesState.loading}
+			{#if library.loading}
 				<p class="px-2 py-3 text-sm text-stone-400">Loading notes…</p>
 			{:else if isSearching}
 				{#if filterTags.length > 0}

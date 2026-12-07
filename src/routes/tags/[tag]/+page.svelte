@@ -4,8 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { formatDistanceToNow } from 'date-fns';
 	import { CalendarDays, FileText, Star, Tags } from '@lucide/svelte';
-	import { notesState } from '#lib/stores/notes.svelte';
-	import { readNote } from '#lib/noteSyntax';
+	import { library } from '#lib/stores/library.svelte';
 	import { noteHref, summariseNote } from '#lib/utils/noteSummary';
 	import { normalizeTag } from '#lib/utils/tags';
 
@@ -15,16 +14,16 @@
 	);
 	const selectedTags = $derived([...new Set([tag, ...extraTags].filter(Boolean))]);
 	const taggedNotes = $derived(
-		notesState.notes.filter((note) => {
-			const noteTags = readNote(note.markdown).tags;
+		library.activeNotes.filter((note) => {
+			const noteTags = library.syntaxFor(note).tags;
 			return selectedTags.every((item) => noteTags.includes(item));
 		})
 	);
 	const relatedTags = $derived(
 		[
 			...new Set(
-				notesState.notes
-					.map((note) => readNote(note.markdown).tags)
+				library.activeNotes
+					.map((note) => library.syntaxFor(note).tags)
 					.filter((noteTags) => noteTags.includes(tag))
 					.flat()
 			)
@@ -100,7 +99,7 @@
 		{/if}
 
 		<div class="mt-8">
-			{#if notesState.loading}
+			{#if library.loading}
 				<div
 					class="rounded-2xl border border-dashed border-stone-200 px-6 py-10 text-sm text-stone-400 dark:border-stone-800"
 				>
@@ -129,7 +128,10 @@
 			{:else}
 				<ul class="grid gap-3 sm:grid-cols-2">
 					{#each taggedNotes as note (note.id)}
-						{@const summary = summariseNote(note, { excerptLength: 180 })}
+						{@const summary = summariseNote(note, {
+							syntax: library.syntaxFor(note),
+							excerptLength: 180
+						})}
 						{@const title = summary.title}
 						{@const excerpt = summary.excerpt}
 						{@const tags = summary.tags}

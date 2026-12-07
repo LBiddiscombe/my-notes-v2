@@ -1,46 +1,22 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
-	import { liveQuery } from 'dexie';
 	import { formatDistanceToNow } from 'date-fns';
 	import { CalendarDays, FileText, Loader2, RotateCcw, Trash2, X } from '@lucide/svelte';
-	import { db } from '#lib/db/db';
 	import { emptyTrash, permanentlyDeleteNote, restoreNote } from '#lib/db/notes';
+	import { library } from '#lib/stores/library.svelte';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import type { Note } from '#lib/types';
 	import { focusTrap } from '#lib/utils/focusTrap';
 	import { noteTitle } from '#lib/utils/noteSummary';
-	import { readNote } from '#lib/noteSyntax';
 
 	const RETENTION_DAYS = 30;
 
-	let notes = $state<Note[]>([]);
-	let loading = $state(true);
+	const notes = $derived(library.trashedNotes);
+	const loading = $derived(library.loading);
 	let busy = $state<number | 'all' | null>(null);
 	let confirmState = $state<{ mode: 'one' | 'all'; note?: Note } | null>(null);
 	let error = $state('');
-	let subscription: { unsubscribe: () => void } | undefined;
 
 	const total = $derived(notes.length);
-
-	onMount(() => {
-		subscription = liveQuery(async () => {
-			const all = await db.notes.toArray();
-			return all
-				.filter((note) => note.deletedAt)
-				.sort((a, b) => b.deletedAt!.getTime() - a.deletedAt!.getTime());
-		}).subscribe({
-			next: (next) => {
-				notes = next;
-				loading = false;
-			},
-			error: (cause) => {
-				error = cause instanceof Error ? cause.message : String(cause);
-				loading = false;
-			}
-		});
-	});
-
-	onDestroy(() => subscription?.unsubscribe());
 
 	function noteIcon(note: Note) {
 		return note.kind === 'journal' ? CalendarDays : FileText;
@@ -171,7 +147,7 @@
 										<p
 											class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-stone-500 dark:text-stone-400"
 										>
-											{readNote(note.markdown).plainText.slice(0, 140)}
+											{library.syntaxFor(note).plainText.slice(0, 140)}
 										</p>
 										<p class="mt-1.5 text-[11px] text-stone-400 dark:text-stone-500">
 											{note.kind === 'journal' ? 'Journal entry' : 'Page note'} · deleted

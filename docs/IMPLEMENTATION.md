@@ -49,7 +49,7 @@
 
 ### M3 — Tasks
 
-- Task parser (`src/lib/utils/tasks.ts`): checklist lines with `-`/`*`/`+`, nesting, `@due(...)` and `@completed(...)`, fenced-code exclusion and CRLF handling.
+- Task parsing from Note Syntax (`readNote`): checklist lines with `-`/`*`/`+`, nesting, `@due(...)` and `@completed(...)`, fenced-code exclusion and CRLF handling.
 - Derived tasks from active Notes with source Note, Tags and Planned Day.
 - Bucket (`today` / `upcoming` / `no-date` / `completed`), overdue and carried-over helpers.
 - Tasks view (`/tasks`): Today groups (Overdue, Due today, Planned today, Carried over) with Upcoming shown beneath them by default, plus dedicated Upcoming, No date, and Completed filters (Any time / 7 days / 30 days).
@@ -59,7 +59,7 @@
 - Typing `@` on a task line offers Today / Tomorrow / In 3 days / In a week plus a custom Due Date dialog. `@` no longer opens the Internal Link picker; `[[` is the link trigger.
 - Reschedule a carried-over task to another Journal day: the Markdown line is moved transactionally, the target entry is created when missing, and the source entry is deleted if it becomes empty.
 - Add Task dialog appends a new `- [ ]` task to a chosen future Journal day.
-- 27 unit tests in `src/lib/utils/tasks.spec.ts`, plus 10 Tasks e2e tests.
+- Task grouping, bucket, filter and carried-over unit tests, plus 10 Tasks e2e tests.
 
 ### M4 — Safety & Polish
 
@@ -269,6 +269,8 @@ Ordered so each step ships independently and ends with checks plus tests. All st
 - `src/lib/db/notes.ts` — Note CRUD, rename, soft delete, restore, permanent delete and Trash expiry.
 - `src/lib/db/settings.ts` — key/value settings, last backup time and local-only setting keys.
 - `src/lib/stores/settings.svelte.ts` — live last-backup state and theme preference.
+- `src/lib/stores/library.svelte.ts` — one Note subscription, derived buckets and the Note Syntax cache.
+- `src/lib/utils/librarySelectors.ts` — pure Note bucket, tag summary and task selectors.
 - `src/lib/utils/storage.ts` — persistent-storage request, storage status/quota and byte formatting.
 - `src/lib/utils/backupStatus.ts` — 7-day backup reminder rule.
 - `src/lib/utils/focusTrap.ts` — dialog Tab containment and focus restoration.

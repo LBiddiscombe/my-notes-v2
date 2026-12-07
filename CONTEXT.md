@@ -38,6 +38,10 @@ _Avoid_: document model, note document, AST, parser output
 The display facts for a Note: its Title or Journal Date, where it lives, a short excerpt, its Tags, and whether it is a Page Note or Journal Entry.
 _Avoid_: note card, preview, metadata
 
+**Library**:
+The collection of all Notes in this browser, including Notes in Trash.
+_Avoid_: database, storage, workspace
+
 ### Organisation
 
 **Tag**:

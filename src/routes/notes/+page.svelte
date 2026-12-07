@@ -5,8 +5,7 @@
 	import { formatDistanceToNow } from 'date-fns';
 	import { FileText, Plus, Sparkles, Star, X } from '@lucide/svelte';
 	import NewNoteDialog from '#lib/components/NewNoteDialog.svelte';
-	import { notesState } from '#lib/stores/notes.svelte';
-	import { readNote } from '#lib/noteSyntax';
+	import { library } from '#lib/stores/library.svelte';
 	import { noteHref, summariseNote } from '#lib/utils/noteSummary';
 	import { searchNotes } from '#lib/utils/search';
 	import { filterNotesByTags, normalizeTag } from '#lib/utils/tags';
@@ -17,14 +16,14 @@
 	const activeTags = $derived(
 		(page.url.searchParams.get('tags') ?? '').split(',').map(normalizeTag).filter(Boolean)
 	);
-	const pageNotes = $derived(notesState.notes.filter((note) => note.kind === 'page'));
+	const pageNotes = $derived(library.pageNotes);
 	const allTags = $derived(
-		[...new Set(pageNotes.flatMap((note) => readNote(note.markdown).tags))].sort()
+		[...new Set(pageNotes.flatMap((note) => library.syntaxFor(note).tags))].sort()
 	);
 	const tagOptions = $derived([...new Set([...allTags, ...activeTags])].sort());
 	const visibleCards = $derived.by(() => {
 		if (searchQuery) {
-			return searchNotes(pageNotes, searchQuery, activeTags).map((result) => ({
+			return searchNotes(pageNotes, searchQuery, activeTags, library.syntaxFor).map((result) => ({
 				note: result.note,
 				title: result.title,
 				excerpt: result.snippet,
@@ -32,8 +31,11 @@
 			}));
 		}
 
-		return filterNotesByTags(pageNotes, activeTags).map((note) => {
-			const summary = summariseNote(note, { excerptLength: 180 });
+		return filterNotesByTags(pageNotes, activeTags, library.syntaxFor).map((note) => {
+			const summary = summariseNote(note, {
+				syntax: library.syntaxFor(note),
+				excerptLength: 180
+			});
 			return {
 				note,
 				title: summary.title,
@@ -147,7 +149,7 @@
 		{/if}
 
 		<div class="mt-8">
-			{#if notesState.loading}
+			{#if library.loading}
 				<div
 					class="rounded-2xl border border-dashed border-stone-200 px-6 py-10 text-sm text-stone-400 dark:border-stone-800"
 				>

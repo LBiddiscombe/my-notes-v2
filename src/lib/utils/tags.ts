@@ -1,10 +1,14 @@
-import { readNote } from '#lib/noteSyntax';
+import { readNote, type NoteSyntax } from '#lib/noteSyntax';
 import type { Note } from '#lib/types';
 
 export interface TagSummary {
 	tag: string;
 	count: number;
 }
+
+export type SyntaxAccessor = (note: Note) => NoteSyntax;
+
+const readSyntax: SyntaxAccessor = (note) => readNote(note.markdown);
 
 /** Canonical form of a tag: no leading #, trimmed and lower-case. */
 export function normalizeTag(tag: string): string {
@@ -16,21 +20,26 @@ export function isValidTag(tag: string): boolean {
 }
 
 /** Selected tags narrow results with AND. */
-export function filterNotesByTags(notes: Note[], tags: string[]): Note[] {
+export function filterNotesByTags(
+	notes: Note[],
+	tags: string[],
+	syntaxFor: SyntaxAccessor = readSyntax
+): Note[] {
 	const required = tags.map(normalizeTag).filter(Boolean);
 	if (required.length === 0) return notes;
 
 	return notes.filter((note) => {
-		const noteTags = readNote(note.markdown).tags;
+		const noteTags = syntaxFor(note).tags;
 		return required.every((tag) => noteTags.includes(tag));
 	});
 }
 
-export function getTagSummaries(notes: Note[]): TagSummary[] {
+/** Counts Tags across Notes, using the caller's Note Syntax cache when supplied. */
+export function summariseTags(notes: Note[], syntaxFor: SyntaxAccessor = readSyntax): TagSummary[] {
 	const counts = new Map<string, number>();
 
 	for (const note of notes) {
-		for (const tag of readNote(note.markdown).tags) {
+		for (const tag of syntaxFor(note).tags) {
 			counts.set(tag, (counts.get(tag) ?? 0) + 1);
 		}
 	}
@@ -38,6 +47,10 @@ export function getTagSummaries(notes: Note[]): TagSummary[] {
 	return [...counts.entries()]
 		.map(([tag, count]) => ({ tag, count }))
 		.sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+
+export function getTagSummaries(notes: Note[]): TagSummary[] {
+	return summariseTags(notes);
 }
 
 /** Tags from the current URL: a /tags/:tag route plus any ?tags=a,b selection. */

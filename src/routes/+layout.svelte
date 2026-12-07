@@ -5,7 +5,7 @@
 	import type { LayoutProps } from './$types';
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import Notice from '#lib/components/Notice.svelte';
-	import { startNotes } from '#lib/stores/notes.svelte';
+	import { library, startLibrary } from '#lib/stores/library.svelte';
 	import { startSettings } from '#lib/stores/settings.svelte';
 	import { startInstallPrompt } from '#lib/stores/install.svelte';
 	import { seedIfEmpty } from '#lib/db/seed';
@@ -29,7 +29,7 @@
 			console.error('Unable to purge expired Trash', error);
 		}
 		void ensurePersistentStorageRequested();
-		startNotes();
+		startLibrary();
 		startSettings();
 	});
 </script>
@@ -60,6 +60,15 @@
 			</button>
 			<span class="text-sm font-semibold tracking-tight">My Notes</span>
 		</header>
+
+		{#if library.error}
+			<div
+				class="border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300 print:hidden"
+				role="alert"
+			>
+				Unable to load your library. {library.error}
+			</div>
+		{/if}
 
 		<main class="app-main min-h-0 flex-1 overflow-hidden print:block print:overflow-visible">
 			{@render children()}

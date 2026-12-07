@@ -2,12 +2,11 @@
 	import { resolve } from '$app/paths';
 	import { Loader2, Pencil, Tag, Tags, Trash2, X } from '@lucide/svelte';
 	import { deleteTag, renameTag } from '#lib/db/tags';
-	import { notesState } from '#lib/stores/notes.svelte';
+	import { library } from '#lib/stores/library.svelte';
 	import { focusTrap } from '#lib/utils/focusTrap';
 	import { showNotice } from '#lib/stores/notice.svelte';
-	import { readNote } from '#lib/noteSyntax';
 	import { noteTitle } from '#lib/utils/noteSummary';
-	import { getTagSummaries, isValidTag, normalizeTag } from '#lib/utils/tags';
+	import { isValidTag, normalizeTag } from '#lib/utils/tags';
 
 	let renameTarget = $state<string | null>(null);
 	let renameValue = $state('');
@@ -15,15 +14,15 @@
 	let busy = $state(false);
 	let error = $state('');
 
-	const tags = $derived(getTagSummaries(notesState.notes));
+	const tags = $derived(library.tagSummaries);
 	const renameAffected = $derived(
 		renameTarget
-			? notesState.notes.filter((note) => readNote(note.markdown).tags.includes(renameTarget!))
+			? library.activeNotes.filter((note) => library.syntaxFor(note).tags.includes(renameTarget!))
 			: []
 	);
 	const deleteAffected = $derived(
 		deleteTarget
-			? notesState.notes.filter((note) => readNote(note.markdown).tags.includes(deleteTarget!))
+			? library.activeNotes.filter((note) => library.syntaxFor(note).tags.includes(deleteTarget!))
 			: []
 	);
 	const renameDestination = $derived(normalizeTag(renameValue));
@@ -115,13 +114,13 @@
 			<h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight">Tags</h1>
 			<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
 				{tags.length}
-				{tags.length === 1 ? 'tag' : 'tags'} across {notesState.notes.length}
-				{notesState.notes.length === 1 ? 'note' : 'notes'}
+				{tags.length === 1 ? 'tag' : 'tags'} across {library.activeNotes.length}
+				{library.activeNotes.length === 1 ? 'note' : 'notes'}
 			</p>
 		</div>
 
 		<div class="mt-8">
-			{#if notesState.loading}
+			{#if library.loading}
 				<div
 					class="rounded-2xl border border-dashed border-stone-200 px-6 py-10 text-sm text-stone-400 dark:border-stone-800"
 				>

@@ -5,7 +5,7 @@
 	import TaskRow from '#lib/components/TaskRow.svelte';
 	import { saveNoteMarkdown } from '#lib/db/notes';
 	import { rescheduleTask } from '#lib/db/tasks';
-	import { notesState } from '#lib/stores/notes.svelte';
+	import { library } from '#lib/stores/library.svelte';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import {
 		setTaskCompletedDate,
@@ -14,7 +14,6 @@
 	} from '#lib/noteSyntax';
 	import { formatJournalDate, todayISO } from '#lib/utils/date';
 	import {
-		collectTasks,
 		filterTasksByTags,
 		getCompletedTasks,
 		getNoDateTasks,
@@ -50,7 +49,7 @@
 	let busyKey = $state<string | null>(null);
 	let showAddTask = $state(false);
 
-	const allTasks = $derived(collectTasks(notesState.notes));
+	const allTasks = $derived(library.tasks);
 	const tagOptions = $derived([...new Set([...getTaskTags(allTasks), ...activeTags])].sort());
 	const filteredTasks = $derived(filterTasksByTags(allTasks, activeTags));
 	const todayGroups = $derived(
@@ -303,7 +302,7 @@
 		{/if}
 
 		<div class="mt-6">
-			{#if notesState.loading}
+			{#if library.loading}
 				<div
 					class="rounded-2xl border border-dashed border-stone-200 px-6 py-10 text-sm text-stone-400 dark:border-stone-800"
 				>

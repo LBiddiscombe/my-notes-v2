@@ -3,42 +3,12 @@
 	import { resolve } from '$app/paths';
 	import { FileQuestion, Loader2 } from '@lucide/svelte';
 	import NoteEditor from '#lib/components/NoteEditor.svelte';
-	import { getNoteBySlug } from '#lib/db/notes';
-	import { notesState } from '#lib/stores/notes.svelte';
-	import type { Note } from '#lib/types';
-
-	let note = $state<Note | undefined>(undefined);
-	let loading = $state(true);
+	import { library } from '#lib/stores/library.svelte';
 
 	const slug = $derived(page.params.slug ?? '');
 	const focus = $derived(page.url.searchParams.has('focus'));
-
-	$effect(() => {
-		if (notesState.loading) return;
-
-		const currentSlug = slug;
-		let cancelled = false;
-
-		loading = true;
-		note = undefined;
-
-		getNoteBySlug(currentSlug)
-			.then((found) => {
-				if (cancelled) return;
-				note = found && !found.deletedAt ? found : undefined;
-				loading = false;
-			})
-			.catch((error) => {
-				console.error('Unable to load note', error);
-				if (cancelled) return;
-				note = undefined;
-				loading = false;
-			});
-
-		return () => {
-			cancelled = true;
-		};
-	});
+	const loading = $derived(library.loading);
+	const note = $derived(library.noteBySlug(slug));
 </script>
 
 {#if loading}

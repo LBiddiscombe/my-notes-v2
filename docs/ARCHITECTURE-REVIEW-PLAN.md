@@ -1,10 +1,21 @@
 # Architecture follow-up plan
 
 **Source:** [December 2026 architecture review](./architecture-review-2026-12-06.html)
-**Status:** Candidate 4 complete (attachment reference/render). Planning Candidate 3.
+**Status:** All three remaining Strong candidates complete (2, 4, 3).
 **Goal:** follow through on the review’s Strong candidates without reopening storage, Markdown semantics or the completed Note Syntax migration.
 
 ## Progress
+
+**2026-12-07 — Candidate 3 complete**
+
+- Added `src/lib/utils/librarySelectors.ts` with pure active/page/journal/bookmark/trash selectors, `journalByDate`, `tagSummaries` and `tasks`.
+- Added `src/lib/stores/library.svelte.ts`: one `db.notes` subscription, derived buckets, active-only `noteBySlug`/`journalEntry`, layout error state and an internal `id:updatedAt` Note Syntax cache.
+- Replaced `notesState` and its duplicate `liveQuery`; Trash now uses the same snapshot.
+- Migrated the layout, Sidebar, Notes, Bookmarks, Tags, Journal, Tasks, Trash, Note detail route, NoteEditor backlinks and the link picker.
+- `searchNotes`, `filterNotesByTags`, `summariseTags`, `getNoteTasks` and `collectTasks` accept an optional syntax accessor so the index cache is reused.
+- Added ADR-0005 and `librarySelectors.spec.ts`.
+- Verified: `npm run check`, `npm run lint`, `npm run test:unit -- --run` (105 tests), full e2e serial (53 passed) and `npm run build` (CSP check included).
+- Known pre-existing flake remains: under parallel e2e load the `[[` picker can run before the library has loaded. Reproduced before Candidate 2; full verification was run serially.
 
 **2026-12-07 — Candidate 4 complete**
 
@@ -86,7 +97,7 @@ Use the `grill-with-docs` skill **before** each candidate, not during mechanical
 | Grill 3    | Before Candidate 3                      | Index ownership, subscription shape, cache and error contract. |
 | Grill 4    | Only if Candidate 5, 6 or 7 is promoted | Session lifecycle, command port or Note union.                 |
 
-Grill 1, Candidate 2, Grill 2 and Candidate 4 are complete. Grill 3 is next, before Candidate 3.
+All three Strong candidates and their grilling checkpoints are complete. ADR-0005 records the library read model.
 
 ## Candidate 2 — Note summary and navigation module
 
@@ -278,10 +289,10 @@ npm run build
 
 - [x] Candidate 2 owns Note title, href, kind label, excerpt and tags; no duplicated `noteHref` remains.
 - [x] Candidate 4 has one attachment reference parser and one render adapter; editor HTML is sanitized.
-- [ ] Candidate 3 has one subscription, working selectors, a memoised Note Syntax cache, a visible error surface and an active-only `noteBySlug`.
-- [ ] Each candidate was grilled before implementation and `CONTEXT.md` reflects resolved terms.
-- [ ] Any ADR is justified by the three-part test and linked from this plan.
-- [ ] `npm run check`, `npm run lint`, `npm run test:unit -- --run`, full e2e and `npm run build` pass.
+- [x] Candidate 3 has one subscription, working selectors, a memoised Note Syntax cache, a visible error surface and an active-only `noteBySlug`.
+- [x] Each candidate was grilled before implementation and `CONTEXT.md` reflects resolved terms.
+- [x] [ADR-0005](./adr/0005-library-read-model.md) records the library read model and passes the three-part ADR test.
+- [x] `npm run check`, `npm run lint`, `npm run test:unit -- --run`, full e2e and `npm run build` pass.
 
 ## Grilling log
 
@@ -312,4 +323,13 @@ Record decisions here as the sessions resolve them.
 
 ### Candidate 3
 
-- Pending.
+- Subscription confirmed: one `db.notes.toArray()` snapshot with active, page, journal, bookmark and trashed buckets.
+- Module shape confirmed: `src/lib/stores/library.svelte.ts` exporting one `library` object with getter properties, plus pure selector helpers for tests.
+- Cache confirmed: internal `Map<id:updatedAt, NoteSyntax>`, pruned to the current snapshot; `library.syntaxFor(note)` is the only accessor.
+- Selector surface confirmed: one `library` object with bucket getters, `journalByDate` as a `ReadonlyMap`, and `tagSummaries`/`tasks` moved into the index.
+- `notesState` confirmed: replace it outright with `library`/`startLibrary`; update all imports.
+- Error surface confirmed: one library-error banner in `src/routes/+layout.svelte`.
+- Note detail route confirmed: resolve reactively through `library.noteBySlug`; the mounted editor keeps its local draft; active-only by default.
+- Search integration confirmed: `searchNotes` accepts an optional `syntaxFor(note)` accessor; the library passes its cache.
+- ADR confirmed: add ADR-0005 — the library is the app’s read model over Notes.
+- Status: implemented and verified (see Progress).

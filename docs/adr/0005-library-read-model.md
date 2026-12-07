@@ -1,0 +1,9 @@
+# The library is the read model over Notes
+
+**Status:** accepted
+
+IndexedDB remains the source of truth, but every route was deriving its own view of Notes through a separate `liveQuery`, a one-shot database query or a full array scan. `notesState` duplicated `listNotes`, Trash duplicated `listTrashedNotes`, the Note detail route ignored the store, and every reactive pass re-parsed Markdown. v2 introduces one **library** module: it subscribes once to all Notes, exposes active, page, journal, bookmark and trashed buckets, resolves a Note by Slug, and owns a process-local Note Syntax cache. The cache is keyed by `id:updatedAt`, pruned to the current snapshot and never persisted. Routes and components consume the library instead of Dexie; search stays a pure ranking function but accepts the library’s `syntaxFor` accessor. One layout banner surfaces subscription errors. A mounted editor keeps its local draft and is not overwritten by library updates.
+
+**Considered options:** per-route `liveQuery` calls and local derivation (rejected: duplicate subscriptions, repeated scans and no shared cache); separate active and trashed stores (rejected: split ownership and two invalidation paths); caching inside Note Syntax (rejected: the reader stays pure and uncached); syncing external Markdown into a mounted editor (rejected: conflicts with local drafts and risks data loss); moving search ranking into the library (rejected: ranking is a pure function and the index should only supply facts).
+
+**Consequences:** the library holds active and trashed Notes in memory; the cache must be invalidated whenever a write changes `updatedAt`; Note Syntax remains pure and can be called without the library; ADR-0002 stays intact because the Journal still has exactly one live editor; imports, deletes and renames become visible to open routes without a reload.

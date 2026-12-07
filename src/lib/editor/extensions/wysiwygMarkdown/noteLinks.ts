@@ -1,6 +1,6 @@
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete';
 import { createPageNote } from '#lib/db/notes';
-import { notesState } from '#lib/stores/notes.svelte';
+import { library } from '#lib/stores/library.svelte';
 import type { Note } from '#lib/types';
 import { noteHref, noteTitle } from '#lib/utils/noteSummary';
 
@@ -15,7 +15,7 @@ export function noteLinkCompletions(context: CompletionContext): CompletionResul
 	if (!match) return null;
 
 	const query = match.query.toLowerCase();
-	const candidates = notesState.notes
+	const candidates = library.activeNotes
 		.filter((note) => noteLinkTitle(note).toLowerCase().includes(query))
 		.slice(0, 40);
 
