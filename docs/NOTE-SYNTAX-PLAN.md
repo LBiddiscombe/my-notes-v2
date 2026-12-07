@@ -1,10 +1,19 @@
 # Note Syntax implementation plan
 
 **Decision:** [ADR-0004](./adr/0004-note-syntax.md)
-**Status:** Step 1 complete (module + tests). Step 2/3 call-site migration next.
+**Status:** Step 3 Phase A complete (read-only adapters). Step 3 Phase B next.
 **Goal:** replace the scattered Markdown regexes with one pure Note Syntax module for reading and rewriting Markdown, then migrate callers behind thin adapters and delete the adapters.
 
 ## Progress
+
+**2026-12-07 — Step 3 Phase A complete**
+
+- `utils/markdown.ts` (`getExplicitTitle`, `getTitle`, `getTags`, `getExcerpt`), `utils/backlinks.ts` (`getInternalLinks`) and `utils/search.ts` (title, tags, plain text) delegate to `readNote`; search's private `plainText` is deleted.
+- `utils/tags.ts` already reads through the `getTags` adapter, so `filterNotesByTags` and `getTagSummaries` pick up Note Syntax without further changes.
+- `db/attachments.ts` orphan GC and `backup/backup.ts` Markdown export collect `readNote(...).attachments`; `getTitle` stays an adapter until Phase D.
+- Verified: `npm run check`, `npm run lint`, `npm run test:unit -- --run` (116 tests).
+- Note Syntax now drives read-only paths. Writes, editor `changes` and import/export are still unchanged.
+- Next session starts at **Step 3, Phase B — Markdown rewrites**.
 
 **2026-12-06 — Step 1 complete**
 
@@ -208,16 +217,16 @@ Run `readNote` over `src/lib/db/seed/kitchen-sink.md` and assert the title, tags
 
 ## Next session
 
-Start at **Step 3, Phase A**. The module is inert, so the first change is to make read-only call sites delegate to `readNote` while keeping the adapters.
+Start at **Step 3, Phase B**. Switch write call sites to the Note Syntax edit functions through their adapters, keeping each adapter’s return value (a Markdown string) stable while its internals call the pure edit functions.
 
 Read in this order:
 
-1. `src/lib/noteSyntax/` — understand the public interface and the internal `parseStructure` ranges.
-2. `src/lib/utils/markdown.ts`, `src/lib/utils/backlinks.ts`, `src/lib/utils/search.ts`, `src/lib/utils/tags.ts`.
-3. `src/lib/db/attachments.ts` and `src/lib/backup/backup.ts` (orphan GC and Markdown export).
-4. Re-run `npm run check`, `npm run lint`, `npm run test:unit -- --run` after Phase A.
+1. `src/lib/noteSyntax/edit.ts` and `changes.ts` — how each edit computes minimal `TextChange`s.
+2. `src/lib/utils/markdown.ts` (`setTitle`, `toggleTaskAtIndex`, `rewriteInternalLinks`), `src/lib/utils/tags.ts` (tag rewrite internals) and `src/lib/utils/markdownImages.ts`.
+3. `src/lib/db/notes.ts`, `src/lib/db/tags.ts` and `src/lib/db/tasks.ts` — the multi-Note transaction boundaries.
+4. Re-run `npm run check`, `npm run lint`, `npm run test:unit -- --run` after Phase B.
 
-Then continue Phase B (rewrites), Phase C (editor `changes`) and Phase D (import/export). Do not delete adapters or old parsing tests until Phase E.
+Then continue Phase C (editor `changes`), Phase D (import/export) and Phase E (delete). Do not delete adapters or old parsing tests until Phase E.
 
 Constraints to preserve:
 

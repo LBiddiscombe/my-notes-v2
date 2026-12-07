@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths';
+import { readNote, type NoteSyntax } from '#lib/noteSyntax';
 import type { Note } from '#lib/types';
 import { formatJournalDate } from './date';
-import { getTags, getTitle } from './markdown';
 import { normalizeTag } from './tags';
 
 export interface NoteSearchResult {
@@ -14,9 +14,13 @@ export interface NoteSearchResult {
 	score: number;
 }
 
-export function getNoteTitle(note: Note): string {
+function noteTitle(note: Note, syntax: NoteSyntax): string {
 	if (note.kind === 'journal' && note.journalDate) return formatJournalDate(note.journalDate);
-	return getTitle(note.markdown);
+	return syntax.title ?? 'Untitled Note';
+}
+
+export function getNoteTitle(note: Note): string {
+	return noteTitle(note, readNote(note.markdown));
 }
 
 export function getNoteHref(note: Note): string {
@@ -28,7 +32,7 @@ export function getNoteHref(note: Note): string {
 }
 
 export function getNoteSnippet(note: Note, maxLength = 180): string {
-	return plainText(note.markdown).slice(0, maxLength);
+	return readNote(note.markdown).plainText.slice(0, maxLength);
 }
 
 /**
@@ -47,16 +51,18 @@ export function searchNotes(
 	const results: NoteSearchResult[] = [];
 
 	for (const note of notes) {
-		const tags = getTags(note.markdown);
+		const syntax = readNote(note.markdown);
+		const tags = syntax.tags;
 		if (required.length > 0 && !required.every((tag) => tags.includes(tag))) continue;
 
-		const title = getNoteTitle(note);
+		const title = noteTitle(note, syntax);
 		const titleLower = title.toLowerCase();
 		const dateText =
 			note.kind === 'journal' && note.journalDate
 				? `${note.journalDate} ${formatJournalDate(note.journalDate)}`.toLowerCase()
 				: '';
-		const bodyLower = note.markdown.toLowerCase();
+		const bodyText = syntax.plainText;
+		const bodyLower = bodyText.toLowerCase();
 		const matchedTags = tags.filter((tag) => tag.includes(term));
 
 		let score = 0;
@@ -74,7 +80,6 @@ export function searchNotes(
 
 		if (score === 0) continue;
 
-		const bodyText = plainText(note.markdown);
 		results.push({
 			note,
 			title,
@@ -100,18 +105,6 @@ function countOccurrences(text: string, term: string): number {
 		index = text.indexOf(term, index + term.length);
 	}
 	return count;
-}
-
-function plainText(markdown: string): string {
-	return markdown
-		.replace(/^#\s+.*$/m, '')
-		.replace(/```[\s\S]*?```/g, ' ')
-		.replace(/`[^`\n]*`/g, ' ')
-		.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-		.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-		.replace(/[#>*_~|]/g, ' ')
-		.replace(/\s+/g, ' ')
-		.trim();
 }
 
 function makeSnippet(text: string, term: string, maxLength = 180): string {

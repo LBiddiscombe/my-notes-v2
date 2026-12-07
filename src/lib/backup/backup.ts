@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { db } from '#lib/db/db';
 import { recordBackup, LOCAL_ONLY_SETTING_KEYS } from '#lib/db/settings';
+import { readNote } from '#lib/noteSyntax';
 import type { Attachment } from '#lib/types';
 import { todayISO } from '#lib/utils/date';
 import { downloadBlob } from '#lib/utils/download';
@@ -80,8 +81,9 @@ export async function createMarkdownExportBlob(): Promise<Blob> {
 	const referencedIds = new Set<string>();
 
 	for (const note of notes) {
-		for (const match of note.markdown.matchAll(/attachments\/([^/\s)"'<>]+)\//g)) {
-			referencedIds.add(match[1]);
+		for (const attachment of readNote(note.markdown).attachments) {
+			const id = attachment.path.split('/')[1];
+			if (id) referencedIds.add(id);
 		}
 	}
 

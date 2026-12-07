@@ -1,8 +1,9 @@
+import { readNote } from '#lib/noteSyntax';
 import { todayISO } from './date';
 
 /** Returns the first H1 in a Page Note's Markdown, if present. */
 export function getExplicitTitle(markdown: string): string | undefined {
-	return markdown.match(/^#\s+(.+)$/m)?.[1]?.trim() || undefined;
+	return readNote(markdown).title;
 }
 
 /** Returns the first H1 in a Page Note's Markdown, or a fallback. */
@@ -57,27 +58,10 @@ export function toggleTaskAtIndex(markdown: string, taskIndex: number): string {
 
 /** Extracts inline #tags, ignoring code and link destinations. */
 export function getTags(markdown: string): string[] {
-	const flattened = markdown
-		.replace(/```[\s\S]*?```/g, '')
-		.replace(/`[^`]*`/g, '')
-		.replace(/\]\([^)]*\)/g, ']');
-
-	const tags = new Set<string>();
-	for (const match of flattened.matchAll(/(^|[\s(])#([\p{L}\p{N}_-]+)/gu)) {
-		tags.add(match[2].toLowerCase());
-	}
-	return [...tags];
+	return readNote(markdown).tags;
 }
 
 /** A short plain-text preview for the notes list. */
 export function getExcerpt(markdown: string, maxLength = 160): string {
-	return markdown
-		.replace(/^#\s+.*$/m, '')
-		.replace(/```[\s\S]*?```/g, ' ')
-		.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-		.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-		.replace(/[#>*_~`-]/g, ' ')
-		.replace(/\s+/g, ' ')
-		.trim()
-		.slice(0, maxLength);
+	return readNote(markdown).plainText.slice(0, maxLength);
 }

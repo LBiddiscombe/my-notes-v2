@@ -1,4 +1,5 @@
 import { db } from './db';
+import { readNote } from '#lib/noteSyntax';
 import type { Attachment } from '#lib/types';
 import { normalizeAttachmentMime } from '#lib/utils/attachmentTypes';
 
@@ -104,8 +105,9 @@ export async function cleanupOrphanAttachments(): Promise<number> {
 	const referenced = new Set<string>();
 
 	for (const note of notes) {
-		for (const match of note.markdown.matchAll(/attachments\/([^/)\s]+)/g)) {
-			referenced.add(match[1]);
+		for (const attachment of readNote(note.markdown).attachments) {
+			const id = attachment.path.split('/')[1];
+			if (id) referenced.add(id);
 		}
 	}
 
