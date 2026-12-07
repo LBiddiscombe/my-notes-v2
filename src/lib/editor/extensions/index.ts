@@ -31,7 +31,10 @@ const editorConfig: Extension = (() => [
 	drawSelection(),
 	bracketMatching(),
 	closeBrackets(),
-	autocompletion({ /* closeOnBlur: false, */ aboveCursor: true }),
+	// Completion sources are local and synchronous. The default 75ms
+	// interaction delay rejects Enter when the picker has only just opened,
+	// which drops the keypress into a newline (see the [[ picker race).
+	autocompletion({ /* closeOnBlur: false, */ aboveCursor: true, interactionDelay: 0 }),
 	rectangularSelection(),
 	crosshairCursor(),
 	highlightSelectionMatches(),

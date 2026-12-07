@@ -11,6 +11,26 @@ interface LinkMatch {
 }
 
 export function noteLinkCompletions(context: CompletionContext): CompletionResult | null {
+	const result = buildNoteLinkResult(context);
+	return result ? withLiveUpdate(result) : null;
+}
+
+/**
+ * Rebuild the options inside the same transaction that changes the query.
+ * Without this, every keystroke starts an async re-query that disables the
+ * open picker, so an immediate Enter falls through to the newline keymap.
+ */
+function withLiveUpdate(result: CompletionResult): CompletionResult {
+	return {
+		...result,
+		update: (_current, from, _to, context) => {
+			const updated = buildNoteLinkResult(context);
+			return updated ? withLiveUpdate(updated) : { from, options: [] };
+		}
+	};
+}
+
+function buildNoteLinkResult(context: CompletionContext): CompletionResult | null {
 	const match = findMatch(context);
 	if (!match) return null;
 
@@ -81,7 +101,7 @@ function isInsideFence(context: CompletionContext): boolean {
 }
 
 function noteLinkTitle(note: Note): string {
-	return noteTitle(note);
+	return noteTitle(note, library.syntaxFor(note));
 }
 
 function noteLinkMarkdown(note: Note): string {
