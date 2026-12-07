@@ -1,7 +1,7 @@
 # Architecture follow-up plan
 
 **Source:** [December 2026 architecture review](./architecture-review-2026-12-06.html)
-**Status:** All Strong candidates, the `[[` picker race and Create Page Note from the picker are complete.
+**Status:** All Strong candidates, the `[[` picker race, Candidate 9 and the link-target pass are complete.
 **Goal:** follow through on the review’s Strong candidates without reopening storage, Markdown semantics or the completed Note Syntax migration.
 
 ## Start here (next session)
@@ -15,11 +15,19 @@ If you do revisit the picker, the relevant files are:
 3. `src/lib/editor/noteLinkPlan.spec.ts` — planner unit tests.
 4. `e2e/links.spec.ts` — picker e2e regressions.
 
-Current state: Candidates 1–4, the picker race fix and Candidate 9 are complete and committed. If `HEAD` differs, run `git log --oneline -10` and treat the newer commits as current. Do not re-implement Candidates 2–4; use their sections for rationale only.
+Current state: Candidates 1–4, the picker race fix, Candidate 9 and the link-target pass are complete and committed. If `HEAD` differs, run `git log --oneline -10` and treat the newer commits as current. Do not re-implement Candidates 2–4; use their sections for rationale only.
 
 Use the [local e2e harness](#local-e2e-harness) below. A normal `npm run test:e2e` can fail to start because the repo often has a Vite dev server running on port 5173; the harness starts a disposable server on 4173 with `--bypass-lock`.
 
 ## Progress
+
+**2026-12-07 — Internal links stay in the current tab**
+
+- Added `src/lib/utils/linkTargets.ts` and `linkNavigation.ts` to classify app routes versus external URLs and apply one click policy.
+- App-route links (`/notes/…`, `/journal/…`, `/tags/…`) now navigate in the current tab through SvelteKit’s `goto`; `http(s)` and protocol-relative links keep `target="_blank"` and `rel="noopener noreferrer"`.
+- The editor `LinkWidget` and `MarkdownPreview` share the same rule. Attachment and document cards still open in a new tab.
+- Regression: `linkTargets.spec.ts` covers the href rules; `e2e/links.spec.ts` verifies the editor link targets and that an internal link navigates without opening a tab.
+- Verified: `npm run check`, `npm run lint`, `npm run test:unit -- --run` (114 tests), focused e2e parallel (12 passed), full e2e parallel (57 passed) and `npm run build` (CSP check included).
 
 **2026-12-07 — Create Page Note from the `[[` picker**
 
@@ -407,6 +415,7 @@ Omit `--workers=1` for the focused set; the `[[` race is fixed. Run serially onl
 - [x] [ADR-0005](./adr/0005-library-read-model.md) records the library read model and passes the three-part ADR test.
 - [x] The `[[` picker accepts Enter immediately after the options appear; the links e2e asserts the saved Markdown, no residue, no duplicate Note and the Backlink.
 - [x] Candidate 9 offers Create for non-existing Page Note Titles or Slugs, keeps existing matches first, creates in the background and leaves the typed text on failure.
+- [x] Internal Note links open in the current tab; external, protocol-relative and attachment/document links open in a new tab.
 - [x] `npm run check`, `npm run lint`, `npm run test:unit -- --run`, full e2e and `npm run build` pass.
 
 ## Next session
