@@ -38,13 +38,13 @@ After the Note Syntax migration:
 
 ## Order and rationale
 
-Recommended sequence: **Candidate 2 → Candidate 4 → Candidate 3**.
+Recommended sequence: **Candidate 2 → Candidate 4 → Candidate 3**. Confirmed in Grill 1.
 
 1. **Candidate 2 first.** It is the smallest change, removes duplicated navigation and title rules, and gives Candidate 3 a shared Note summary vocabulary.
 2. **Candidate 4 second.** It is file-isolated, closes the editor HTML sanitization gap the review found, and stabilises attachment references before the library index starts moving route derivation.
 3. **Candidate 3 last.** It is the deepest and riskiest change. It benefits from the Candidate 2 summary API and should get the most review time.
 
-Candidate 3 and Candidate 4 touch mostly disjoint files, so they may run in parallel if needed. Do not start Candidate 3 before Candidate 2 has landed. Confirm the order in the first grilling session.
+Candidate 3 and Candidate 4 touch mostly disjoint files, so they may run in parallel if needed. Do not start Candidate 3 before Candidate 2 has landed. The order was confirmed in the first grilling session.
 
 Each candidate is a separate phase with a local commit and its own verification gate.
 
@@ -66,7 +66,7 @@ Use the `grill-with-docs` skill **before** each candidate, not during mechanical
 | Grill 3    | Before Candidate 3                      | Index ownership, subscription shape, cache and error contract. |
 | Grill 4    | Only if Candidate 5, 6 or 7 is promoted | Session lifecycle, command port or Note union.                 |
 
-The first session is appropriate now, before writing Candidate 2. The question set is at the end of each candidate section.
+Grill 1 is complete; its decisions are in the Grilling log. Candidate 2 implementation may begin. Grill 2 is next, before Candidate 4.
 
 ## Candidate 2 — Note summary and navigation module
 
@@ -80,7 +80,7 @@ The first session is appropriate now, before writing Candidate 2. The question s
 
 ### Target
 
-A single Note summary module, provisionally `src/lib/utils/noteSummary.ts`, owning:
+A single Note summary module at `src/lib/utils/noteSummary.ts`, owning:
 
 ```ts
 export interface NoteSummary {
@@ -269,7 +269,14 @@ Record decisions here as the sessions resolve them.
 
 ### Candidate 2
 
-- Pending.
+- Sequence: Candidate 2 → Candidate 4 → Candidate 3.
+- Module: `src/lib/utils/noteSummary.ts`.
+- Exports: `noteTitle`, `noteHref`, `noteKindLabel`, `summariseNote`.
+- Options: `summariseNote(note, { syntax?, excerptLength? })`.
+- Labels: `Page note` / `Journal entry`.
+- Search ownership: delete `getNoteTitle`/`getNoteHref` from `search.ts` and update imports.
+- `kindLabel`: lives in `noteSummary.ts` for now; revisit with the presentation refactor.
+- Status: Grill 1 complete; implementation not started.
 
 ### Candidate 4
 
