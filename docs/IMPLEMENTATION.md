@@ -124,7 +124,7 @@
 - Tightened the production CSP with `frame-src 'none'` and `script-src-attr 'none'`.
 - `npm run build` now runs both `scripts/check-csp.mjs` and `scripts/check-security-headers.mjs`; `npm run check:headers` checks the Vercel headers on their own.
 - Local verification: `npm run check` (0 errors), `npm run lint`, `npm run test:unit -- --run` (114 passed), the full Playwright suite (58 passed) and `npm run build` (CSP and header checks passed).
-- **Status: checked in but not yet published.** Production verification is pending the first Vercel deploy. After deploying, confirm the response headers on `/` and an immutable asset:
+- **Status: checked in as `ae8df45` but not yet published.** Production verification is pending the first Vercel deploy. After deploying, confirm the response headers on `/` and an immutable asset:
   ```sh
   curl -sI https://<deployment>/ | grep -iE 'content-security-policy|x-frame-options|x-content-type-options|referrer-policy|permissions-policy|cross-origin-(opener|resource)-policy'
   ```
