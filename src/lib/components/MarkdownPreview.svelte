@@ -126,6 +126,7 @@
 		if (container) container.dataset.previewReady = 'false';
 
 		void renderMarkdownHtml(source, {
+			preserveBlankLines: true,
 			transform: (rendered) =>
 				rendered.replace(
 					/<img([^>]*?)src="(attachments\/[^"]+)"([^>]*?)>/g,
@@ -165,7 +166,7 @@
 
 <div
 	bind:this={container}
-	class="mx-auto prose max-w-[52rem] px-4 pb-8 font-serif text-[17px] leading-7 prose-stone dark:prose-invert prose-headings:font-sans prose-headings:tracking-tight prose-a:text-blue-600 prose-pre:bg-stone-900 prose-pre:text-stone-100"
+	class="markdown-body mx-auto max-w-[52rem] pb-8"
 	onclick={handleClick}
 	role="presentation"
 >

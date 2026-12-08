@@ -10,7 +10,7 @@ export function createAttachmentFileCard(
 ): HTMLElement {
 	const card = document.createElement('span');
 	card.className =
-		'attachment-file not-prose my-2 inline-flex max-w-full items-center gap-3 rounded-xl border border-stone-200 bg-white/70 px-3 py-2 text-left dark:border-stone-800 dark:bg-stone-900/50';
+		'attachment-file my-2 inline-flex max-w-full items-center gap-3 rounded-xl border border-stone-200 bg-white/70 px-3 py-2 text-left dark:border-stone-800 dark:bg-stone-900/50';
 
 	const extension = attachment.filename.split('.').pop()?.toUpperCase().slice(0, 4) ?? 'FILE';
 	const icon = document.createElement('span');
@@ -84,7 +84,7 @@ export function createBrokenAttachmentCard({
 }: BrokenAttachmentOptions): HTMLElement {
 	const card = document.createElement('span');
 	card.className =
-		'attachment-broken not-prose my-2 inline-flex max-w-full flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50/70 px-3 py-2 text-left dark:border-red-900/70 dark:bg-red-950/30';
+		'attachment-broken my-2 inline-flex max-w-full flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50/70 px-3 py-2 text-left dark:border-red-900/70 dark:bg-red-950/30';
 
 	const badge = document.createElement('span');
 	badge.className =

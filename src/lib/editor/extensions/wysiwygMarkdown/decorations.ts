@@ -64,6 +64,14 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 		enter(node) {
 			const name = node.type.name;
 
+			// ── Heading line spacing ─────────────────────────────────────
+			// The preview gives headings a proportional top margin; mirror it on
+			// the editor line so both surfaces share the same vertical rhythm.
+			const heading = /^ATXHeading([1-6])$/.exec(name);
+			if (heading) {
+				widgets.push(Decoration.line({ class: `cm-heading-${heading[1]}` }).range(node.from));
+			}
+
 			// ── Mark / Strikethrough styling ─────────────────────────────
 			if (node.type.is('Mark')) {
 				widgets.push(highlight.range(node.from, node.to));

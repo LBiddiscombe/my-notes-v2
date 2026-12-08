@@ -1,0 +1,93 @@
+# Markdown rendering checklist
+
+**Goal:** walk through every Markdown feature the app claims to support, agree it renders correctly, and record where it needs improvement. One feature at a time.
+
+**Paused:** the wider editor/Read-only Render parity work now has its own plan in [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md) and ADR-0006. This checklist resumes after the vertical slice lands.
+
+**Surfaces under test:**
+
+| Surface        | Engine                             | Where to test                         |
+| -------------- | ---------------------------------- | ------------------------------------- |
+| Editor         | CodeMirror + custom decorations    | Any Page Note (e.g. **Kitchen Sink**) |
+| Read-only view | `marked` + DOMPurify               | A past Journal day, or the print view |
+| Print          | `marked` + DOMPurify, print styles | Print action / `Cmd`+`P` from a Note  |
+
+**Status key:** `[ ]` untested · `[x]` agreed working · `[!]` needs improvement · `[-]` not supported / out of scope
+
+**Method:** live walkthrough. For each item we paste a short snippet, check all three surfaces, then record the verdict and any follow-up below.
+
+## Checklist
+
+### Block elements
+
+| #   | Feature                           | Editor | Preview | Print | Notes / decision                                                                                                                 |
+| --- | --------------------------------- | :----: | :-----: | :---: | -------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Headings H1–H6                    |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. Sizes, weights, tracking, line boxes and proportional top spacing match; print shares the read-only renderer. |
+| 2   | Paragraphs and spacing            |  [ ]   |   [ ]   |  [ ]  |                                                                                                                                  |
+| 3   | Hard line break                   |  [ ]   |   [ ]   |  [ ]  | Two trailing spaces and backslash forms                                                                                          |
+| 4   | Horizontal rule (`---`)           |  [ ]   |   [ ]   |  [ ]  |                                                                                                                                  |
+| 5   | Blockquote                        |  [ ]   |   [ ]   |  [ ]  | Multi-line, nested and attribution                                                                                               |
+| 6   | Bullet list (nested)              |  [ ]   |   [ ]   |  [ ]  |                                                                                                                                  |
+| 7   | Ordered list (nested, start)      |  [ ]   |   [ ]   |  [ ]  | Non-`1.` start numbers                                                                                                           |
+| 8   | Task list (open / done)           |  [ ]   |   [ ]   |  [ ]  | Nested tasks included                                                                                                            |
+| 9   | Task dates (`@due`, `@completed`) |  [ ]   |   [ ]   |  [ ]  | App extension, not standard Markdown                                                                                             |
+| 10  | Fenced code block                 |  [ ]   |   [ ]   |  [ ]  | Language info, copy button                                                                                                       |
+| 11  | Code syntax highlighting          |  [ ]   |   [ ]   |  [ ]  | Editor highlights; check parity in preview/print                                                                                 |
+| 12  | Indented code block               |  [ ]   |   [ ]   |  [ ]  | Four-space form                                                                                                                  |
+| 13  | Table (GFM)                       |  [ ]   |   [ ]   |  [ ]  | Alignment and column widths                                                                                                      |
+| 14  | Mermaid diagram                   |  [ ]   |   [ ]   |  [ ]  | Fenced `mermaid` block                                                                                                           |
+| 15  | Image (`![]()`)                   |  [ ]   |   [ ]   |  [ ]  | Attachment references and alt text                                                                                               |
+| 16  | Sized image (`<img>`)             |  [ ]   |   [ ]   |  [ ]  | `width`/`height` attributes                                                                                                      |
+| 17  | File / document attachment        |  [ ]   |   [ ]   |  [ ]  | Renders as a card, not a raw link                                                                                                |
+| 18  | Raw HTML block                    |  [ ]   |   [ ]   |  [ ]  | Sanitised; non-`<img>` handling                                                                                                  |
+
+### Inline elements
+
+| #   | Feature                 | Editor | Preview | Print | Notes / decision                             |
+| --- | ----------------------- | :----: | :-----: | :---: | -------------------------------------------- |
+| 19  | Bold                    |  [ ]   |   [ ]   |  [ ]  |                                              |
+| 20  | Italic                  |  [ ]   |   [ ]   |  [ ]  |                                              |
+| 21  | Bold + italic           |  [ ]   |   [ ]   |  [ ]  | Nested emphasis                              |
+| 22  | Strikethrough           |  [ ]   |   [ ]   |  [ ]  |                                              |
+| 23  | Highlight (`==text==`)  |  [ ]   |   [ ]   |  [ ]  | Custom extension — suspected preview gap     |
+| 24  | Inline code             |  [ ]   |   [ ]   |  [ ]  |                                              |
+| 25  | External link           |  [ ]   |   [ ]   |  [ ]  | Opens new tab                                |
+| 26  | Internal link           |  [ ]   |   [ ]   |  [ ]  | `/notes/slug`, current tab                   |
+| 27  | Journal link            |  [ ]   |   [ ]   |  [ ]  | `/journal/YYYY-MM-DD`                        |
+| 28  | Autolink / bare URL     |  [ ]   |   [ ]   |  [ ]  |                                              |
+| 29  | Reference-style link    |  [ ]   |   [ ]   |  [ ]  | `[text][id]` + definition                    |
+| 30  | Escaped characters      |  [ ]   |   [ ]   |  [ ]  | `\*`, `\_`, etc.                             |
+| 31  | Superscript / subscript |  [ ]   |   [ ]   |  [ ]  | Editor has handlers — confirm parser support |
+
+### App syntax mixed with Markdown
+
+| #   | Feature                 | Editor | Preview | Print | Notes / decision                   |
+| --- | ----------------------- | :----: | :-----: | :---: | ---------------------------------- |
+| 32  | Tag (`#tag`)            |  [ ]   |   [ ]   |  [ ]  | Must not become a heading          |
+| 33  | Heading vs tag boundary |  [ ]   |   [ ]   |  [ ]  | `# ` is a heading, `#tag` is a tag |
+
+## Progress log
+
+Newest first. One entry per agreed item or batch of items.
+
+**2026-12-08 — Item 1: headings**
+
+- Verdict: the editor's heading treatment is the reference. The preview/print render had much larger top and bottom margins and a slightly larger base font (`17px` vs the editor's `16px`).
+- Fix: preview/print base font is now `16px` (`text-base`), so `leading-7` matches the editor's `1.75` line height.
+- Fix: preview/print headings now use the editor's sizes and weights (H1 1.875rem/700, H2 1.5rem/700, H3 1.25rem/700, H4 1.125rem/600, H5 1rem/600, H6 0.875rem/600), zero bottom margin, and a proportional top margin of `0.75em`.
+- Fix: added `heading5`/`heading6` styles to the editor highlight theme, which previously stopped at H4.
+- Fix: the editor now gives heading lines the same proportional top spacing via a `cm-heading-N` line decoration and per-level `padding-top`; bottom spacing stays flush as before.
+- Paused here pending a wider design decision: make the editor and preview share one rendering model rather than matching them item by item.
+- Awaiting visual recheck in editor, preview and print.
+
+**2026-12-08 — Checklist created**
+
+- Created this doc; no items tested yet.
+
+## Known gaps / follow-ups
+
+Things spotted while reading the code, to confirm during the walkthrough.
+
+- `==highlight==` is a custom editor-only Lezer extension; `marked` probably renders it literally in preview and print.
+- The editor has `Superscript`/`Subscript` decoration cases but no obvious parser extension registering those nodes.
+- Editor code blocks get CodeMirror syntax colours; preview/print code blocks appear to be plain dark blocks.

@@ -56,7 +56,7 @@ test('the windowed journal has one live editor and read-only neighbours', async 
 	await page.goto('/journal');
 	await expect(page.locator(`#journal-day-${today} .cm-content`)).toHaveCount(1);
 	await expect(page.locator(`#journal-day-${yesterday} .cm-content`)).toHaveCount(0);
-	await expect(page.locator(`#journal-day-${yesterday} .prose`)).toContainText(
+	await expect(page.locator(`#journal-day-${yesterday} .markdown-body`)).toContainText(
 		'Yesterday windowed entry'
 	);
 });
@@ -92,7 +92,7 @@ test('clicking a later day keeps the clicked content in place', async ({ page })
 
 	const before = await page.evaluate((id) => {
 		const section = document.getElementById(`journal-day-${id}`);
-		const items = section?.querySelectorAll('.prose li') ?? [];
+		const items = section?.querySelectorAll('.markdown-body li') ?? [];
 		const last = items[items.length - 1] as HTMLElement | undefined;
 		const next = section?.nextElementSibling;
 		if (!last) return null;

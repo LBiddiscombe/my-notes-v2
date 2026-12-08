@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@plugin '@tailwindcss/typography';
+@import '../lib/markdown/appearance.css';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
@@ -245,24 +245,18 @@ body {
 		--editor-table-head: #f5f5f4;
 	}
 
-	/* Keep prose readable on paper even when the app is in dark mode. */
-	.prose {
-		--tw-prose-body: #1c1917;
-		--tw-prose-headings: #0c0a09;
-		--tw-prose-lead: #44403c;
-		--tw-prose-links: #1d4ed8;
-		--tw-prose-bold: #0c0a09;
-		--tw-prose-counters: #57534e;
-		--tw-prose-bullets: #a8a29e;
-		--tw-prose-hr: #e7e5e4;
-		--tw-prose-quotes: #44403c;
-		--tw-prose-quote-borders: #d6d3d1;
-		--tw-prose-captions: #57534e;
-		--tw-prose-code: #1c1917;
-		--tw-prose-pre-code: #1c1917;
-		--tw-prose-pre-bg: #f5f5f4;
-		--tw-prose-th-borders: #d6d3d1;
-		--tw-prose-td-borders: #e7e5e4;
+	/* Keep the Read-only Render readable on paper even in dark mode. */
+	.markdown-body {
+		--md-text: #1c1917;
+		--md-heading: #0c0a09;
+		--md-muted: #57534e;
+		--md-border: #d6d3d1;
+		--md-link: #1d4ed8;
+		--md-code-bg: #f5f5f4;
+		--md-code-fg: #1c1917;
+		--md-inline-code-bg: #f5f5f4;
+		--md-inline-code-fg: #1c1917;
+		--md-table-head: #f5f5f4;
 	}
 
 	/* The journal prints only the day whose Print action was used. */

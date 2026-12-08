@@ -1,6 +1,7 @@
 import { EditorView } from '@codemirror/view';
 import { HighlightStyle } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
+import { editorCodeStyles } from '#lib/markdown/appearance';
 
 export const theme = EditorView.theme({
 	'&': {
@@ -28,6 +29,51 @@ export const theme = EditorView.theme({
 
 	'.cm-line': {
 		padding: '0 0.25rem'
+	},
+
+	// Heading lines carry the same font metrics, line box and proportional top
+	// spacing as the Read-only Render, so switching surfaces does not shift text.
+	'.cm-line.cm-heading-1': {
+		paddingTop: '1.40625rem',
+		fontFamily: 'var(--font-sans)',
+		fontSize: '1.875rem',
+		lineHeight: '2.25rem',
+		'& > span': { lineHeight: 'inherit' }
+	},
+	'.cm-line.cm-heading-2': {
+		paddingTop: '1.125rem',
+		fontFamily: 'var(--font-sans)',
+		fontSize: '1.5rem',
+		lineHeight: '2rem',
+		'& > span': { lineHeight: 'inherit' }
+	},
+	'.cm-line.cm-heading-3': {
+		paddingTop: '0.9375rem',
+		fontFamily: 'var(--font-sans)',
+		fontSize: '1.25rem',
+		lineHeight: '1.75rem',
+		'& > span': { lineHeight: 'inherit' }
+	},
+	'.cm-line.cm-heading-4': {
+		paddingTop: '0.84375rem',
+		fontFamily: 'var(--font-sans)',
+		fontSize: '1.125rem',
+		lineHeight: '1.75rem',
+		'& > span': { lineHeight: 'inherit' }
+	},
+	'.cm-line.cm-heading-5': {
+		paddingTop: '0.75rem',
+		fontFamily: 'var(--font-sans)',
+		fontSize: '1rem',
+		lineHeight: '1.75rem',
+		'& > span': { lineHeight: 'inherit' }
+	},
+	'.cm-line.cm-heading-6': {
+		paddingTop: '0.65625rem',
+		fontFamily: 'var(--font-sans)',
+		fontSize: '0.875rem',
+		lineHeight: '1.75rem',
+		'& > span': { lineHeight: 'inherit' }
 	},
 
 	'&.cm-focused .cm-selectionBackground, ::selection': {
@@ -129,6 +175,8 @@ export const wysiwygStyle = HighlightStyle.define([
 	{ tag: t.heading2, class: 'font-sans font-bold text-2xl no-underline!' },
 	{ tag: t.heading3, class: 'font-sans font-bold text-xl no-underline!' },
 	{ tag: t.heading4, class: 'font-sans font-semibold text-lg' },
+	{ tag: t.heading5, class: 'font-sans font-semibold text-base' },
+	{ tag: t.heading6, class: 'font-sans font-semibold text-sm' },
 	{ tag: t.link, class: 'font-sans underline decoration-stone-400 underline-offset-2' },
 	{ tag: t.emphasis, class: 'italic' },
 	{ tag: t.strong, class: 'font-bold' },
@@ -136,25 +184,6 @@ export const wysiwygStyle = HighlightStyle.define([
 	{ tag: t.content, class: 'font-serif' },
 	{ tag: t.meta, class: 'text-stone-400' },
 	{ tag: t.url, class: 'font-sans' },
-	// Code syntax colours, adapted to work on the dark code block.
-	{ tag: t.comment, color: '#a8a29e' },
-	{ tag: [t.string, t.special(t.brace), t.regexp], color: '#86efac' },
-	{
-		tag: [
-			t.className,
-			t.definition(t.propertyName),
-			t.function(t.variableName),
-			t.function(t.definition(t.variableName)),
-			t.definition(t.typeName)
-		],
-		color: '#bae6fd'
-	},
-	{ tag: [t.number, t.bool, t.null], color: '#6ee7b7' },
-	{ tag: [t.keyword, t.operator], color: '#5eead4' },
-	{ tag: [t.definitionKeyword, t.modifier], color: '#fef08a' },
-	{ tag: [t.variableName, t.self], color: '#d8b4fe' },
-	{ tag: [t.angleBracket, t.tagName, t.typeName, t.propertyName], color: '#93c5fd' },
-	{ tag: t.derefOperator, color: '#e7e5e4' },
-	{ tag: t.attributeName, color: '#7dd3fc' },
-	{ tag: [t.labelName, t.contentSeparator], class: 'text-stone-200!' }
+	// Code token colours come from the shared Rendering Contract palette.
+	...editorCodeStyles
 ]);

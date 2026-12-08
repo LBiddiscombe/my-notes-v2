@@ -42,6 +42,16 @@ _Avoid_: note card, preview, metadata
 The collection of all Notes in this browser, including Notes in Trash.
 _Avoid_: database, storage, workspace
 
+### Rendering
+
+**Read-only Render**:
+The non-editable Markdown view used for past Journal days, printing and export, produced by the static HTML renderer rather than the editor.
+_Avoid_: preview, preview pane, HTML view
+
+**Rendering Contract**:
+The shared definition of how each Markdown element is presented, consumed by both the editor and the Read-only Render.
+_Avoid_: theme, design system, stylesheet
+
 ### Organisation
 
 **Tag**:
