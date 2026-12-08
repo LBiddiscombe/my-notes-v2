@@ -1,21 +1,96 @@
-import { Marked, marked } from 'marked';
+import { LanguageDescription } from '@codemirror/language';
+import { languages } from '@codemirror/language-data';
+import { highlightCode } from '@lezer/highlight';
+import { Marked, type MarkedExtension, type Token, type Tokens } from 'marked';
+import { staticCodeHighlighter } from '#lib/markdown/appearance';
 
 let purifyPromise: Promise<typeof import('dompurify').default> | undefined;
+
+function escapeHtml(value: string): string {
+	return value
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;');
+}
+
+interface HighlightedCode extends Tokens.Code {
+	highlighted?: string;
+}
+
+async function highlightFence(code: string, lang?: string): Promise<string | undefined> {
+	const name = (lang ?? '').trim().split(/\s+/)[0];
+	if (!name || name.toLowerCase() === 'mermaid') return undefined;
+
+	const description = LanguageDescription.matchLanguageName(languages, name, true);
+	if (!description) return undefined;
+
+	try {
+		const support = await description.load();
+		const source = code.replace(/\n$/, '');
+		const tree = support.language.parser.parse(source);
+		let html = '';
+
+		highlightCode(
+			source,
+			tree,
+			staticCodeHighlighter,
+			(text, classes) => {
+				const safe = escapeHtml(text);
+				html += classes ? `<span class="${classes}">${safe}</span>` : safe;
+			},
+			() => {
+				html += '\n';
+			}
+		);
+
+		return `${html}\n`;
+	} catch {
+		return undefined;
+	}
+}
+
+const highlighting: MarkedExtension = {
+	async: true,
+	walkTokens: async (token: Token) => {
+		if (token.type !== 'code') return;
+		const code = token as HighlightedCode;
+		code.highlighted = await highlightFence(code.text, code.lang);
+	},
+	renderer: {
+		code(token: Tokens.Code) {
+			const code = token as HighlightedCode;
+			const language = (token.lang ?? '').trim().split(/\s+/)[0];
+			const className = language ? ` class="language-${escapeHtml(language)}"` : '';
+			const body = code.highlighted ?? (token.escaped ? token.text : escapeHtml(token.text));
+			return `<pre><code${className}>${body}</code></pre>\n`;
+		}
+	}
+};
 
 /**
  * The editor shows every empty source line as a 1.75rem line box. The Read-only
  * Render uses one of these spacers per empty line so the two surfaces keep the
  * same vertical rhythm.
  */
-const blankLineMarked = new Marked();
-blankLineMarked.use({
+const blankLines: MarkedExtension = {
 	renderer: {
-		space(token) {
+		space(token: Tokens.Space) {
 			const lines = Math.max(0, token.raw.split('\n').length - 2);
 			return '<div class="md-blank"></div>'.repeat(lines);
 		}
 	}
-});
+};
+
+function createMarked(preserveBlankLines: boolean) {
+	const instance = new Marked();
+	instance.use(highlighting);
+	if (preserveBlankLines) instance.use(blankLines);
+	return instance;
+}
+
+const fragmentMarked = createMarked(false);
+const documentMarked = createMarked(true);
 
 function getPurify() {
 	purifyPromise ??= import('dompurify').then((module) => module.default);
@@ -35,9 +110,8 @@ export async function renderMarkdownHtml(
 	options: MarkdownHtmlOptions = {}
 ): Promise<string> {
 	const purify = await getPurify();
-	const rendered = (
-		options.preserveBlankLines ? blankLineMarked.parse(markdown) : marked.parse(markdown)
-	) as string;
+	const instance = options.preserveBlankLines ? documentMarked : fragmentMarked;
+	const rendered = await instance.parse(markdown);
 	const prepared = options.transform ? options.transform(rendered) : rendered;
 
 	return purify.sanitize(prepared, {

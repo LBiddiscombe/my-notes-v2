@@ -1,7 +1,7 @@
 # Rendering parity plan
 
 **Source:** design grilling session, 2026-12-08
-**Status:** In progress — vertical slice step 1 complete
+**Status:** In progress — vertical slice steps 1–2 complete
 **Goal:** one Rendering Contract so the WYSIWYG editor and the Read-only Render present Markdown the same way, without collapsing them into one engine.
 
 ## Decisions
@@ -32,7 +32,17 @@
 - Known limitation: blank lines _inside_ a list or blockquote are still consumed by Marked's loose-container handling and are not yet represented. Top-level note content is aligned.
 - Verified: `npm run check`, 114 unit tests, focused `journal`/`print` e2e (5 passed) and `npm run build` (CSP and headers included).
 
-Next: step 2, code blocks — highlight the Read-only Render with `staticCodeHighlighter` and share the block shell.
+**2026-12-08 — Vertical slice step 2 (code blocks) complete**
+
+- `renderMarkdownHtml` now highlights fenced code with `staticCodeHighlighter`, using `@lezer/highlight` and `@codemirror/language-data`. Unknown languages fall back to plain code and `mermaid` is skipped so the existing SVG renderer still runs.
+- Code tokens moved to `:root` (`--md-code-bg` / `--md-code-fg`); the editor theme and `.markdown-body pre` consume the same variables.
+- Read-only `pre` now matches the editor shell: `margin: 0 0.25rem`, `padding: 0.6rem 0.75rem`, `0.875rem` / `1.6`, `0.5rem` radius.
+- The editor collapses the fenced-code open/close lines when the cursor is outside and moves the `0.6rem` edge padding onto the first and last code lines. Measured block height is `86.36px` on both surfaces; the fences return when the cursor enters the block.
+- Print gets a dark-on-light token palette. The print variable override now outranks the dark-theme rules, which also fixes the earlier print contrast bug.
+- The Copy button remains editor-only.
+- Verified: `npm run lint`, `npm run check`, 114 unit tests, focused `journal`/`print`/`mermaid` e2e (6 passed) and `npm run build`.
+
+Next: step 3, inline code + links.
 
 ## Contract shape
 

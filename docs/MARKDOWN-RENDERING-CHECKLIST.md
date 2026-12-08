@@ -31,8 +31,8 @@
 | 7   | Ordered list (nested, start)      |  [ ]   |   [ ]   |  [ ]  | Non-`1.` start numbers                                                                                                           |
 | 8   | Task list (open / done)           |  [ ]   |   [ ]   |  [ ]  | Nested tasks included                                                                                                            |
 | 9   | Task dates (`@due`, `@completed`) |  [ ]   |   [ ]   |  [ ]  | App extension, not standard Markdown                                                                                             |
-| 10  | Fenced code block                 |  [ ]   |   [ ]   |  [ ]  | Language info, copy button                                                                                                       |
-| 11  | Code syntax highlighting          |  [ ]   |   [ ]   |  [ ]  | Editor highlights; check parity in preview/print                                                                                 |
+| 10  | Fenced code block                 |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. Shared shell, collapsed fences in the editor, Copy button remains editor-only.                                |
+| 11  | Code syntax highlighting          |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. One palette everywhere; print uses dark-on-light tokens.                                                      |
 | 12  | Indented code block               |  [ ]   |   [ ]   |  [ ]  | Four-space form                                                                                                                  |
 | 13  | Table (GFM)                       |  [ ]   |   [ ]   |  [ ]  | Alignment and column widths                                                                                                      |
 | 14  | Mermaid diagram                   |  [ ]   |   [ ]   |  [ ]  | Fenced `mermaid` block                                                                                                           |

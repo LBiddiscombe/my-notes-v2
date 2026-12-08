@@ -120,12 +120,12 @@ export const theme = EditorView.theme({
 	},
 
 	'.cm-line.cm-codeblock': {
-		backgroundColor: 'var(--editor-code-bg)',
-		color: 'var(--editor-code-fg)',
+		backgroundColor: 'var(--md-code-bg)',
+		color: 'var(--md-code-fg)',
 		fontSize: '0.875rem',
 		fontFamily: 'var(--font-mono)',
 		lineHeight: '1.6',
-		caretColor: 'var(--editor-code-fg) !important',
+		caretColor: 'var(--md-code-fg) !important',
 		padding: '0 0.75rem',
 		margin: '0 0.25rem',
 		'&.cm-codeblock-open': {
@@ -135,6 +135,14 @@ export const theme = EditorView.theme({
 		'&.cm-codeblock-close': {
 			borderRadius: '0 0 0.5rem 0.5rem',
 			paddingBottom: '0.6rem'
+		},
+		'&.cm-codeblock-collapsed': {
+			height: '0',
+			minHeight: '0',
+			paddingTop: '0',
+			paddingBottom: '0',
+			lineHeight: '0',
+			overflow: 'visible'
 		}
 	},
 

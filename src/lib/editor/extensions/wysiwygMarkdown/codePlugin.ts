@@ -7,6 +7,9 @@ import { Decoration, ViewPlugin } from '@codemirror/view';
 const codeBlockDecoration = Decoration.line({ attributes: { class: 'cm-codeblock group' } });
 const codeBlockOpenDecoration = Decoration.line({ attributes: { class: 'cm-codeblock-open' } });
 const codeBlockCloseDecoration = Decoration.line({ attributes: { class: 'cm-codeblock-close' } });
+const codeBlockCollapsedDecoration = Decoration.line({
+	attributes: { class: 'cm-codeblock-collapsed' }
+});
 const codeDecoration = Decoration.mark({ attributes: { class: 'cm-code' } });
 const codeOpenDecoration = Decoration.mark({ attributes: { class: 'cm-code cm-code-open' } });
 const codeCloseDecoration = Decoration.mark({ attributes: { class: 'cm-code cm-code-close' } });
@@ -38,21 +41,62 @@ const decorate = (view: EditorView) => {
 
 						const openLine = view.state.doc.lineAt(from);
 						const closeLine = view.state.doc.lineAt(to);
+						const selection = view.state.selection.main;
+						const editing = selection.from >= from && selection.to <= to;
+						const collapseFences = type.name === 'FencedCode' && !editing;
 
-						if (openLine.number === line.number) {
-							ranges.push({
-								from: line.from,
-								to: line.from,
-								decoration: codeBlockOpenDecoration
-							});
-						}
+						if (collapseFences) {
+							// Hide the fence lines and put the edge padding on the first and
+							// last code lines, so the block is one clean box like the read-only
+							// render. The fences return when the cursor enters the block.
+							const firstCode =
+								openLine.number < closeLine.number
+									? view.state.doc.line(openLine.number + 1)
+									: null;
+							const lastCode =
+								closeLine.number > openLine.number
+									? view.state.doc.line(closeLine.number - 1)
+									: null;
 
-						if (closeLine.number === line.number) {
-							ranges.push({
-								from: line.from,
-								to: line.from,
-								decoration: codeBlockCloseDecoration
-							});
+							if (firstCode?.number === line.number) {
+								ranges.push({
+									from: line.from,
+									to: line.from,
+									decoration: codeBlockOpenDecoration
+								});
+							}
+
+							if (lastCode?.number === line.number) {
+								ranges.push({
+									from: line.from,
+									to: line.from,
+									decoration: codeBlockCloseDecoration
+								});
+							}
+
+							if (openLine.number === line.number || closeLine.number === line.number) {
+								ranges.push({
+									from: line.from,
+									to: line.from,
+									decoration: codeBlockCollapsedDecoration
+								});
+							}
+						} else {
+							if (openLine.number === line.number) {
+								ranges.push({
+									from: line.from,
+									to: line.from,
+									decoration: codeBlockOpenDecoration
+								});
+							}
+
+							if (closeLine.number === line.number) {
+								ranges.push({
+									from: line.from,
+									to: line.from,
+									decoration: codeBlockCloseDecoration
+								});
+							}
 						}
 
 						return false;

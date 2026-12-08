@@ -18,11 +18,20 @@ export class CopyCodeWidget extends WidgetType {
 		copyBtn.className =
 			'absolute right-3 rounded-md border border-stone-300 bg-white/90 px-2 py-1 text-xs font-medium text-stone-600 shadow-sm backdrop-blur transition hover:bg-white dark:border-stone-700 dark:bg-stone-800/90 dark:text-stone-300 dark:hover:bg-stone-800';
 		copyBtn.onclick = () => {
-			void navigator.clipboard.writeText(this.code);
-			copyBtn.textContent = 'Copied!';
-			setTimeout(() => {
-				copyBtn.textContent = 'Copy';
-			}, 1000);
+			navigator.clipboard.writeText(this.code).then(
+				() => {
+					copyBtn.textContent = 'Copied!';
+					setTimeout(() => {
+						copyBtn.textContent = 'Copy';
+					}, 1000);
+				},
+				() => {
+					copyBtn.textContent = 'Copy failed';
+					setTimeout(() => {
+						copyBtn.textContent = 'Copy';
+					}, 1000);
+				}
+			);
 		};
 
 		return copyBtn;
