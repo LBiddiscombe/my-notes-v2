@@ -24,6 +24,8 @@ export default defineConfig({
 					'connect-src': ['self'],
 					'worker-src': ['self', 'blob:'],
 					'manifest-src': ['self'],
+					'frame-src': ['none'],
+					'script-src-attr': ['none'],
 					'object-src': ['none'],
 					'base-uri': ['self'],
 					'form-action': ['self'],

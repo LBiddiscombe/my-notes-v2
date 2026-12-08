@@ -1,7 +1,7 @@
 # My Notes v2 — Product & Technical Specification
 
 **Status:** M1–M4, M4.1 and post-M4 attachment polish complete; M5 optional carryovers
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-08
 
 ## 1. Purpose
 
@@ -74,7 +74,7 @@ The canonical glossary is [`CONTEXT.md`](../CONTEXT.md). Key terms:
 | Editor      | CodeMirror 6, reusing the `wysiwyg-markdown-editor` extensions    |
 | Persistence | Dexie 4 over IndexedDB                                            |
 | PWA         | Service worker + web app manifest, installable, offline app shell |
-| Hosting     | Static hosting; no server runtime required                        |
+| Hosting     | Static hosting on Vercel; no server runtime required              |
 | Tests       | Vitest for parsers/import; Playwright for core flows              |
 
 No Skeleton UI, TipTap, daisyUI, Svelte DnD or Svelte Lazy in v2.
@@ -604,7 +604,8 @@ No YAML frontmatter. Machine-readable dates use ISO `YYYY-MM-DD`; display dates 
 
 - No telemetry, analytics or remote data calls.
 - Render imported/pasted HTML through a sanitiser.
-- Strict CSP for the static app.
+- Strict CSP for the static app, including header-enforced `frame-ancestors 'none'`.
+- Response headers deny framing, MIME sniffing, referrers and browser permissions.
 - Attachment MIME types are validated; dangerous types are not rendered inline.
 
 ### 20.5 Browser support

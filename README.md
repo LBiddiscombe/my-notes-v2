@@ -148,8 +148,9 @@ npm run check        # svelte-check
 npm run lint         # prettier + eslint
 npm run test:unit    # Vitest
 npm run test:e2e     # Playwright (needs a Chromium build)
-npm run build        # static build via adapter-static, with a CSP check
+npm run build        # static build via adapter-static, with CSP and security-header checks
 npm run check:csp    # verify the CSP in an existing production build
+npm run check:headers # verify the Vercel security headers
 ```
 
 In this environment, prefix the e2e command with `NO_PROXY='*'` because a system proxy intercepts localhost:

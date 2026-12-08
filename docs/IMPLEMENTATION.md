@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Updated:** 2026-12-06
+**Updated:** 2026-12-08
 **Branch:** `main`
 **Current milestone:** M4, M4.1 (spec compliance) and the post-M4 attachment polish are complete; M5 is optional. Note Syntax architecture migration is underway: Step 1 (module + tests) is complete.
 
@@ -118,6 +118,19 @@
 - 5 attachment MIME unit tests, 1 slug-collision unit test and 5 new e2e tests cover the phase. The suite is now 97 unit tests and 52 e2e tests.
 - Two SPEC requirements were removed instead of implemented: `Cmd/Ctrl+I` italic and the Notes Title A–Z sort toggle.
 
+## Security header check-in (2026-12-08)
+
+- Added Vercel response headers in `vercel.json`: `frame-ancestors 'none'` (header-enforced because SvelteKit omits it from the `<meta>` CSP), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Resource-Policy: same-origin`.
+- Tightened the production CSP with `frame-src 'none'` and `script-src-attr 'none'`.
+- `npm run build` now runs both `scripts/check-csp.mjs` and `scripts/check-security-headers.mjs`; `npm run check:headers` checks the Vercel headers on their own.
+- Local verification: `npm run check` (0 errors), `npm run lint`, `npm run test:unit -- --run` (114 passed), the full Playwright suite (58 passed) and `npm run build` (CSP and header checks passed).
+- **Status: checked in but not yet published.** Production verification is pending the first Vercel deploy. After deploying, confirm the response headers on `/` and an immutable asset:
+  ```sh
+  curl -sI https://<deployment>/ | grep -iE 'content-security-policy|x-frame-options|x-content-type-options|referrer-policy|permissions-policy|cross-origin-(opener|resource)-policy'
+  ```
+  Also check DevTools → Console for CSP violations, then re-test the editor, attachments, Mermaid, an offline reload and the install prompt.
+- `style-src 'unsafe-inline'` remains intentional: CodeMirror and Mermaid inject styles at runtime. `X-XSS-Protection` is intentionally omitted as obsolete; HSTS is left to Vercel's edge default.
+
 ## M4 — Safety & Polish plan
 
 Ordered so each step ships independently and ends with checks plus tests. Steps 1–7 are complete.
@@ -220,7 +233,10 @@ Ordered so each step ships independently and ends with checks plus tests. All st
 
 - [x] Add a practical CSP for the static app: self assets, hashed inline scripts, and blob/data images.
 - [x] Move the theme bootstrap to an external pre-paint script so `script-src` does not need `'unsafe-inline'`.
-- [x] Add a build-level CSP check that runs as part of `npm run build`.
+- [x] Add `frame-src 'none'` and `script-src-attr 'none'` to the production CSP.
+- [x] Enforce response headers in `vercel.json`: frame denial, nosniff, referrer, permissions, COOP and CORP.
+- [x] Enforce `frame-ancestors 'none'` with a response header because SvelteKit omits it from the `<meta>` CSP.
+- [x] Add build-level CSP and security-header checks that run as part of `npm run build`.
 
 ### 5. Import preview fidelity
 
@@ -283,6 +299,8 @@ Ordered so each step ships independently and ends with checks plus tests. All st
 - `static/icons/` — generated 192/512/maskable/Apple touch icons.
 - `scripts/generate-icons.mjs` — redraws the favicon and PWA icons.
 - `scripts/check-csp.mjs` — verifies the production CSP and external theme bootstrap after a build.
+- `scripts/check-security-headers.mjs` — verifies the Vercel response headers, including header-enforced `frame-ancestors`.
+- `vercel.json` — response security headers for the static deployment.
 - `static/theme-init.js` — pre-paint theme bootstrap loaded from a CSP-safe external script.
 - `src/app.html` — theme bootstrap link, manifest links and install metadata.
 - `src/routes/layout.css` — `data-theme` dark variant and editor colour variables.
@@ -317,7 +335,7 @@ npm run build
 
 The `NO_PROXY='*'` prefix is only needed in this environment because a system proxy intercepts localhost.
 
-`npm run build` also runs `scripts/check-csp.mjs`, so a missing or weakened production CSP fails the build.
+`npm run build` also runs `scripts/check-csp.mjs` and `scripts/check-security-headers.mjs`, so a missing or weakened production CSP or Vercel security header fails the build.
 
 ## Handoff notes
 
@@ -328,4 +346,5 @@ The `NO_PROXY='*'` prefix is only needed in this environment because a system pr
 - The active journal editor uses `autoHeight`; previews use `content-visibility: auto` for off-screen days.
 - Imported tasks preserve checked state and `@completed(YYYY-MM-DD)`; v1 Space tags are inserted as inline `#tags`.
 - The theme bootstrap must stay in `static/theme-init.js`; an inline script would require `'unsafe-inline'` and fail the CSP check.
+- `frame-ancestors` cannot be enforced from a `<meta>` CSP, so it must stay in the `Content-Security-Policy` response header in `vercel.json`.
 - Attachment rendering is governed by `src/lib/utils/attachmentTypes.ts`: only the inline image allowlist renders in `<img>`, and unknown or dangerous file types stay download-only.
