@@ -84,14 +84,20 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 | 37  | Click at line start / end around markers   |  [!]   | Bullet line start/end and heading start pass; a task line click lands after the hidden marker (574 vs 572).                               |
 | 38  | Click into a rendered block                |  [x]   | Table/quote/code/image/Mermaid pass. The rule now has a hit area and mousedown handler and enters correctly.                              |
 | 39  | Drag across inline elements                |  [x]   | Selection 319→436 from Bold to link end; no jump.                                                                                         |
-| 40  | Drag across rendered blocks                |  [!]   | Selection holds at the block edge then snaps to the table source (36→38 then 36→69).                                                      |
+| 40  | Drag across rendered blocks                |  [x]   | Agreed 2026-12-09. The visual jump is gone; dragging follows the painted range.                                                           |
 | 41  | Shift+Arrow across inline/block boundaries |  [x]   | Inline grew one character per press; block boundary grew one newline per press, no snap.                                                  |
 | 42  | Click from a read-only day into its editor |  [x]   | Clicking “target” in a read-only day opened the editor with the caret at 8, inside the word.                                              |
-| 43  | Selection highlight matches the range      |  [!]   | WebKit painted a huge rectangle from a hidden bullet marker; fixed with drawSelection + transparent in-layout markers. Awaiting recheck.  |
+| 43  | Selection highlight matches the range      |  [x]   | Agreed 2026-12-09. Highlights and caret stay within the selected range in WebKit and Chromium.                                            |
 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-09 — Selection highlight and drag jump agreed**
+
+- `drawSelection()` plus transparent in-layout bullet markers fixed WebKit’s highlight-to-end and zero-height caret.
+- The drag-selection visual jump over rendered blocks is also gone.
+- Checks 40 and 43 agreed. The only remaining selection check is 37 (task-marker edge).
 
 **2026-12-09 — Selection highlight to document end fixed**
 
