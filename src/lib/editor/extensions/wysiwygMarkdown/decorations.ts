@@ -7,6 +7,7 @@ import type { SyntaxNode } from '@lezer/common';
 import {
 	BlockWidget,
 	MermaidWidget,
+	TaskDateWidget,
 	TaskMarkerWidget,
 	LinkWidget,
 	SubSupWidget,
@@ -177,6 +178,19 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 
 			if (tokenHiddenMark.has(name)) {
 				widgets.push(hiddenMark.range(node.from, node.to));
+			}
+
+			// ── Task dates: chip until the caret enters the token ──────────
+			if (name === 'TaskDate') {
+				if (cursor.from >= node.from && cursor.to <= node.to) return false;
+
+				widgets.push(
+					Decoration.replace({
+						widget: new TaskDateWidget(state.doc.sliceString(node.from, node.to), node.from),
+						block: false
+					}).range(node.from, node.to)
+				);
+				return false;
 			}
 
 			// ── Block replacements ────────────────────────────────────────

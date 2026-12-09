@@ -261,6 +261,8 @@ body {
 		--md-inline-code-fg: #1c1917;
 		--md-table-head: #f5f5f4;
 		--md-table-border: #d6d3d1;
+		--md-date-bg: #f5f5f4;
+		--md-date-fg: #57534e;
 	}
 
 	/* The journal prints only the day whose Print action was used. */

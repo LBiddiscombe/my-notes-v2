@@ -16,6 +16,8 @@
 	--md-inline-code-fg: #44403c;
 	--md-table-head: #f5f5f4;
 	--md-table-border: #e7e5e4;
+	--md-date-bg: #f5f5f4;
+	--md-date-fg: #78716c;
 }
 
 :root[data-theme='dark'] {
@@ -27,6 +29,8 @@
 	--md-inline-code-fg: #e7e5e4;
 	--md-table-head: #292524;
 	--md-table-border: #292524;
+	--md-date-bg: #292524;
+	--md-date-fg: #a8a29e;
 }
 
 .markdown-body {
@@ -181,6 +185,21 @@
 	margin-left: 0.5rem;
 	margin-right: 0.25rem;
 	border-radius: 0.25rem;
+	vertical-align: baseline;
+}
+
+/* Due Date and Completed Date chips, shared with the editor widget. */
+.md-task-date {
+	display: inline-block;
+	padding: 0.05rem 0.5rem;
+	border-radius: 9999px;
+	background: var(--md-date-bg);
+	color: var(--md-date-fg);
+	font-family: var(--font-sans);
+	font-size: 0.75rem;
+	font-weight: 500;
+	line-height: 1.4;
+	white-space: nowrap;
 	vertical-align: baseline;
 }
 

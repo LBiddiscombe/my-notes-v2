@@ -9,7 +9,7 @@ import { wysiwygKeymap } from './keyMap';
 import { wysiwygCompletions } from './completions';
 import { noteLinkCompletions } from './noteLinks';
 import { dueDateCompletions } from './dueDates';
-import { Mark } from './lezerExtensions';
+import { Mark, TaskDate } from './lezerExtensions';
 import { code } from './codePlugin';
 import { theme, wysiwygStyle } from './theme';
 
@@ -42,7 +42,7 @@ export function wysiwygMarkdown() {
 		markdown({
 			codeLanguages: [...languages, mermaidLanguageDescription],
 			base: markdownLanguage,
-			extensions: [Mark]
+			extensions: [Mark, TaskDate]
 		}),
 		markdownLanguage.data.of({
 			autocomplete: wysiwygCompletions

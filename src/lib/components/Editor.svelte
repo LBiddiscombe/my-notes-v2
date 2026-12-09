@@ -11,6 +11,7 @@
 		replaceAttachmentPath,
 		setTaskDueDate
 	} from '#lib/noteSyntax';
+	import { minimalChange } from '#lib/noteSyntax/changes';
 	import { isInlineImageMime } from '#lib/utils/attachmentTypes';
 	import { focusTrap } from '#lib/utils/focusTrap';
 
@@ -157,37 +158,19 @@
 		const current = view.state.doc.toString();
 		const line = view.state.doc.lineAt(range.from).number - 1;
 		const task = readNote(current).tasks.find((candidate) => candidate.line === line);
+		const token = `@due(${dueDate})`;
+		let next = `${current.slice(0, range.from)}${token}${current.slice(range.to)}`;
 
 		if (task) {
 			const withoutTrigger = current.slice(0, range.from) + current.slice(range.to);
 			const result = setTaskDueDate(withoutTrigger, task.index, dueDate);
-
-			if (result.changes.length > 0) {
-				const delta = range.to - range.from;
-				const mapPosition = (position: number) =>
-					position <= range.from ? position : position <= range.to ? range.from : position + delta;
-				const changes = result.changes.map((change) => ({
-					from: mapPosition(change.from),
-					to: mapPosition(change.to),
-					insert: change.insert
-				}));
-				const last = changes[changes.length - 1];
-
-				view.dispatch({
-					changes,
-					selection: { anchor: last.from + last.insert.length }
-				});
-				dueRange = null;
-				dueDate = '';
-				view.focus();
-				return;
-			}
+			if (result.changes.length > 0) next = result.markdown;
 		}
 
-		const token = `@due(${dueDate})`;
+		const change = minimalChange(current, next);
 		view.dispatch({
-			changes: { from: range.from, to: range.to, insert: token },
-			selection: { anchor: range.from + token.length }
+			changes: change,
+			selection: { anchor: change.from + change.insert.length }
 		});
 		dueRange = null;
 		dueDate = '';

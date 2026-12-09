@@ -311,9 +311,10 @@ test('@ on a task line adds a Due Date, including a custom date', async ({ page 
 	await dialog.getByRole('button', { name: 'Set due date' }).click();
 	await page.waitForTimeout(900);
 
-	expect(await readNoteMarkdown(page, 'due-shortcut')).toContain(
-		'- [ ] Book the room @due(2026-12-20)'
-	);
+	const markdown = await readNoteMarkdown(page, 'due-shortcut');
+	expect(markdown).toContain('- [ ] Book the room @due(2026-12-20)');
+	// The custom picker must consume the trigger `@` rather than leaving it behind.
+	expect(markdown?.trimEnd()).toMatch(/@due\(2026-12-20\)$/);
 });
 
 test('@ outside a task line no longer opens the Internal Link picker', async ({ page }) => {

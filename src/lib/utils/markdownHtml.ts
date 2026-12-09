@@ -3,6 +3,7 @@ import { languages } from '@codemirror/language-data';
 import { highlightCode } from '@lezer/highlight';
 import { Marked, type MarkedExtension, type Token, type Tokens } from 'marked';
 import { staticCodeHighlighter } from '#lib/markdown/appearance';
+import { parseTaskDateToken, taskDateLabel, type TaskDateKind } from '#lib/utils/taskDates';
 
 let purifyPromise: Promise<typeof import('dompurify').default> | undefined;
 
@@ -50,6 +51,46 @@ async function highlightFence(code: string, lang?: string): Promise<string | und
 	}
 }
 
+interface TaskDateMarkedToken extends Tokens.Generic {
+	kind: TaskDateKind;
+	date: string;
+}
+
+/**
+ * Task dates share the editor's chip treatment. Invalid or malformed tokens
+ * fall through to plain text, matching the editor and the Tasks view.
+ */
+const taskDates: MarkedExtension = {
+	extensions: [
+		{
+			name: 'taskDate',
+			level: 'inline',
+			start(src) {
+				const index = src.indexOf('@');
+				return index < 0 ? undefined : index;
+			},
+			tokenizer(src) {
+				const token = parseTaskDateToken(src);
+				if (!token) return undefined;
+
+				return {
+					type: 'taskDate',
+					raw: token.raw,
+					kind: token.kind,
+					date: token.date
+				};
+			},
+			renderer(token) {
+				const taskToken = token as TaskDateMarkedToken;
+				if (!taskToken.kind || !taskToken.date) return false;
+
+				const label = escapeHtml(taskDateLabel(taskToken.kind, taskToken.date));
+				return `<span class="md-task-date" data-task-date="${taskToken.kind}" title="${taskToken.date}">${label}</span>`;
+			}
+		}
+	]
+};
+
 const highlighting: MarkedExtension = {
 	async: true,
 	// The editor keeps every source line; GFM breaks make the static render do
@@ -88,6 +129,7 @@ const blankLines: MarkedExtension = {
 function createMarked(preserveBlankLines: boolean) {
 	const instance = new Marked();
 	instance.use(highlighting);
+	instance.use(taskDates);
 	if (preserveBlankLines) instance.use(blankLines);
 	return instance;
 }

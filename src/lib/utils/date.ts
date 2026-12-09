@@ -36,6 +36,13 @@ export function isValidJournalDate(iso: string): boolean {
 	return !Number.isNaN(date.getTime()) && todayISO(date) === iso;
 }
 
+const shortDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+
+/** A compact date such as `12 Dec`, matching the Tasks view badges. */
+export function formatShortDate(iso: string): string {
+	return shortDate.format(parseJournalDate(iso));
+}
+
 export function formatJournalDate(iso: string): string {
 	const date = parseJournalDate(iso);
 	return new Intl.DateTimeFormat(undefined, {
