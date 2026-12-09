@@ -2,7 +2,9 @@
 
 **Goal:** walk through every Markdown feature the app claims to support, agree it renders correctly, and record where it needs improvement. One feature at a time.
 
-**Resumed 2026-12-09:** the editor/Read-only Render vertical slice (steps 1–4) is complete; see [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md) and ADR-0006. The structural parity test (step 5) is parked as a follow-up. Already agreed: items 1, 10, 11, 13 and 24–27.
+**Resumed 2026-12-09:** the editor/Read-only Render vertical slice (steps 1–4) is complete; see [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md) and ADR-0006. The structural parity test (step 5) is parked as a follow-up.
+
+**Current status:** items 1–11, 13, 24–27 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 14 — Mermaid diagrams**, followed by items 15–18, 19–23, 28–31 and 32–33.
 
 **Surfaces under test:**
 
@@ -15,6 +17,8 @@
 **Status key:** `[ ]` untested · `[x]` agreed working · `[!]` needs improvement · `[-]` not supported / out of scope
 
 **Method:** live walkthrough. For each item we paste a short snippet, check all three surfaces, then record the verdict and any follow-up below.
+
+**To resume:** take the first row in checklist order that is not `[x]` (currently item 14) and repeat the method. Update that row, add a newest-first entry under Progress log, then commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
 
 ## Checklist
 
@@ -106,7 +110,6 @@ Newest first. One entry per agreed item or batch of items.
 **2026-12-09 — Fenced code blocks reworked and agreed**
 
 - Agreed across editor, read-only and print, including the tinted print shell.
-
 - One-line blocks now keep all four rounded corners; previously the close edge class overrode the open edge class.
 - Code blocks are theme-aware: a light grey shell with dark-on-light tokens in the light theme, and an elevated stone-800 shell with the pastel palette in dark mode. Print stays light with dark-on-light tokens.
 - Text selection inside code blocks is visible again: the opaque code background was covering CodeMirror's selection layer. The layer now sits above content, and the selection colours are slightly stronger in both themes.
@@ -200,7 +203,6 @@ Things spotted while reading the code, to confirm during the walkthrough.
 
 - `==highlight==` is a custom editor-only Lezer extension; `marked` renders it literally in preview and print until item 23 is resolved.
 - The editor has `Superscript`/`Subscript` decoration cases but no obvious parser extension registering those nodes; resolve with item 31.
-- Table editing: text below a table can feel attached to the table widget, similar to the fixed blockquote issue. No fix yet; the blockquote's scoped widget-buffer handling may be a reference.
 
 ## Future grilling topics
 
