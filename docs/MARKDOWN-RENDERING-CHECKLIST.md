@@ -72,6 +72,8 @@ These are editor-only; the Read-only Render has no caret. Record the expected ch
 offset, what actually happens, and whether reveal-on-click changes it. For each drag test,
 also copy the selection and confirm the copied text matches the highlighted range.
 
+**Status:** complete 2026-12-09 — checks 34–43 agreed.
+
 **Selection fixture:** one paragraph with `**bold**`, `_italic_`, `**bold italic**`,
 `` `inline code` `` and a [link](https://commonmark.org/), followed by a table, blockquote,
 fenced code block, image, Mermaid diagram and horizontal rule, with text before and after each.
@@ -81,7 +83,7 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 | 34  | Click bold / italic / bold-italic          |  [x]   | Fixed 2026-12-09. Zero-width replace markers; caret lands at 321 inside Bold (319–323).                                                   |
 | 35  | Click inline code and links                |  [x]   | Agreed 2026-12-09. Inline code caret fixed; plain click edits; Cmd/Ctrl-click navigates (internal stays in-tab); hand only with modifier. |
 | 36  | Double-click word, triple-click line       |  [x]   | Double-click selected “Bold” 319–323; triple-click selected the paragraph line 317–438.                                                   |
-| 37  | Click at line start / end around markers   |  [!]   | Fixed 2026-12-09: task line edge reveals raw `- [ ]`; checkbox toggles; text click normal. Awaiting recheck.                              |
+| 37  | Click at line start / end around markers   |  [x]   | Agreed 2026-12-09: task line edge reveals raw `- [ ]`; checkbox toggles; text click normal.                                               |
 | 38  | Click into a rendered block                |  [x]   | Table/quote/code/image/Mermaid pass. The rule now has a hit area and mousedown handler and enters correctly.                              |
 | 39  | Drag across inline elements                |  [x]   | Selection 319→436 from Bold to link end; no jump.                                                                                         |
 | 40  | Drag across rendered blocks                |  [x]   | Agreed 2026-12-09. The visual jump is gone; dragging follows the painted range.                                                           |
@@ -92,6 +94,11 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-09 — Selection checks complete**
+
+- Task-marker edge agreed after the line-edge fix.
+- All editor interaction and selection checks 34–43 are complete.
 
 **2026-12-09 — Task-marker edge fixed**
 
