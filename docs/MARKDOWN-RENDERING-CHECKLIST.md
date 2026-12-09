@@ -80,17 +80,25 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 | --- | ------------------------------------------ | :----: | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | 34  | Click bold / italic / bold-italic          |  [x]   | Fixed 2026-12-09. Zero-width replace markers; caret lands at 321 inside Bold (319–323).                                                   |
 | 35  | Click inline code and links                |  [x]   | Agreed 2026-12-09. Inline code caret fixed; plain click edits; Cmd/Ctrl-click navigates (internal stays in-tab); hand only with modifier. |
-| 36  | Double-click word, triple-click line       |  [ ]   | Selects the word or line, not a rendered block or the whole document.                                                                     |
-| 37  | Click at line start / end around markers   |  [ ]   | List, task and quote markers reveal correctly; caret lands where clicked.                                                                 |
-| 38  | Click into a rendered block                |  [ ]   | Table, blockquote, code, image, Mermaid and rule enter at the intended source point.                                                      |
+| 36  | Double-click word, triple-click line       |  [x]   | Double-click selected “Bold” 319–323; triple-click selected the paragraph line 317–438.                                                   |
+| 37  | Click at line start / end around markers   |  [!]   | Bullet line start/end and heading start pass; a task line click lands after the hidden marker (574 vs 572).                               |
+| 38  | Click into a rendered block                |  [x]   | Table/quote/code/image/Mermaid pass. The rule now has a hit area and mousedown handler and enters correctly.                              |
 | 39  | Drag across inline elements                |  [x]   | Selection 319→436 from Bold to link end; no jump.                                                                                         |
 | 40  | Drag across rendered blocks                |  [!]   | Selection holds at the block edge then snaps to the table source (36→38 then 36→69).                                                      |
-| 41  | Shift+Arrow across inline/block boundaries |  [ ]   | Selection grows one character or line at a time; no snapping to whole blocks.                                                             |
-| 42  | Click from a read-only day into its editor |  [ ]   | Caret lands at the clicked position, not the start or end of the entry.                                                                   |
+| 41  | Shift+Arrow across inline/block boundaries |  [x]   | Inline grew one character per press; block boundary grew one newline per press, no snap.                                                  |
+| 42  | Click from a read-only day into its editor |  [x]   | Clicking “target” in a read-only day opened the editor with the caret at 8, inside the word.                                              |
 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-09 — Selection checks 36–38, 41–42; print flake fixed**
+
+- Double/triple-click, marker edges, block clicks, Shift+Arrow and the read-only handoff pass.
+- Task marker edge: clicking a task line start lands after the hidden marker; the raw marker is reachable by keyboard.
+- Rule: added a 1rem hit area and a mousedown handler so a normal click enters the `---` line.
+- Print flake: the 3s fallback cleanup fired during the stubbed-print e2e. Raised the fallback to 10s in both print flows and extended the first print assertion timeout; `print-journal` passed 5/5 repeats.
+- Block drag (40) remains open.
 
 **2026-12-09 — Selection checks 34, 35, 39, 40**
 

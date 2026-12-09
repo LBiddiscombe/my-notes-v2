@@ -1,4 +1,4 @@
-import { keymap } from '@codemirror/view';
+import { EditorView, keymap } from '@codemirror/view';
 import { languages } from '@codemirror/language-data';
 import { syntaxHighlighting } from '@codemirror/language';
 import { markdown, markdownLanguage, markdownKeymap } from '@codemirror/lang-markdown';
@@ -13,10 +13,29 @@ import { Mark } from './lezerExtensions';
 import { code } from './codePlugin';
 import { theme, wysiwygStyle } from './theme';
 
+const horizontalRuleClick = EditorView.domEventHandlers({
+	mousedown(event, view) {
+		const target = event.target;
+		if (!(target instanceof HTMLElement)) return false;
+
+		const line = target.closest<HTMLElement>('.cm-line.cm-hr-collapsed');
+		if (!line) return false;
+
+		const pos = view.posAtDOM(line);
+		if (pos < 0) return false;
+
+		view.dispatch({ selection: { anchor: pos } });
+		view.focus();
+		event.preventDefault();
+		return true;
+	}
+});
+
 export function wysiwygMarkdown() {
 	return [
 		theme,
 		code(),
+		horizontalRuleClick,
 		syntaxHighlighting(wysiwygStyle),
 		wysiwygDecorations(),
 		markdown({

@@ -79,12 +79,21 @@ export const theme = EditorView.theme({
 	// A horizontal rule is a 1px line with no line-box padding, matching
 	// `.markdown-body hr`.
 	'.cm-line.cm-hr-collapsed': {
+		position: 'relative',
 		height: '0',
 		minHeight: '0',
 		padding: '0',
 		margin: '0',
 		lineHeight: '0',
-		borderTop: '1px solid var(--md-border)'
+		borderTop: '1px solid var(--md-border)',
+		'&::before': {
+			content: '""',
+			position: 'absolute',
+			top: '-0.5rem',
+			right: '0',
+			bottom: '-0.5rem',
+			left: '0'
+		}
 	},
 
 	'&.cm-focused .cm-selectionBackground, ::selection': {

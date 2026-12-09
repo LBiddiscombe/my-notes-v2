@@ -67,7 +67,9 @@ test('a Journal entry prints only the chosen day', async ({ page }) => {
 		.getByRole('button', { name: 'Print journal entry' })
 		.click();
 
-	await expect(page.locator('html')).toHaveAttribute('data-printed-journal', 'true');
+	await expect(page.locator('html')).toHaveAttribute('data-printed-journal', 'true', {
+		timeout: 10_000
+	});
 	await expect(page.locator('html')).toHaveAttribute('data-printed-targets', '1');
 	await expect(page.locator('html')).toHaveAttribute('data-printed-mermaid', /[1-9]/);
 

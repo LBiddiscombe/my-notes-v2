@@ -116,7 +116,9 @@
 		let timer: ReturnType<typeof setTimeout>;
 		window.addEventListener('afterprint', cleanup);
 		window.print();
-		timer = setTimeout(cleanup, 3000);
+		// Fallback for browsers that do not fire afterprint; leave enough time
+		// for slow print flows and tests.
+		timer = setTimeout(cleanup, 10_000);
 	}
 
 	async function moveToTrash() {
