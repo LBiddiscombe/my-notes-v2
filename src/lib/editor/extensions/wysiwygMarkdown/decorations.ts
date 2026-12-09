@@ -2,6 +2,7 @@ import { EditorView } from '@codemirror/view';
 import { EditorState, RangeSet, StateField, type Range } from '@codemirror/state';
 import { Decoration, type DecorationSet } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
+import type { SyntaxNode } from '@lezer/common';
 
 import {
 	BlockWidget,
@@ -18,6 +19,14 @@ const strike = Decoration.mark({ class: 'line-through' });
 const bullet = Decoration.mark({ class: 'cm-bullet' });
 const ordered = Decoration.mark({ class: 'cm-ordered' });
 const highlight = Decoration.mark({ class: 'bg-yellow-300/50 font-sans px-1 py-[2px]' });
+
+function listDepth(node: SyntaxNode): number {
+	let depth = 0;
+	for (let parent = node.parent; parent; parent = parent.parent) {
+		if (parent.name === 'BulletList' || parent.name === 'OrderedList') depth += 1;
+	}
+	return Math.max(0, depth - 1);
+}
 
 const tokenElement = new Set([
 	'InlineCode',
@@ -102,6 +111,20 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 			}
 
 			// ── Bullet / ordered list marks ───────────────────────────────
+			if (name === 'ListMark') {
+				const depth = listDepth(node.node);
+				if (depth > 0) {
+					widgets.push(
+						Decoration.line({
+							attributes: {
+								class: 'cm-list-depth',
+								style: `--cm-list-depth:${depth}`
+							}
+						}).range(state.doc.lineAt(node.from).from)
+					);
+				}
+			}
+
 			if (
 				name === 'ListMark' &&
 				node.matchContext(['BulletList', 'ListItem']) &&

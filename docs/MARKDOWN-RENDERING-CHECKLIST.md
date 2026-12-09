@@ -27,7 +27,7 @@
 | 3   | Hard line break                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Two-space and backslash forms keep the break and hide their markers.                                          |
 | 4   | Horizontal rule (`---`)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Collapsed editor line, muted 1px border, no extra padding.                                                    |
 | 5   | Blockquote                        |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Block content stacks, quoted blank lines are preserved, and wrapper padding is removed.                       |
-| 6   | Bullet list (nested)              |  [ ]   |   [ ]   |  [ ]  |                                                                                                                                  |
+| 6   | Bullet list (nested)              |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. 0.375rem dot nudged up 2px; nested steps match 26px per level.                                                |
 | 7   | Ordered list (nested, start)      |  [ ]   |   [ ]   |  [ ]  | Non-`1.` start numbers                                                                                                           |
 | 8   | Task list (open / done)           |  [ ]   |   [ ]   |  [ ]  | Nested tasks included                                                                                                            |
 | 9   | Task dates (`@due`, `@completed`) |  [ ]   |   [ ]   |  [ ]  | App extension, not standard Markdown                                                                                             |

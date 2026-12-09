@@ -109,6 +109,12 @@ export const theme = EditorView.theme({
 		}
 	},
 
+	// Match the read-only list step (26px per level). The source already
+	// contributes ~9px for a two-space nested indent, so add ~17px per level.
+	'.cm-line.cm-list-depth': {
+		paddingLeft: 'calc(0.25rem + var(--cm-list-depth) * 1.07rem)'
+	},
+
 	// Rendered block HTML keeps normal whitespace; CodeMirror's break-spaces
 	// would otherwise turn the newlines in the markup into 28px line boxes.
 	'.cm-renderBlock': {
