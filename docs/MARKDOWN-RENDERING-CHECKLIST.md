@@ -43,21 +43,21 @@
 
 ### Inline elements
 
-| #   | Feature                 | Editor | Preview | Print | Notes / decision                             |
-| --- | ----------------------- | :----: | :-----: | :---: | -------------------------------------------- |
-| 19  | Bold                    |  [ ]   |   [ ]   |  [ ]  |                                              |
-| 20  | Italic                  |  [ ]   |   [ ]   |  [ ]  |                                              |
-| 21  | Bold + italic           |  [ ]   |   [ ]   |  [ ]  | Nested emphasis                              |
-| 22  | Strikethrough           |  [ ]   |   [ ]   |  [ ]  |                                              |
-| 23  | Highlight (`==text==`)  |  [ ]   |   [ ]   |  [ ]  | Custom extension — suspected preview gap     |
-| 24  | Inline code             |  [ ]   |   [ ]   |  [ ]  |                                              |
-| 25  | External link           |  [ ]   |   [ ]   |  [ ]  | Opens new tab                                |
-| 26  | Internal link           |  [ ]   |   [ ]   |  [ ]  | `/notes/slug`, current tab                   |
-| 27  | Journal link            |  [ ]   |   [ ]   |  [ ]  | `/journal/YYYY-MM-DD`                        |
-| 28  | Autolink / bare URL     |  [ ]   |   [ ]   |  [ ]  |                                              |
-| 29  | Reference-style link    |  [ ]   |   [ ]   |  [ ]  | `[text][id]` + definition                    |
-| 30  | Escaped characters      |  [ ]   |   [ ]   |  [ ]  | `\*`, `\_`, etc.                             |
-| 31  | Superscript / subscript |  [ ]   |   [ ]   |  [ ]  | Editor has handlers — confirm parser support |
+| #   | Feature                 | Editor | Preview | Print | Notes / decision                                              |
+| --- | ----------------------- | :----: | :-----: | :---: | ------------------------------------------------------------- |
+| 19  | Bold                    |  [ ]   |   [ ]   |  [ ]  |                                                               |
+| 20  | Italic                  |  [ ]   |   [ ]   |  [ ]  |                                                               |
+| 21  | Bold + italic           |  [ ]   |   [ ]   |  [ ]  | Nested emphasis                                               |
+| 22  | Strikethrough           |  [ ]   |   [ ]   |  [ ]  |                                                               |
+| 23  | Highlight (`==text==`)  |  [ ]   |   [ ]   |  [ ]  | Custom extension — suspected preview gap                      |
+| 24  | Inline code             |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared tokens; chip box and colours match. |
+| 25  | External link           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Serif, theme-aware blue, 2px offset.       |
+| 26  | Internal link           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Same LinkWidget/anchor treatment.          |
+| 27  | Journal link            |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Same LinkWidget/anchor treatment.          |
+| 28  | Autolink / bare URL     |  [ ]   |   [ ]   |  [ ]  |                                                               |
+| 29  | Reference-style link    |  [ ]   |   [ ]   |  [ ]  | `[text][id]` + definition                                     |
+| 30  | Escaped characters      |  [ ]   |   [ ]   |  [ ]  | `\*`, `\_`, etc.                                              |
+| 31  | Superscript / subscript |  [ ]   |   [ ]   |  [ ]  | Editor has handlers — confirm parser support                  |
 
 ### App syntax mixed with Markdown
 

@@ -17,8 +17,6 @@
 	--editor-selection: rgb(59 130 246 / 0.22);
 	--editor-border: #d6d3d1;
 	--editor-muted: #78716c;
-	--editor-inline-code-bg: #f5f5f4;
-	--editor-inline-code-fg: #44403c;
 	--editor-table-head: #f5f5f4;
 }
 
@@ -28,8 +26,6 @@
 	--editor-selection: rgb(96 165 250 / 0.3);
 	--editor-border: #44403c;
 	--editor-muted: #a8a29e;
-	--editor-inline-code-bg: #292524;
-	--editor-inline-code-fg: #e7e5e4;
 	--editor-table-head: #292524;
 }
 
@@ -234,8 +230,6 @@ body {
 		--editor-selection: transparent;
 		--editor-border: #d6d3d1;
 		--editor-muted: #57534e;
-		--editor-inline-code-bg: #f5f5f4;
-		--editor-inline-code-fg: #1c1917;
 		--editor-table-head: #f5f5f4;
 	}
 

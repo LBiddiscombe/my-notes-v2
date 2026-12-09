@@ -1,7 +1,7 @@
 # Rendering parity plan
 
 **Source:** design grilling session, 2026-12-08
-**Status:** In progress — vertical slice steps 1–2 complete
+**Status:** In progress — vertical slice steps 1–3 complete
 **Goal:** one Rendering Contract so the WYSIWYG editor and the Read-only Render present Markdown the same way, without collapsing them into one engine.
 
 ## Decisions
@@ -42,7 +42,14 @@
 - The Copy button remains editor-only.
 - Verified: `npm run lint`, `npm run check`, 114 unit tests, focused `journal`/`print`/`mermaid` e2e (6 passed) and `npm run build`.
 
-Next: step 3, inline code + links.
+**2026-12-09 — Vertical slice step 3 (inline code + links) complete**
+
+- Hoisted `--md-link` and `--md-inline-code-*` to `:root` so the editor and the Read-only Render consume the same tokens.
+- Links now share one `.md-link` treatment (body serif, `var(--md-link)`, underline, `2px` offset), used by both `.markdown-body a` and the editor `LinkWidget`. Light mode is blue-600 on both; dark mode is blue-400 on both.
+- Inline code's editor wrapper now carries the mono font and `0.9em`, with its syntax span reset to `1em` so the size does not compound. Measured box matches the read-only render exactly (`20.78px` high, `162.44px` wide, same padding, radius and colours).
+- Verified computed styles in light and dark mode, plus print link/code colours, `npm run lint`, `npm run check`, 114 unit tests, focused `links`/`print` e2e (7 passed) and `npm run build`.
+
+Next: step 4, tables.
 
 ## Contract shape
 

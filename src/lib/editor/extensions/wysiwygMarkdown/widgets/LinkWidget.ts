@@ -44,7 +44,7 @@ export class LinkWidget extends WidgetType {
 		const link = document.createElement('a');
 		link.textContent = this.text;
 		link.href = this.url;
-		link.className = 'cursor-pointer font-sans text-blue-600 underline';
+		link.className = 'md-link cursor-pointer';
 		applyExternalLinkTarget(link);
 		link.addEventListener('click', (event) => followInternalLink(event, this.url));
 		host.appendChild(link);

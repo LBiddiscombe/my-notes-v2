@@ -6,15 +6,21 @@
  * the CodeMirror theme, so both surfaces share one appearance.
  */
 
-/* Code block tokens are shared with the editor's CodeMirror theme. */
+/* Tokens shared with the editor's CodeMirror theme. */
 :root {
+	--md-link: #2563eb;
 	--md-code-bg: #1c1917;
 	--md-code-fg: #e7e5e4;
+	--md-inline-code-bg: #f5f5f4;
+	--md-inline-code-fg: #44403c;
 }
 
 :root[data-theme='dark'] {
+	--md-link: #60a5fa;
 	--md-code-bg: #0c0a09;
 	--md-code-fg: #e7e5e4;
+	--md-inline-code-bg: #292524;
+	--md-inline-code-fg: #e7e5e4;
 }
 
 .markdown-body {
@@ -22,9 +28,6 @@
 	--md-heading: #0c0a09;
 	--md-muted: #78716c;
 	--md-border: #e7e5e4;
-	--md-link: #2563eb;
-	--md-inline-code-bg: #f5f5f4;
-	--md-inline-code-fg: #44403c;
 	--md-table-head: #f5f5f4;
 
 	padding-inline: 1.25rem;
@@ -40,9 +43,6 @@
 	--md-heading: #fafaf9;
 	--md-muted: #a8a29e;
 	--md-border: #292524;
-	--md-link: #60a5fa;
-	--md-inline-code-bg: #292524;
-	--md-inline-code-fg: #e7e5e4;
 	--md-table-head: #292524;
 }
 
@@ -110,7 +110,8 @@
 	margin-block-start: 0.75em;
 }
 
-.markdown-body a {
+.markdown-body a,
+.md-link {
 	color: var(--md-link);
 	text-decoration: underline;
 	text-underline-offset: 2px;

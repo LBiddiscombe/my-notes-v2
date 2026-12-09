@@ -147,10 +147,14 @@ export const theme = EditorView.theme({
 	},
 
 	'.cm-content .cm-line .cm-code': {
-		backgroundColor: 'var(--editor-inline-code-bg)',
-		color: 'var(--editor-inline-code-fg)',
+		backgroundColor: 'var(--md-inline-code-bg)',
+		color: 'var(--md-inline-code-fg)',
+		fontFamily: 'var(--font-mono)',
+		fontSize: '0.9em',
 		padding: '0.15rem 0.2rem',
 		borderRadius: '0.25rem',
+		// The syntax span carries its own 0.9em class; keep it at the chip size.
+		'& > span': { fontSize: '1em' },
 		'&.cm-code-open': {
 			borderRadius: '0.25rem 0 0 0.25rem',
 			paddingLeft: '0.25rem'
