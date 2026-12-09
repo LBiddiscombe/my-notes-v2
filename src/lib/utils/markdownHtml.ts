@@ -52,6 +52,9 @@ async function highlightFence(code: string, lang?: string): Promise<string | und
 
 const highlighting: MarkedExtension = {
 	async: true,
+	// The editor keeps every source line; GFM breaks make the static render do
+	// the same instead of collapsing a single newline to a space.
+	breaks: true,
 	walkTokens: async (token: Token) => {
 		if (token.type !== 'code') return;
 		const code = token as HighlightedCode;
