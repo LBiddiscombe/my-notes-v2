@@ -222,6 +222,9 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 						state.doc.sliceString(infoNode.from, infoNode.to) === 'mermaid'
 					) {
 						widgets.push(
+							Decoration.line({ class: 'cm-block-line' }).range(state.doc.lineAt(node.from).from)
+						);
+						widgets.push(
 							Decoration.replace({
 								widget: new MermaidWidget(state.doc.sliceString(codeNode.from, codeNode.to)),
 								block: false
@@ -244,6 +247,9 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 				case 'HTMLBlock': {
 					const source = state.doc.sliceString(node.from, node.to).trim();
 					if (!/^<img\b[^>]*>$/i.test(source)) break;
+					widgets.push(
+						Decoration.line({ class: 'cm-block-line' }).range(state.doc.lineAt(node.from).from)
+					);
 					widgets.push(
 						Decoration.replace({
 							widget: new BlockWidget(source),
@@ -298,6 +304,10 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 
 					if (preserveBlankLines) {
 						widgets.push(Decoration.line({ class: 'cm-blockquote-line' }).range(node.from));
+					} else {
+						widgets.push(
+							Decoration.line({ class: 'cm-block-line' }).range(state.doc.lineAt(node.from).from)
+						);
 					}
 
 					widgets.push(

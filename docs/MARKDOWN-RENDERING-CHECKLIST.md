@@ -31,10 +31,10 @@
 | 7   | Ordered list (nested, start)      |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Nesting matches 26px; non-1 starts preserved via a stripped render-only separator.                            |
 | 8   | Task list (open / done)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Checkbox size/toggle and unstyled completed text. Read-only outer task padding removed; nested step 26px.     |
 | 9   | Task dates (`@due`, `@completed`) |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Muted date chips in both surfaces; click reveals raw token in the editor. Custom picker trailing `@` fixed.   |
-| 10  | Fenced code block                 |  [!]   |   [!]   |  [!]  | Reopened 2026-12-09. Theme-aware shell, four-corner radius, visible selection, tinted print. Awaiting recheck.                   |
+| 10  | Fenced code block                 |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Theme-aware shell, four-corner radius, visible selection, tinted print.                                       |
 | 11  | Code syntax highlighting          |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. One palette everywhere; print uses dark-on-light tokens.                                                      |
 | 12  | Indented code block               |  [-]   |   [-]   |  [-]  | Out of scope 2026-12-09. Fenced code blocks are the supported form; the four-space form is not required.                         |
-| 13  | Table (GFM)                       |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared 14px/600 treatment; alignment verified. The editor's extra bottom gap is deferred to checklist work.   |
+| 13  | Table (GFM)                       |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared 14px/600 treatment; alignment verified. Extra top/bottom line-box gap removed.                         |
 | 14  | Mermaid diagram                   |  [ ]   |   [ ]   |  [ ]  | Fenced `mermaid` block                                                                                                           |
 | 15  | Image (`![]()`)                   |  [ ]   |   [ ]   |  [ ]  | Attachment references and alt text                                                                                               |
 | 16  | Sized image (`<img>`)             |  [ ]   |   [ ]   |  [ ]  | `width`/`height` attributes                                                                                                      |
@@ -95,7 +95,16 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 
 Newest first. One entry per agreed item or batch of items.
 
-**2026-12-09 — Fenced code blocks reworked after review**
+**2026-12-09 — Block widget spacing normalised**
+
+- Tables, images and Mermaid diagrams were still sitting inside a normal 28px line box, adding a line of blank space above and below each widget.
+- They now share the blockquote treatment: a zero-height line box and hidden widget buffers, so the rendered block's own height is the only vertical space.
+- Removed the read-only table's compensating top margin, which existed only to mirror the editor's old extra gap.
+- Clicking a table, image or Mermaid diagram still enters its raw Markdown source.
+
+**2026-12-09 — Fenced code blocks reworked and agreed**
+
+- Agreed across editor, read-only and print, including the tinted print shell.
 
 - One-line blocks now keep all four rounded corners; previously the close edge class overrode the open edge class.
 - Code blocks are theme-aware: a light grey shell with dark-on-light tokens in the light theme, and an elevated stone-800 shell with the pastel palette in dark mode. Print stays light with dark-on-light tokens.

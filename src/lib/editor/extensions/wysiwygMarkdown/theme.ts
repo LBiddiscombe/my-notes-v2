@@ -130,9 +130,9 @@ export const theme = EditorView.theme({
 		whiteSpace: 'normal'
 	},
 
-	// The blockquote widget is a block, so remove the line box that would
-	// otherwise add 28px above and below it.
-	'.cm-line.cm-blockquote-line': {
+	// Block widgets are real blocks, so remove the line box that would
+	// otherwise add 28px above and below them.
+	'.cm-line.cm-block-line, .cm-line.cm-blockquote-line': {
 		paddingTop: '0',
 		paddingBottom: '0',
 		lineHeight: '0',

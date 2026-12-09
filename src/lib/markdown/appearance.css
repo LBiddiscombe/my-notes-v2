@@ -260,12 +260,6 @@
 	text-align: left;
 }
 
-/* The editor's table widget sits below an extra line box; mirror that top gap
-   so the table does not jump when the two surfaces swap. */
-.markdown-body table {
-	margin-block-start: 1.75rem;
-}
-
 .markdown-body th,
 .markdown-body td,
 .cm-renderBlock th,

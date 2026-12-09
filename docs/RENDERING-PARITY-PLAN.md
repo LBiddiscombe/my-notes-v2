@@ -55,7 +55,7 @@
 - Moved table rules into `appearance.css`, targeting both `.markdown-body table` and `.cm-renderBlock table`. The read-only treatment was promoted to both: 14px Inter, 600 headers, stone-200 borders in light (stone-800 dark), `0.5rem 0.75rem` padding, collapsed 1px borders, `width: 100%`, `min-width: max(20rem, 100%)`.
 - GFM alignment verified: Marked's `align` attributes survive DOMPurify and produce left/centre/right on both surfaces.
 - Measured the Kitchen Sink table at `792 × 167px` on both surfaces; `th`/`td` are `395.5 × 41.5px` with identical fonts, weight, padding, borders and header background.
-- Spacing follow-up: the editor's table widget sits below an extra 28px line box. The read-only table now carries a matching `margin-block-start: 1.75rem`, so the heading→table gap is 56px on both. The bottom spacing was left as reviewed.
+- Spacing follow-up (2026-12-09): table, image and Mermaid widgets now use the blockquote's zero-height line box, so they no longer add 28px above and below. The read-only table's compensating `margin-block-start` was removed; surrounding space now comes from the same source blank lines on both surfaces.
 - Verified: `npm run lint`, `npm run check`, 114 unit tests, focused `print`/`journal` e2e (5 passed; one print-journal flake reran green) and `npm run build`.
 
 Next: step 5, the structural parity test.
