@@ -233,6 +233,14 @@ body {
 		width: auto;
 	}
 
+	/* Keep the code shell, table heads and chips tinted on paper. Browsers
+	   otherwise drop background colours from print output. */
+	.print-document,
+	.print-document * {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
 	.note-printing .note-editor-live,
 	.journal-day-printing .journal-day-editor {
 		display: none !important;
