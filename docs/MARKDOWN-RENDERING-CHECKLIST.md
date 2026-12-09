@@ -87,10 +87,17 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 | 40  | Drag across rendered blocks                |  [!]   | Selection holds at the block edge then snaps to the table source (36→38 then 36→69).                                                      |
 | 41  | Shift+Arrow across inline/block boundaries |  [x]   | Inline grew one character per press; block boundary grew one newline per press, no snap.                                                  |
 | 42  | Click from a read-only day into its editor |  [x]   | Clicking “target” in a read-only day opened the editor with the caret at 8, inside the word.                                              |
+| 43  | Selection highlight matches the range      |  [!]   | WebKit painted a huge rectangle from a hidden bullet marker; fixed with drawSelection + transparent in-layout markers. Awaiting recheck.  |
 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-09 — Selection highlight to document end fixed**
+
+- WebKit was drawing the selection highlight to the end of the document while the selection state and copied text were correct.
+- Cause: `coordsAtPos` returned null at a hidden bullet marker, so CodeMirror’s selection rectangles used a huge sentinel height.
+- Fix: keep the bullet marker’s source text in layout but transparent, with the dot margin compensated, so the position resolves and the caret stays visible; add `drawSelection()` so highlights come from the editor state. Verified in WebKit with lists/table/code: marker heights match the selected lines, the caret is 22px, and copy is unchanged. Chromium selection and bullet marker metrics are unchanged.
 
 **2026-12-09 — Selection checks 36–38, 41–42; print flake fixed**
 

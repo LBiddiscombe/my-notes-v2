@@ -1,4 +1,4 @@
-import { EditorView, keymap } from '@codemirror/view';
+import { EditorView, drawSelection, keymap } from '@codemirror/view';
 import { languages } from '@codemirror/language-data';
 import { syntaxHighlighting } from '@codemirror/language';
 import { markdown, markdownLanguage, markdownKeymap } from '@codemirror/lang-markdown';
@@ -34,6 +34,7 @@ const horizontalRuleClick = EditorView.domEventHandlers({
 export function wysiwygMarkdown() {
 	return [
 		theme,
+		drawSelection(),
 		code(),
 		horizontalRuleClick,
 		syntaxHighlighting(wysiwygStyle),
