@@ -2,7 +2,7 @@
 
 **Goal:** walk through every Markdown feature the app claims to support, agree it renders correctly, and record where it needs improvement. One feature at a time.
 
-**Paused:** the wider editor/Read-only Render parity work now has its own plan in [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md) and ADR-0006. This checklist resumes after the vertical slice lands.
+**Resumed 2026-12-09:** the editor/Read-only Render vertical slice (steps 1–4) is complete; see [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md) and ADR-0006. The structural parity test (step 5) is parked as a follow-up. Already agreed: items 1, 10, 11, 13 and 24–27.
 
 **Surfaces under test:**
 

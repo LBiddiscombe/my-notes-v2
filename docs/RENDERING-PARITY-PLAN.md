@@ -1,7 +1,7 @@
 # Rendering parity plan
 
 **Source:** design grilling session, 2026-12-08
-**Status:** In progress — vertical slice steps 1–4 complete
+**Status:** Vertical slice steps 1–4 complete. Step 5 (structural parity test) parked; feature checklist resumed 2026-12-09.
 **Goal:** one Rendering Contract so the WYSIWYG editor and the Read-only Render present Markdown the same way, without collapsing them into one engine.
 
 ## Decisions
@@ -73,7 +73,7 @@ Next: step 5, the structural parity test.
 2. **Code blocks.** Move the code palette to the shared table; highlight code in the Read-only Render with `@lezer/highlight`; share the block shell (background, padding, radius, language label).
 3. **Inline code + links.** Remove the typography plugin's backtick decoration; make links use the body serif on both surfaces; share colour, underline and offset.
 4. **Tables.** Move the editor's `.cm-renderBlock table` rules into the contract and apply the same classes to the Read-only Render.
-5. **Parity test.** Add the structural assertion for the elements converted so far, using the Kitchen Sink note as the fixture.
+5. **Parity test.** _Parked 2026-12-09._ Add the structural assertion for the elements converted so far, using the Kitchen Sink note as the fixture.
 
 ## Exemptions
 
@@ -87,7 +87,7 @@ The structural parity test compares the cursor-away editor state.
 
 ## Relationship to the feature checklist
 
-[`MARKDOWN-RENDERING-CHECKLIST.md`](./MARKDOWN-RENDERING-CHECKLIST.md) stays the inventory of features and the record of verdicts. The parity test becomes the automated guard for any element the contract has converted. The checklist is paused until the vertical slice lands.
+[`MARKDOWN-RENDERING-CHECKLIST.md`](./MARKDOWN-RENDERING-CHECKLIST.md) stays the inventory of features and the record of verdicts. The checklist resumed on 2026-12-09. The structural parity test (step 5) is parked as a follow-up; when it is built, it becomes the automated guard for any element the contract has converted.
 
 ## Step 2 decisions (2026-12-08)
 
