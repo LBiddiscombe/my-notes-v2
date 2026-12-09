@@ -29,7 +29,7 @@
 | 5   | Blockquote                        |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Block content stacks, quoted blank lines are preserved, and wrapper padding is removed.                       |
 | 6   | Bullet list (nested)              |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. 0.375rem dot nudged up 2px; nested steps match 26px per level.                                                |
 | 7   | Ordered list (nested, start)      |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Nesting matches 26px; non-1 starts preserved via a stripped render-only separator.                            |
-| 8   | Task list (open / done)           |  [ ]   |   [ ]   |  [ ]  | Nested tasks included                                                                                                            |
+| 8   | Task list (open / done)           |  [x]   |   [!]   |  [!]  | Editor size/toggle and unstyled completed text agreed. Read-only outer task padding removed; nested step 26px. Awaiting recheck. |
 | 9   | Task dates (`@due`, `@completed`) |  [ ]   |   [ ]   |  [ ]  | App extension, not standard Markdown                                                                                             |
 | 10  | Fenced code block                 |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. Shared shell, collapsed fences in the editor, Copy button remains editor-only.                                |
 | 11  | Code syntax highlighting          |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. One palette everywhere; print uses dark-on-light tokens.                                                      |
@@ -94,6 +94,12 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-09 — Task list indentation fixed**
+
+- The Read-only Render was reserving the bullet gutter for task lists even though the marker is a checkbox.
+- The outer task list now has no marker padding; nested task lists keep the 26px step. Measured top-level and nested checkbox positions match the editor, and print follows the read-only render.
+- Checkbox size/shape, open/done toggling and unstyled completed text were agreed.
 
 **2026-12-09 — Selection checks complete**
 

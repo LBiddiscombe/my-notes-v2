@@ -169,6 +169,12 @@
 	list-style: none;
 }
 
+/* The outer task list needs no marker gutter; nested task lists keep their step. */
+.markdown-body ul:has(> li > input[type='checkbox']):not(li > ul),
+.markdown-body ol:has(> li > input[type='checkbox']):not(li > ol) {
+	padding-left: 0;
+}
+
 .markdown-body input[type='checkbox'] {
 	width: 1rem;
 	height: 1rem;
