@@ -1,4 +1,4 @@
-import { WidgetType } from '@codemirror/view';
+import { WidgetType, type EditorView } from '@codemirror/view';
 import { isAttachmentPath } from '#lib/attachments/reference';
 import { renderAttachment } from '#lib/attachments/render';
 import { followInternalLink } from '#lib/utils/linkNavigation';
@@ -25,7 +25,7 @@ export class LinkWidget extends WidgetType {
 		return false;
 	}
 
-	toDOM(): HTMLElement {
+	toDOM(view: EditorView): HTMLElement {
 		const host = document.createElement('span');
 		host.className = 'inline';
 
@@ -46,7 +46,21 @@ export class LinkWidget extends WidgetType {
 		link.href = this.url;
 		link.className = 'md-link cursor-pointer';
 		applyExternalLinkTarget(link);
-		link.addEventListener('click', (event) => followInternalLink(event, this.url));
+		link.addEventListener('click', (event) => {
+			// Modifier-click keeps the usual navigation behaviour. A plain click
+			// edits: reveal the raw link and put the caret inside it.
+			if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+				followInternalLink(event, this.url);
+				return;
+			}
+
+			event.preventDefault();
+			const pos = view.posAtDOM(host);
+			if (pos < 0) return;
+
+			view.dispatch({ selection: { anchor: pos } });
+			view.focus();
+		});
 		host.appendChild(link);
 
 		return host;
