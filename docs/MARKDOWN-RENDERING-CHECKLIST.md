@@ -34,7 +34,7 @@
 | 10  | Fenced code block                 |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. Shared shell, collapsed fences in the editor, Copy button remains editor-only.                                |
 | 11  | Code syntax highlighting          |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. One palette everywhere; print uses dark-on-light tokens.                                                      |
 | 12  | Indented code block               |  [ ]   |   [ ]   |  [ ]  | Four-space form                                                                                                                  |
-| 13  | Table (GFM)                       |  [ ]   |   [ ]   |  [ ]  | Alignment and column widths                                                                                                      |
+| 13  | Table (GFM)                       |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared 14px/600 treatment; alignment verified. The editor's extra bottom gap is deferred to checklist work.   |
 | 14  | Mermaid diagram                   |  [ ]   |   [ ]   |  [ ]  | Fenced `mermaid` block                                                                                                           |
 | 15  | Image (`![]()`)                   |  [ ]   |   [ ]   |  [ ]  | Attachment references and alt text                                                                                               |
 | 16  | Sized image (`<img>`)             |  [ ]   |   [ ]   |  [ ]  | `width`/`height` attributes                                                                                                      |

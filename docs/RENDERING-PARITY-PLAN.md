@@ -1,7 +1,7 @@
 # Rendering parity plan
 
 **Source:** design grilling session, 2026-12-08
-**Status:** In progress — vertical slice steps 1–3 complete
+**Status:** In progress — vertical slice steps 1–4 complete
 **Goal:** one Rendering Contract so the WYSIWYG editor and the Read-only Render present Markdown the same way, without collapsing them into one engine.
 
 ## Decisions
@@ -49,7 +49,16 @@
 - Inline code's editor wrapper now carries the mono font and `0.9em`, with its syntax span reset to `1em` so the size does not compound. Measured box matches the read-only render exactly (`20.78px` high, `162.44px` wide, same padding, radius and colours).
 - Verified computed styles in light and dark mode, plus print link/code colours, `npm run lint`, `npm run check`, 114 unit tests, focused `links`/`print` e2e (7 passed) and `npm run build`.
 
-Next: step 4, tables.
+**2026-12-09 — Vertical slice step 4 (tables) complete**
+
+- Hoisted `--md-table-head` and added `--md-table-border` at `:root`; removed `--editor-table-head`.
+- Moved table rules into `appearance.css`, targeting both `.markdown-body table` and `.cm-renderBlock table`. The read-only treatment was promoted to both: 14px Inter, 600 headers, stone-200 borders in light (stone-800 dark), `0.5rem 0.75rem` padding, collapsed 1px borders, `width: 100%`, `min-width: max(20rem, 100%)`.
+- GFM alignment verified: Marked's `align` attributes survive DOMPurify and produce left/centre/right on both surfaces.
+- Measured the Kitchen Sink table at `792 × 167px` on both surfaces; `th`/`td` are `395.5 × 41.5px` with identical fonts, weight, padding, borders and header background.
+- Spacing follow-up: the editor's table widget sits below an extra 28px line box. The read-only table now carries a matching `margin-block-start: 1.75rem`, so the heading→table gap is 56px on both. The bottom spacing was left as reviewed.
+- Verified: `npm run lint`, `npm run check`, 114 unit tests, focused `print`/`journal` e2e (5 passed; one print-journal flake reran green) and `npm run build`.
+
+Next: step 5, the structural parity test.
 
 ## Contract shape
 

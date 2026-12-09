@@ -163,22 +163,6 @@ export const theme = EditorView.theme({
 			borderRadius: '0 0.25rem 0.25rem 0',
 			paddingRight: '0.25rem'
 		}
-	},
-
-	'.cm-content .cm-renderBlock table': {
-		minWidth: 'max(20rem, 100%)',
-		fontFamily: 'var(--font-sans)',
-		textAlign: 'left',
-		borderCollapse: 'collapse',
-		borderStyle: 'hidden',
-		'& th, & td': {
-			padding: '0.5rem 0.75rem',
-			border: '1px solid var(--editor-border)',
-			minWidth: '8rem'
-		},
-		'& th': {
-			backgroundColor: 'var(--editor-table-head)'
-		}
 	}
 });
 

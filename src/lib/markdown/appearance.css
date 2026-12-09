@@ -13,6 +13,8 @@
 	--md-code-fg: #e7e5e4;
 	--md-inline-code-bg: #f5f5f4;
 	--md-inline-code-fg: #44403c;
+	--md-table-head: #f5f5f4;
+	--md-table-border: #e7e5e4;
 }
 
 :root[data-theme='dark'] {
@@ -21,6 +23,8 @@
 	--md-code-fg: #e7e5e4;
 	--md-inline-code-bg: #292524;
 	--md-inline-code-fg: #e7e5e4;
+	--md-table-head: #292524;
+	--md-table-border: #292524;
 }
 
 .markdown-body {
@@ -28,7 +32,6 @@
 	--md-heading: #0c0a09;
 	--md-muted: #78716c;
 	--md-border: #e7e5e4;
-	--md-table-head: #f5f5f4;
 
 	padding-inline: 1.25rem;
 	font-family: var(--font-serif);
@@ -43,7 +46,6 @@
 	--md-heading: #fafaf9;
 	--md-muted: #a8a29e;
 	--md-border: #292524;
-	--md-table-head: #292524;
 }
 
 /* Source blank lines are rendered as spacers, so block margins stay out of
@@ -221,8 +223,10 @@
 	font-size: inherit;
 }
 
-.markdown-body table {
+.markdown-body table,
+.cm-renderBlock table {
 	width: 100%;
+	min-width: max(20rem, 100%);
 	margin: 0;
 	border-collapse: collapse;
 	font-family: var(--font-sans);
@@ -230,14 +234,23 @@
 	text-align: left;
 }
 
-.markdown-body th,
-.markdown-body td {
-	min-width: 8rem;
-	padding: 0.5rem 0.75rem;
-	border: 1px solid var(--md-border);
+/* The editor's table widget sits below an extra line box; mirror that top gap
+   so the table does not jump when the two surfaces swap. */
+.markdown-body table {
+	margin-block-start: 1.75rem;
 }
 
-.markdown-body th {
+.markdown-body th,
+.markdown-body td,
+.cm-renderBlock th,
+.cm-renderBlock td {
+	min-width: 8rem;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--md-table-border);
+}
+
+.markdown-body th,
+.cm-renderBlock th {
 	background: var(--md-table-head);
 	font-weight: 600;
 }
