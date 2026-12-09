@@ -114,13 +114,20 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 			if (name === 'ListMark') {
 				const depth = listDepth(node.node);
 				if (depth > 0) {
+					const lineStart = state.doc.lineAt(node.from).from;
+					const leading = state.doc.sliceString(lineStart, node.from);
+					const indent = [...leading].reduce(
+						(sum, char) => sum + (char === '\t' ? 4 : char === ' ' ? 1 : 0),
+						0
+					);
+
 					widgets.push(
 						Decoration.line({
 							attributes: {
 								class: 'cm-list-depth',
-								style: `--cm-list-depth:${depth}`
+								style: `--cm-list-depth:${depth};--cm-list-indent:${indent}`
 							}
-						}).range(state.doc.lineAt(node.from).from)
+						}).range(lineStart)
 					);
 				}
 			}

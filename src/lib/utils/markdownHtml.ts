@@ -95,6 +95,51 @@ function createMarked(preserveBlankLines: boolean) {
 const fragmentMarked = createMarked(false);
 const documentMarked = createMarked(true);
 
+const orderedItem = /^(\s*)(\d+)[.)]\s+/;
+const listItem = /^\s*(?:[-*+]|\d+[.)])\s+/;
+
+/**
+ * Marked treats a list that follows another list and starts with a number
+ * other than 1 as a continuation, losing the authored start value. Insert a
+ * comment (stripped by DOMPurify) between the lists so the start survives.
+ * This only affects rendering; the stored Markdown is unchanged.
+ */
+function separateOrderedListStarts(markdown: string): string {
+	const lines = markdown.split('\n');
+	const output: string[] = [];
+	let lastNonBlank = '';
+	let lastNonBlankIndex = -1;
+	let inFence = false;
+
+	for (const line of lines) {
+		if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
+
+		const ordered = orderedItem.exec(line);
+		const blank = line.trim() === '';
+
+		if (
+			!inFence &&
+			ordered &&
+			Number(ordered[2]) !== 1 &&
+			ordered[1].length === 0 &&
+			lastNonBlank &&
+			listItem.test(lastNonBlank) &&
+			output.length > lastNonBlankIndex + 1
+		) {
+			output.splice(lastNonBlankIndex + 1, 0, '<!-- list-start -->');
+			lastNonBlankIndex += 1;
+		}
+
+		output.push(line);
+		if (!blank) {
+			lastNonBlank = line;
+			lastNonBlankIndex = output.length - 1;
+		}
+	}
+
+	return output.join('\n');
+}
+
 function getPurify() {
 	purifyPromise ??= import('dompurify').then((module) => module.default);
 	return purifyPromise;
@@ -114,7 +159,7 @@ export async function renderMarkdownHtml(
 ): Promise<string> {
 	const purify = await getPurify();
 	const instance = options.preserveBlankLines ? documentMarked : fragmentMarked;
-	const rendered = await instance.parse(markdown);
+	const rendered = await instance.parse(separateOrderedListStarts(markdown));
 	const prepared = options.transform ? options.transform(rendered) : rendered;
 
 	return purify.sanitize(prepared, {

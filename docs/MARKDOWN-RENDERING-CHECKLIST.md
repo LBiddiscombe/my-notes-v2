@@ -28,7 +28,7 @@
 | 4   | Horizontal rule (`---`)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Collapsed editor line, muted 1px border, no extra padding.                                                    |
 | 5   | Blockquote                        |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Block content stacks, quoted blank lines are preserved, and wrapper padding is removed.                       |
 | 6   | Bullet list (nested)              |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. 0.375rem dot nudged up 2px; nested steps match 26px per level.                                                |
-| 7   | Ordered list (nested, start)      |  [ ]   |   [ ]   |  [ ]  | Non-`1.` start numbers                                                                                                           |
+| 7   | Ordered list (nested, start)      |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Nesting matches 26px; non-1 starts preserved via a stripped render-only separator.                            |
 | 8   | Task list (open / done)           |  [ ]   |   [ ]   |  [ ]  | Nested tasks included                                                                                                            |
 | 9   | Task dates (`@due`, `@completed`) |  [ ]   |   [ ]   |  [ ]  | App extension, not standard Markdown                                                                                             |
 | 10  | Fenced code block                 |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. Shared shell, collapsed fences in the editor, Copy button remains editor-only.                                |
@@ -66,9 +66,37 @@
 | 32  | Tag (`#tag`)            |  [ ]   |   [ ]   |  [ ]  | Must not become a heading          |
 | 33  | Heading vs tag boundary |  [ ]   |   [ ]   |  [ ]  | `# ` is a heading, `#tag` is a tag |
 
+### Editor interaction and selection
+
+These are editor-only; the Read-only Render has no caret. Record the expected character
+offset, what actually happens, and whether reveal-on-click changes it. For each drag test,
+also copy the selection and confirm the copied text matches the highlighted range.
+
+**Selection fixture:** one paragraph with `**bold**`, `_italic_`, `**bold italic**`,
+`` `inline code` `` and a [link](https://commonmark.org/), followed by a table, blockquote,
+fenced code block, image, Mermaid diagram and horizontal rule, with text before and after each.
+
+| #   | Check                                      | Status | Notes / reproduction                                                                 |
+| --- | ------------------------------------------ | :----: | ------------------------------------------------------------------------------------ |
+| 34  | Click bold / italic / bold-italic          |  [ ]   | Reported: clicking emphasised text can miss the current word and misplace the caret. |
+| 35  | Click inline code and links                |  [ ]   | Caret lands in the text, not the line edge; clicking a link does not navigate.       |
+| 36  | Double-click word, triple-click line       |  [ ]   | Selects the word or line, not a rendered block or the whole document.                |
+| 37  | Click at line start / end around markers   |  [ ]   | List, task and quote markers reveal correctly; caret lands where clicked.            |
+| 38  | Click into a rendered block                |  [ ]   | Table, blockquote, code, image, Mermaid and rule enter at the intended source point. |
+| 39  | Drag across inline elements                |  [ ]   | Selection follows the pointer and the copied text matches the highlight.             |
+| 40  | Drag across rendered blocks                |  [ ]   | Reported: dragging over rendered blocks can jump to the whole document and back.     |
+| 41  | Shift+Arrow across inline/block boundaries |  [ ]   | Selection grows one character or line at a time; no snapping to whole blocks.        |
+| 42  | Click from a read-only day into its editor |  [ ]   | Caret lands at the clicked position, not the start or end of the entry.              |
+
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-09 — Items 2–7 agreed; selection checks added**
+
+- Agreed paragraphs/soft breaks, hard breaks, horizontal rules, blockquotes, bullet lists and ordered lists.
+- Added editor interaction and selection checks 34–42 after reported caret-placement and drag-selection issues over rendered content.
+- The structural parity test remains parked as a follow-up.
 
 **2026-12-08 — Item 1: headings**
 
