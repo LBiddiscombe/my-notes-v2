@@ -136,6 +136,13 @@ test('editor links edit on a plain click and open with a modifier', async ({ pag
 
 	const opened: Page[] = [];
 	context.on('page', (tab) => opened.push(tab));
+	const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
+
+	await expect(internal).toHaveCSS('cursor', 'text');
+	await page.keyboard.down(modifier);
+	await expect(internal).toHaveCSS('cursor', 'pointer');
+	await page.keyboard.up(modifier);
+	await expect(internal).toHaveCSS('cursor', 'text');
 
 	await internal.click();
 	await expect(page).toHaveURL(/\/notes\/kitchen-sink$/);
@@ -147,9 +154,19 @@ test('editor links edit on a plain click and open with a modifier', async ({ pag
 	await page.locator('.cm-scroller').evaluate((element) => {
 		element.scrollTop = element.scrollHeight;
 	});
+	const internalReloaded = page.locator('.cm-content a[href="/notes/welcome-to-my-notes"]');
+	await expect(internalReloaded).toBeVisible();
+	await internalReloaded.click({ modifiers: [modifier] });
+	await expect(page).toHaveURL(/\/notes\/welcome-to-my-notes$/);
+	expect(opened).toHaveLength(0);
+
+	await page.goto('/notes/kitchen-sink');
+	await expect(page.locator('.cm-content')).toBeVisible();
+	await page.locator('.cm-scroller').evaluate((element) => {
+		element.scrollTop = element.scrollHeight;
+	});
 	const externalReloaded = page.locator('.cm-content a[href="https://commonmark.org/"]').last();
 	await expect(externalReloaded).toBeVisible();
-	const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
 	await externalReloaded.click({ modifiers: [modifier] });
 	await expect.poll(() => opened.length).toBe(1);
 	await expect(opened[0]).toHaveURL(/commonmark\.org/);

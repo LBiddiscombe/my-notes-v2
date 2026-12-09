@@ -195,6 +195,33 @@
 	}
 
 	onMount(() => {
+		const root = document.documentElement;
+		const setModifier = () => root.setAttribute('data-modifier-key', '');
+		const clearModifier = () => root.removeAttribute('data-modifier-key');
+		const update = (event: KeyboardEvent) => {
+			if (event.key === 'Meta' || event.key === 'Control') {
+				if (event.type === 'keyup') clearModifier();
+				else setModifier();
+				return;
+			}
+
+			if (event.metaKey || event.ctrlKey) setModifier();
+			else clearModifier();
+		};
+
+		window.addEventListener('keydown', update);
+		window.addEventListener('keyup', update);
+		window.addEventListener('blur', clearModifier);
+
+		return () => {
+			window.removeEventListener('keydown', update);
+			window.removeEventListener('keyup', update);
+			window.removeEventListener('blur', clearModifier);
+			clearModifier();
+		};
+	});
+
+	onMount(() => {
 		view = new EditorView({
 			parent: host,
 			state: EditorState.create({

@@ -1,8 +1,8 @@
 import { WidgetType, type EditorView } from '@codemirror/view';
 import { isAttachmentPath } from '#lib/attachments/reference';
 import { renderAttachment } from '#lib/attachments/render';
-import { followInternalLink } from '#lib/utils/linkNavigation';
-import { applyExternalLinkTarget } from '#lib/utils/linkTargets';
+import { followInternalLink, openInternalLink } from '#lib/utils/linkNavigation';
+import { applyExternalLinkTarget, isInternalHref } from '#lib/utils/linkTargets';
 
 function requestRepair(element: HTMLElement, path: string) {
 	element.dispatchEvent(
@@ -44,12 +44,20 @@ export class LinkWidget extends WidgetType {
 		const link = document.createElement('a');
 		link.textContent = this.text;
 		link.href = this.url;
-		link.className = 'md-link cursor-pointer';
+		link.className = 'md-link';
 		applyExternalLinkTarget(link);
 		link.addEventListener('click', (event) => {
-			// Modifier-click keeps the usual navigation behaviour. A plain click
-			// edits: reveal the raw link and put the caret inside it.
-			if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+			// Cmd/Ctrl-click internal links navigate in this tab; external links
+			// keep their new-tab behaviour. A plain click edits.
+			if (event.metaKey || event.ctrlKey) {
+				if (isInternalHref(this.url)) {
+					event.preventDefault();
+					openInternalLink(this.url);
+				}
+				return;
+			}
+
+			if (event.shiftKey || event.altKey) {
 				followInternalLink(event, this.url);
 				return;
 			}

@@ -78,6 +78,15 @@ body {
 	margin-left: 0.75rem;
 }
 
+/* Editor links are editable text; the hand only appears while Cmd/Ctrl is held. */
+.cm-content a.md-link {
+	cursor: text;
+}
+
+:root[data-modifier-key] .cm-content a.md-link {
+	cursor: pointer;
+}
+
 /* Every journal day keeps the same minimum writing area, whether it is a preview,
    the focused editor, or an empty placeholder. */
 .journal-day {
