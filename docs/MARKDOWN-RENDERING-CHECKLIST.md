@@ -99,6 +99,7 @@ Newest first. One entry per agreed item or batch of items.
 
 - Tables, images and Mermaid diagrams were still sitting inside a normal 28px line box, adding a line of blank space above and below each widget.
 - They now share the blockquote treatment: a zero-height line box and hidden widget buffers, so the rendered block's own height is the only vertical space.
+- The zero-height line box removed the table's inherited line-height, squashing the rows. The shared table rule now sets `line-height: 1.75` explicitly, restoring the `41.5px` rows and the `8px/12px` cell padding.
 - Removed the read-only table's compensating top margin, which existed only to mirror the editor's old extra gap.
 - Clicking a table, image or Mermaid diagram still enters its raw Markdown source.
 
