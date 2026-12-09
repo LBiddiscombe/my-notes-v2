@@ -140,7 +140,10 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 				name === 'ListMark' &&
 				node.matchContext(['BulletList', 'ListItem']) &&
 				cursor.from !== node.from &&
-				cursor.from !== node.from + 1
+				cursor.from !== node.from + 1 &&
+				// The first content position after "- " is still a marker edge,
+				// including a task's checkbox, so reveal the raw "-" there too.
+				cursor.from !== node.to + 1
 			) {
 				widgets.push(bullet.range(node.from, node.to));
 			}
