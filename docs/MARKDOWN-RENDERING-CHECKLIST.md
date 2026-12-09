@@ -29,7 +29,7 @@
 | 5   | Blockquote                        |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Block content stacks, quoted blank lines are preserved, and wrapper padding is removed.                       |
 | 6   | Bullet list (nested)              |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. 0.375rem dot nudged up 2px; nested steps match 26px per level.                                                |
 | 7   | Ordered list (nested, start)      |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Nesting matches 26px; non-1 starts preserved via a stripped render-only separator.                            |
-| 8   | Task list (open / done)           |  [x]   |   [!]   |  [!]  | Editor size/toggle and unstyled completed text agreed. Read-only outer task padding removed; nested step 26px. Awaiting recheck. |
+| 8   | Task list (open / done)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Checkbox size/toggle and unstyled completed text. Read-only outer task padding removed; nested step 26px.     |
 | 9   | Task dates (`@due`, `@completed`) |  [ ]   |   [ ]   |  [ ]  | App extension, not standard Markdown                                                                                             |
 | 10  | Fenced code block                 |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. Shared shell, collapsed fences in the editor, Copy button remains editor-only.                                |
 | 11  | Code syntax highlighting          |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. One palette everywhere; print uses dark-on-light tokens.                                                      |
@@ -94,6 +94,11 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-09 — Task list rendering agreed; nested task model queued**
+
+- Item 8 agreed across editor, read-only and print.
+- Queued a future grilling topic: nested tasks as independent Tasks versus sub-steps with an open/partial/done parent status.
 
 **2026-12-09 — Task list indentation fixed**
 
@@ -165,3 +170,21 @@ Things spotted while reading the code, to confirm during the walkthrough.
 - `==highlight==` is a custom editor-only Lezer extension; `marked` renders it literally in preview and print until item 23 is resolved.
 - The editor has `Superscript`/`Subscript` decoration cases but no obvious parser extension registering those nodes; resolve with item 31.
 - Table editing: text below a table can feel attached to the table widget, similar to the fixed blockquote issue. No fix yet; the blockquote's scoped widget-buffer handling may be a reference.
+
+## Future grilling topics
+
+Queued design questions. Do not change behaviour until they are grilled.
+
+### Nested tasks: real Tasks or sub-steps?
+
+Today every nested `- [ ]` is read as an independent Task, so it has its own checkbox, Due Date and Completed Date and appears in the Tasks view. Grilling question: should a nested checkbox instead be a **sub-step of the parent Task**, with the parent open, partial or done?
+
+Resolve before changing anything:
+
+- Is `partial` derived from the checked sub-steps, or stored?
+- What does the parent checkbox show when sub-steps are mixed?
+- Does toggling the parent cascade to sub-steps, and vice versa?
+- Can sub-steps carry `@due` / `@completed` dates?
+- Does the Tasks view list only the parent, or every sub-step?
+- How does Journal carry-over treat a parent with incomplete sub-steps?
+- What does the Read-only Render show for the parent state?
