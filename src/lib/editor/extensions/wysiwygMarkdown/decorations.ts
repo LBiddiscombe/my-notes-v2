@@ -239,9 +239,17 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 				}
 
 				default: {
+					const preserveBlankLines = name === 'Blockquote';
+
+					if (preserveBlankLines) {
+						widgets.push(Decoration.line({ class: 'cm-blockquote-line' }).range(node.from));
+					}
+
 					widgets.push(
 						Decoration.replace({
-							widget: new BlockWidget(state.doc.sliceString(node.from, node.to)),
+							widget: new BlockWidget(state.doc.sliceString(node.from, node.to), {
+								preserveBlankLines
+							}),
 							block: false
 						}).range(node.from, node.to)
 					);

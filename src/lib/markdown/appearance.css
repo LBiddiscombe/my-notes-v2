@@ -50,7 +50,8 @@
 
 /* Source blank lines are rendered as spacers, so block margins stay out of
    the way and cannot add a second gap. */
-.markdown-body .md-blank {
+.markdown-body .md-blank,
+.cm-renderBlock .md-blank {
 	height: 1.75rem;
 }
 

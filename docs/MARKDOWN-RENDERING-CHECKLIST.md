@@ -26,7 +26,7 @@
 | 2   | Paragraphs and spacing            |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Soft breaks render as `<br>`; 1/3 blank lines and paragraph text match.                                       |
 | 3   | Hard line break                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Two-space and backslash forms keep the break and hide their markers.                                          |
 | 4   | Horizontal rule (`---`)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Collapsed editor line, muted 1px border, no extra padding.                                                    |
-| 5   | Blockquote                        |  [ ]   |   [ ]   |  [ ]  | Multi-line, nested and attribution                                                                                               |
+| 5   | Blockquote                        |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Block content stacks, quoted blank lines are preserved, and wrapper padding is removed.                       |
 | 6   | Bullet list (nested)              |  [ ]   |   [ ]   |  [ ]  |                                                                                                                                  |
 | 7   | Ordered list (nested, start)      |  [ ]   |   [ ]   |  [ ]  | Non-`1.` start numbers                                                                                                           |
 | 8   | Task list (open / done)           |  [ ]   |   [ ]   |  [ ]  | Nested tasks included                                                                                                            |
@@ -88,6 +88,6 @@ Newest first. One entry per agreed item or batch of items.
 
 Things spotted while reading the code, to confirm during the walkthrough.
 
-- `==highlight==` is a custom editor-only Lezer extension; `marked` probably renders it literally in preview and print.
-- The editor has `Superscript`/`Subscript` decoration cases but no obvious parser extension registering those nodes.
-- Editor code blocks get CodeMirror syntax colours; preview/print code blocks appear to be plain dark blocks.
+- `==highlight==` is a custom editor-only Lezer extension; `marked` renders it literally in preview and print until item 23 is resolved.
+- The editor has `Superscript`/`Subscript` decoration cases but no obvious parser extension registering those nodes; resolve with item 31.
+- Table editing: text below a table can feel attached to the table widget, similar to the fixed blockquote issue. No fix yet; the blockquote's scoped widget-buffer handling may be a reference.

@@ -11,13 +11,19 @@ function requestRepair(element: HTMLElement, path: string) {
 }
 
 export class BlockWidget extends WidgetType {
-	constructor(private source: string) {
+	constructor(
+		private source: string,
+		private options: { preserveBlankLines?: boolean } = {}
+	) {
 		super();
 	}
 
 	eq(widget: WidgetType): boolean {
 		if (widget instanceof BlockWidget) {
-			return this.source === widget.source;
+			return (
+				this.source === widget.source &&
+				this.options.preserveBlankLines === widget.options.preserveBlankLines
+			);
 		}
 		return false;
 	}
@@ -35,7 +41,9 @@ export class BlockWidget extends WidgetType {
 			});
 		};
 
-		void renderMarkdownHtml(source).then((html) => {
+		void renderMarkdownHtml(source, {
+			preserveBlankLines: this.options.preserveBlankLines
+		}).then((html) => {
 			const template = document.createElement('template');
 			template.innerHTML = html;
 

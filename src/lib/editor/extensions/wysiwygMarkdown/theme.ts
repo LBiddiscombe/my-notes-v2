@@ -101,10 +101,28 @@ export const theme = EditorView.theme({
 		borderLeft: '0.25rem solid var(--editor-border)',
 		padding: '0.25rem 0.75rem',
 		margin: '0 0 0 0.25rem',
-		display: 'inline-flex',
+		display: 'block',
+		lineHeight: '1.75',
 		'& p': {
 			fontWeight: '400',
 			fontSize: '1rem'
+		}
+	},
+
+	// Rendered block HTML keeps normal whitespace; CodeMirror's break-spaces
+	// would otherwise turn the newlines in the markup into 28px line boxes.
+	'.cm-renderBlock': {
+		whiteSpace: 'normal'
+	},
+
+	// The blockquote widget is a block, so remove the line box that would
+	// otherwise add 28px above and below it.
+	'.cm-line.cm-blockquote-line': {
+		paddingTop: '0',
+		paddingBottom: '0',
+		lineHeight: '0',
+		'& .cm-widgetBuffer': {
+			display: 'none'
 		}
 	},
 
