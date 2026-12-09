@@ -14,7 +14,7 @@
 :root {
 	color-scheme: light;
 
-	--editor-selection: rgb(59 130 246 / 0.22);
+	--editor-selection: rgb(59 130 246 / 0.28);
 	--editor-border: #d6d3d1;
 	--editor-muted: #78716c;
 }
@@ -22,7 +22,7 @@
 :root[data-theme='dark'] {
 	color-scheme: dark;
 
-	--editor-selection: rgb(96 165 250 / 0.3);
+	--editor-selection: rgb(96 165 250 / 0.4);
 	--editor-border: #44403c;
 	--editor-muted: #a8a29e;
 }
@@ -38,6 +38,12 @@ body {
 
 ::selection {
 	background: var(--editor-selection);
+}
+
+/* Code lines paint an opaque background over CodeMirror's selection layer.
+   Raise the layer so selections stay visible inside code blocks. */
+.cm-editor .cm-selectionLayer {
+	z-index: 1 !important;
 }
 
 /* CodeMirror needs the host to have a real height. */

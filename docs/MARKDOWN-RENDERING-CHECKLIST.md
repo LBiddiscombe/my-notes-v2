@@ -31,7 +31,7 @@
 | 7   | Ordered list (nested, start)      |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Nesting matches 26px; non-1 starts preserved via a stripped render-only separator.                            |
 | 8   | Task list (open / done)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Checkbox size/toggle and unstyled completed text. Read-only outer task padding removed; nested step 26px.     |
 | 9   | Task dates (`@due`, `@completed`) |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Muted date chips in both surfaces; click reveals raw token in the editor. Custom picker trailing `@` fixed.   |
-| 10  | Fenced code block                 |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. Shared shell, collapsed fences in the editor, Copy button remains editor-only.                                |
+| 10  | Fenced code block                 |  [!]   |   [!]   |  [!]  | Reopened 2026-12-09. Theme-aware shell, four-corner radius for one-line blocks, visible selection. Awaiting recheck.             |
 | 11  | Code syntax highlighting          |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. One palette everywhere; print uses dark-on-light tokens.                                                      |
 | 12  | Indented code block               |  [-]   |   [-]   |  [-]  | Out of scope 2026-12-09. Fenced code blocks are the supported form; the four-space form is not required.                         |
 | 13  | Table (GFM)                       |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared 14px/600 treatment; alignment verified. The editor's extra bottom gap is deferred to checklist work.   |
@@ -94,6 +94,13 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-09 — Fenced code blocks reworked after review**
+
+- One-line blocks now keep all four rounded corners; previously the close edge class overrode the open edge class.
+- Code blocks are theme-aware: a light grey shell with dark-on-light tokens in the light theme, and an elevated stone-800 shell with the pastel palette in dark mode. Print stays light with dark-on-light tokens.
+- Text selection inside code blocks is visible again: the opaque code background was covering CodeMirror's selection layer. The layer now sits above content, and the selection colours are slightly stronger in both themes.
+- Verified in Chromium and WebKit; one-line radius is 8px and selected code is clearly highlighted.
 
 **2026-12-09 — Indented code blocks out of scope**
 

@@ -180,6 +180,10 @@ export const theme = EditorView.theme({
 			borderRadius: '0 0 0.5rem 0.5rem',
 			paddingBottom: '0.6rem'
 		},
+		// A one-line block carries both edge classes, so give it all four corners.
+		'&.cm-codeblock-open.cm-codeblock-close': {
+			borderRadius: '0.5rem'
+		},
 		'&.cm-codeblock-collapsed': {
 			height: '0',
 			minHeight: '0',
