@@ -76,6 +76,17 @@ export const theme = EditorView.theme({
 		'& > span': { lineHeight: 'inherit' }
 	},
 
+	// A horizontal rule is a 1px line with no line-box padding, matching
+	// `.markdown-body hr`.
+	'.cm-line.cm-hr-collapsed': {
+		height: '0',
+		minHeight: '0',
+		padding: '0',
+		margin: '0',
+		lineHeight: '0',
+		borderTop: '1px solid var(--md-border)'
+	},
+
 	'&.cm-focused .cm-selectionBackground, ::selection': {
 		backgroundColor: 'var(--editor-selection) !important'
 	},

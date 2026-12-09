@@ -50,7 +50,6 @@ const blockReplace = new Set([
 	'Link',
 	'Image',
 	'URL',
-	'HorizontalRule',
 	'Superscript',
 	'Subscript',
 	'HTMLBlock'
@@ -87,6 +86,18 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 				cursor.from >= node.from &&
 				cursor.to <= node.to
 			) {
+				return false;
+			}
+
+			// ── Horizontal rule ──────────────────────────────────────────
+			// Render the rule as a collapsed line so it has the same 1px height
+			// and muted colour as the Read-only Render. The raw --- returns when
+			// the cursor enters the line.
+			if (name === 'HorizontalRule') {
+				if (cursor.from >= node.from && cursor.to <= node.to) return false;
+
+				widgets.push(Decoration.line({ class: 'cm-hr-collapsed' }).range(node.from));
+				widgets.push(Decoration.replace({}).range(node.from, node.to));
 				return false;
 			}
 

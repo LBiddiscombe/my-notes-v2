@@ -25,7 +25,7 @@
 | 1   | Headings H1–H6                    |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. Sizes, weights, tracking, line boxes and proportional top spacing match; print shares the read-only renderer. |
 | 2   | Paragraphs and spacing            |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Soft breaks render as `<br>`; 1/3 blank lines and paragraph text match.                                       |
 | 3   | Hard line break                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Two-space and backslash forms keep the break and hide their markers.                                          |
-| 4   | Horizontal rule (`---`)           |  [ ]   |   [ ]   |  [ ]  |                                                                                                                                  |
+| 4   | Horizontal rule (`---`)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Collapsed editor line, muted 1px border, no extra padding.                                                    |
 | 5   | Blockquote                        |  [ ]   |   [ ]   |  [ ]  | Multi-line, nested and attribution                                                                                               |
 | 6   | Bullet list (nested)              |  [ ]   |   [ ]   |  [ ]  |                                                                                                                                  |
 | 7   | Ordered list (nested, start)      |  [ ]   |   [ ]   |  [ ]  | Non-`1.` start numbers                                                                                                           |
