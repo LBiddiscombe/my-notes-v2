@@ -76,21 +76,28 @@ also copy the selection and confirm the copied text matches the highlighted rang
 `` `inline code` `` and a [link](https://commonmark.org/), followed by a table, blockquote,
 fenced code block, image, Mermaid diagram and horizontal rule, with text before and after each.
 
-| #   | Check                                      | Status | Notes / reproduction                                                                 |
-| --- | ------------------------------------------ | :----: | ------------------------------------------------------------------------------------ |
-| 34  | Click bold / italic / bold-italic          |  [ ]   | Reported: clicking emphasised text can miss the current word and misplace the caret. |
-| 35  | Click inline code and links                |  [ ]   | Caret lands in the text, not the line edge; clicking a link does not navigate.       |
-| 36  | Double-click word, triple-click line       |  [ ]   | Selects the word or line, not a rendered block or the whole document.                |
-| 37  | Click at line start / end around markers   |  [ ]   | List, task and quote markers reveal correctly; caret lands where clicked.            |
-| 38  | Click into a rendered block                |  [ ]   | Table, blockquote, code, image, Mermaid and rule enter at the intended source point. |
-| 39  | Drag across inline elements                |  [ ]   | Selection follows the pointer and the copied text matches the highlight.             |
-| 40  | Drag across rendered blocks                |  [ ]   | Reported: dragging over rendered blocks can jump to the whole document and back.     |
-| 41  | Shift+Arrow across inline/block boundaries |  [ ]   | Selection grows one character or line at a time; no snapping to whole blocks.        |
-| 42  | Click from a read-only day into its editor |  [ ]   | Caret lands at the clicked position, not the start or end of the entry.              |
+| #   | Check                                      | Status | Notes / reproduction                                                                      |
+| --- | ------------------------------------------ | :----: | ----------------------------------------------------------------------------------------- |
+| 34  | Click bold / italic / bold-italic          |  [x]   | Fixed 2026-12-09. Zero-width replace markers; caret lands at 321 inside Bold (319–323).   |
+| 35  | Click inline code and links                |  [!]   | Inline code fixed (381 in 376–387). Links still open on click and do not place the caret. |
+| 36  | Double-click word, triple-click line       |  [ ]   | Selects the word or line, not a rendered block or the whole document.                     |
+| 37  | Click at line start / end around markers   |  [ ]   | List, task and quote markers reveal correctly; caret lands where clicked.                 |
+| 38  | Click into a rendered block                |  [ ]   | Table, blockquote, code, image, Mermaid and rule enter at the intended source point.      |
+| 39  | Drag across inline elements                |  [x]   | Selection 319→436 from Bold to link end; no jump.                                         |
+| 40  | Drag across rendered blocks                |  [!]   | Selection holds at the block edge then snaps to the table source (36→38 then 36→69).      |
+| 41  | Shift+Arrow across inline/block boundaries |  [ ]   | Selection grows one character or line at a time; no snapping to whole blocks.             |
+| 42  | Click from a read-only day into its editor |  [ ]   | Caret lands at the clicked position, not the start or end of the entry.                   |
 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-09 — Selection checks 34, 35, 39, 40**
+
+- Fixed caret placement in bold/italic/bold-italic and inline code by replacing absolute `sr-only` hidden markers with zero-width replace decorations.
+- Inline drag selection is correct.
+- Open: clicking a rendered link opens it and leaves the caret at the document start; dragging across block widgets holds at the edge and then snaps over the whole block source.
+- The block-drag behaviour is inherent to the current rendered-widget approach and needs a design decision.
 
 **2026-12-09 — Items 2–7 agreed; selection checks added**
 

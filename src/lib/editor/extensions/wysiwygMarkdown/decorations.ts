@@ -14,7 +14,8 @@ import {
 } from './widgets';
 
 // Decoration constants — created once, reused on every pass
-const hidden = Decoration.mark({ class: 'sr-only' });
+const hidden = Decoration.replace({});
+const hiddenMark = Decoration.mark({ class: 'sr-only' });
 const strike = Decoration.mark({ class: 'line-through' });
 const bullet = Decoration.mark({ class: 'cm-bullet' });
 const ordered = Decoration.mark({ class: 'cm-ordered' });
@@ -42,13 +43,16 @@ const tokenElement = new Set([
 
 const tokenHidden = new Set([
 	'HardBreak',
-	'LinkMark',
 	'EmphasisMark',
 	'StrikethroughMark',
 	'CodeMark',
 	'CodeInfo',
 	'MarkMark'
 ]);
+
+// Link markers sit inside a replaced widget; keep them in the DOM so
+// CodeMirror can still resolve positions inside that range.
+const tokenHiddenMark = new Set(['LinkMark']);
 
 // Nodes that get replaced by a widget when the cursor is outside them
 const blockReplace = new Set([
@@ -166,6 +170,10 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 			// ── Generic hidden marks ──────────────────────────────────────
 			if (tokenHidden.has(name)) {
 				widgets.push(hidden.range(node.from, node.to));
+			}
+
+			if (tokenHiddenMark.has(name)) {
+				widgets.push(hiddenMark.range(node.from, node.to));
 			}
 
 			// ── Block replacements ────────────────────────────────────────
