@@ -30,7 +30,7 @@
 | 6   | Bullet list (nested)              |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. 0.375rem dot nudged up 2px; nested steps match 26px per level.                                                |
 | 7   | Ordered list (nested, start)      |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Nesting matches 26px; non-1 starts preserved via a stripped render-only separator.                            |
 | 8   | Task list (open / done)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Checkbox size/toggle and unstyled completed text. Read-only outer task padding removed; nested step 26px.     |
-| 9   | Task dates (`@due`, `@completed`) |  [!]   |   [!]   |  [!]  | Muted date chips in both surfaces; click reveals raw token in the editor. Custom picker trailing `@` fixed. Awaiting recheck.    |
+| 9   | Task dates (`@due`, `@completed`) |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Muted date chips in both surfaces; click reveals raw token in the editor. Custom picker trailing `@` fixed.   |
 | 10  | Fenced code block                 |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. Shared shell, collapsed fences in the editor, Copy button remains editor-only.                                |
 | 11  | Code syntax highlighting          |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. One palette everywhere; print uses dark-on-light tokens.                                                      |
 | 12  | Indented code block               |  [ ]   |   [ ]   |  [ ]  | Four-space form                                                                                                                  |
@@ -95,8 +95,9 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 
 Newest first. One entry per agreed item or batch of items.
 
-**2026-12-09 — Task date chips; custom picker fixed**
+**2026-12-09 — Task date chips agreed; custom picker fixed**
 
+- Agreed across editor, read-only and print.
 - `@due(…)` and `@completed(…)` now render as muted date chips in the editor and the Read-only Render, so print follows.
 - Clicking a chip in the editor reveals the raw token; moving the caret away restores the chip. Invalid dates and tokens inside inline code stay literal.
 - The Tasks view is unchanged and still shows its own Due/Completed badges.
