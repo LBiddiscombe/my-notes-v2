@@ -18,7 +18,7 @@ export {
 	renameTag,
 	replaceAttachmentPath,
 	rewriteInternalLinks,
-	setAttachmentImageSize,
+	setAttachmentImagePresentation,
 	setTaskCompletedDate,
 	setTaskDueDate,
 	setTitle,

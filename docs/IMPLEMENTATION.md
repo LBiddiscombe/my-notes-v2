@@ -41,7 +41,7 @@
 - `[[` internal-link picker inserts Markdown links; unmatched queries offer creating a Page Note.
 - Page Notes show derived Backlinks from other notes.
 - Attachment upload via paste, drag/drop and `/image` / `/file` pickers; content-hash deduplicated (identical files share one attachment, while different content gets a new id even with the same filename).
-- Images resize from preview/editor handles and persist as HTML `<img width="…" height="…">`.
+- Images use an editor-only pill with Actual/10/25/50/100 width presets and left/centre/right alignment, stored in the attachment URL query.
 - PDF and file attachments render as file cards that open their local Blob.
 - Missing attachments render as a broken-file card.
 - Markdown ZIP export: `notes/`, `journal/`, referenced attachments and `mynotes-metadata.json`.
@@ -102,9 +102,9 @@
 - Broken file and image references render as cards with a Replace action in Journal previews and the Page Note editor.
 - Replacing a missing attachment stores the chosen file, rewrites every reference to its stable path and refreshes the note.
 - A visible paperclip button in Page Notes and the active Journal day opens the attachment picker outside slash commands.
-- Images now have four corner drag handles and persist both width and height. Shift keeps the original proportions.
+- Images use one editor-only hover pill for Actual/10/25/50/100 width presets and left/centre/right alignment. Presentation is stored in the attachment URL as `?w=…&a=…`; read-only and print show the result without controls. Legacy `<img width height data-align>` tags still render as before.
 - Inserted attachments leave the caret on the next line so the rendered image appears immediately.
-- 4 markdown image unit tests, plus 2 new attachment-repair e2e tests and 2 image-resize e2e tests, cover the new behaviour.
+- Image presentation parser/unit tests and an attachment e2e test cover the presets and persisted query.
 
 ### M4.1 — Spec compliance
 
@@ -193,7 +193,7 @@ All three planned follow-ups are complete:
 
 - [x] Broken-attachment repair/replace action.
 - [x] Richer attachment insertion affordances (visible toolbar button outside slash commands).
-- [x] Drag handles for resizing images beyond width.
+- [x] Preset image sizing and alignment from an editor-only hover pill.
 
 M5 candidates: Snippets and a Timer.
 
@@ -261,7 +261,7 @@ Ordered so each step ships independently and ends with checks plus tests. All st
 - `src/lib/utils/noteSummary.ts` — Note title, link, excerpt, Tags and kind label for cards and pickers.
 - `src/lib/utils/tags.ts` — tag summaries and AND filters.
 - `src/lib/utils/backlinks.ts` — derived Backlinks from Note Syntax internal links.
-- `src/lib/utils/imageResize.ts` — four-handle image resizing with width/height and Shift aspect lock.
+- `src/lib/utils/imagePresentation.ts` — image presentation parsing/URL rewriting, the editor hover pill and legacy pixel sizing.
 - `src/lib/utils/attachmentCards.ts` — shared attachment file card, download-only card and missing-attachment repair card.
 - `src/lib/utils/attachmentTypes.ts` — MIME normalisation, inline image allowlist and safe-open policy.
 - `src/lib/attachments/reference.ts` — stable attachment path parsing/formatting and referenced ids.

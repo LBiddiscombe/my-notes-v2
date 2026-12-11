@@ -65,6 +65,12 @@
 - Measured the short journal fixture at `792 × 82px` on both surfaces in light and dark; print follows the read-only render.
 - Follow-up: restored v1's hand-drawn Mermaid look with `look: 'handDrawn'` and a fixed `handDrawnSeed`, so both surfaces stay identical and the sketch does not change on every render. Kept v2's `neutral` theme and `strict` security. The short fixture is now `792 × 91.25px`; editor/read-only metrics still match.
 
+**2026-12-11 — Image presentation presets**
+
+- The editor and read-only render now share one image presentation model: preset widths (Actual/10/25/50/100) and left/centre/right alignment stored as `?w=`/`?a=` on the attachment URL.
+- The editor renders one hover pill for those presets; read-only and print render the result with no controls. Legacy `<img width height data-align>` tags remain render-only.
+- `src/lib/utils/imagePresentation.ts` owns parsing, URL rewriting, the legacy pixel sizing and the pill. `setAttachmentImagePresentation` updates only the image URL query, so the Markdown stays pure.
+
 Next: step 5, the structural parity test.
 
 ## Contract shape

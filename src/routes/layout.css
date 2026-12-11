@@ -135,80 +135,177 @@ body {
 	}
 }
 
-/* Journal preview images can be resized by dragging any corner handle. */
+/* Journal and editor images share one presentation. */
 .attachment-image img {
 	max-width: 100%;
 	height: auto;
 	display: block;
 }
 
-.attachment-resize-handle {
+/* Presentation lives on the outer render wrapper. Percentages are relative to
+   the text column; actual size uses the image's natural width, capped at 100%. */
+.attachment-render[data-width],
+.attachment-render[data-align] {
+	display: block;
+	line-height: 0;
+}
+
+.attachment-render[data-width='10'] .attachment-image {
+	width: 10%;
+}
+
+.attachment-render[data-width='25'] .attachment-image {
+	width: 25%;
+}
+
+.attachment-render[data-width='50'] .attachment-image {
+	width: 50%;
+}
+
+.attachment-render[data-width='100'] .attachment-image {
+	width: 100%;
+}
+
+.attachment-render[data-width='actual'] .attachment-image {
+	width: auto;
+}
+
+.attachment-render[data-align='center'] {
+	text-align: center;
+}
+
+.attachment-render[data-align='right'] {
+	text-align: right;
+}
+
+/* One editor-only pill: preset widths, a divider, then alignment anchors. */
+.attachment-pill {
 	position: absolute;
-	height: 1.1rem;
-	width: 1.1rem;
-	border-radius: 9999px;
-	border: 1px solid rgb(214 211 209);
-	background: rgb(250 250 249);
-	cursor: nwse-resize;
-	opacity: 0;
-	touch-action: none;
-	transition: opacity 120ms ease;
-}
-
-.attachment-resize-handle.nw {
-	top: -0.35rem;
-	left: -0.35rem;
-	cursor: nwse-resize;
-}
-
-.attachment-resize-handle.ne {
-	top: -0.35rem;
-	right: -0.35rem;
-	cursor: nesw-resize;
-}
-
-.attachment-resize-handle.sw {
-	bottom: -0.35rem;
-	left: -0.35rem;
-	cursor: nesw-resize;
-}
-
-.attachment-resize-handle.se {
-	right: -0.35rem;
-	bottom: -0.35rem;
-	cursor: nwse-resize;
-}
-
-.attachment-resize-handle::after {
-	content: '';
-	position: absolute;
-	top: 50%;
+	top: 0.4rem;
 	left: 50%;
-	height: 0.3rem;
-	width: 0.3rem;
-	transform: translate(-50%, -50%);
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.1rem;
+	padding: 0.15rem;
+	border: 1px solid rgb(214 211 209);
 	border-radius: 9999px;
-	background: rgb(120 113 108);
+	background: rgb(250 250 249);
+	box-shadow: 0 1px 2px rgb(28 25 23 / 0.12);
+	opacity: 0;
+	pointer-events: none;
+	transform: translateX(-50%);
+	transition: opacity 120ms ease;
+	white-space: nowrap;
 }
 
-.attachment-image:hover .attachment-resize-handle,
-.attachment-image:focus-within .attachment-resize-handle {
+.attachment-image:hover .attachment-pill,
+.attachment-image:focus-within .attachment-pill {
 	opacity: 1;
+	pointer-events: auto;
+}
+
+.attachment-pill-group {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.05rem;
+}
+
+.attachment-pill-divider {
+	width: 1px;
+	height: 1rem;
+	margin: 0 0.1rem;
+	background: rgb(214 211 209);
+}
+
+.attachment-pill-button {
+	position: relative;
+	display: grid;
+	place-items: center;
+	height: 1.35rem;
+	padding: 0 0.3rem;
+	border: 0;
+	border-radius: 9999px;
+	background: transparent;
+	color: rgb(87 83 78);
+	cursor: pointer;
+}
+
+.attachment-pill-button.size {
+	min-width: 1.7rem;
+	font-family: var(--font-sans);
+	font-size: 0.6rem;
+	font-weight: 600;
+	letter-spacing: 0.01em;
+}
+
+.attachment-pill-button.align {
+	width: 1.35rem;
+	padding: 0;
+}
+
+.attachment-pill-button.align::before {
+	content: '';
+	display: block;
+	width: 14px;
+	height: 10px;
+	background:
+		linear-gradient(currentColor, currentColor) left 0 / 9px 1.5px no-repeat,
+		linear-gradient(currentColor, currentColor) left 4px / 14px 1.5px no-repeat,
+		linear-gradient(currentColor, currentColor) left 8px / 7px 1.5px no-repeat;
+}
+
+.attachment-pill-button.align.center::before {
+	background-position:
+		center 0,
+		center 4px,
+		center 8px;
+}
+
+.attachment-pill-button.align.right::before {
+	background-position:
+		right 0,
+		right 4px,
+		right 8px;
+}
+
+.attachment-pill-button:hover {
+	background: rgb(231 229 228);
+}
+
+.attachment-pill-button[aria-pressed='true'] {
+	background: rgb(41 37 36);
+	color: rgb(250 250 249);
 }
 
 @media (hover: none) {
-	.attachment-resize-handle {
-		opacity: 0.55;
+	.attachment-pill {
+		opacity: 0.6;
+		pointer-events: auto;
 	}
 }
 
-:root[data-theme='dark'] .attachment-resize-handle {
+:root[data-theme='dark'] .attachment-pill {
 	border-color: rgb(68 64 60);
 	background: rgb(28 25 23);
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
-:root[data-theme='dark'] .attachment-resize-handle::after {
-	background: rgb(168 162 158);
+:root[data-theme='dark'] .attachment-pill-divider {
+	background: rgb(68 64 60);
+}
+
+:root[data-theme='dark'] .attachment-pill-button {
+	color: rgb(214 211 209);
+}
+
+:root[data-theme='dark'] .attachment-pill-button:hover {
+	background: rgb(41 37 36);
+}
+
+:root[data-theme='dark'] .attachment-pill-button[aria-pressed='true'] {
+	background: rgb(250 250 249);
+	color: rgb(28 25 23);
 }
 
 /* A full static Markdown render used for printing; CodeMirror only keeps visible lines. */
@@ -319,7 +416,7 @@ body {
 		break-inside: avoid;
 	}
 
-	.attachment-resize-handle {
+	.attachment-pill {
 		display: none !important;
 	}
 

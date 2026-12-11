@@ -52,9 +52,7 @@ const png = Buffer.from(
 	'base64'
 );
 
-test('attachments upload into the journal, render previews and can be resized', async ({
-	page
-}) => {
+test('attachments upload into the journal and render previews', async ({ page }) => {
 	const today = todayISO();
 	const yesterday = shiftDate(today, -1);
 
@@ -73,38 +71,14 @@ test('attachments upload into the journal, render previews and can be resized', 
 	const day = page.locator(`#journal-day-${yesterday}`);
 	await expect(day.locator('.attachment-image img')).toHaveAttribute('src', /^blob:/);
 	await expect(day.locator('.attachment-file')).toContainText('report.pdf');
-
-	const handle = day.locator('.attachment-resize-handle.se');
-	await handle.hover();
-	const box = await handle.boundingBox();
-	expect(box).toBeTruthy();
-
-	await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
-	await page.mouse.down();
-	await page.mouse.move(box!.x + box!.width / 2 + 80, box!.y + box!.height / 2 + 30);
-	await page.mouse.up();
-
-	await expect(day.locator('.attachment-image img')).toHaveAttribute('width', /\d+/);
-	await expect(day.locator('.attachment-image img')).toHaveAttribute('height', /\d+/);
-	const width = await day.locator('.attachment-image img').getAttribute('width');
-	const height = await day.locator('.attachment-image img').getAttribute('height');
-
-	await page.reload();
-	await page.waitForTimeout(500);
-	await expect(page.locator(`#journal-day-${yesterday} .attachment-image img`)).toHaveAttribute(
-		'width',
-		width ?? ''
-	);
-	await expect(page.locator(`#journal-day-${yesterday} .attachment-image img`)).toHaveAttribute(
-		'height',
-		height ?? ''
-	);
+	await expect(day.locator('.attachment-resize-handle')).toHaveCount(0);
+	await expect(day.locator('.attachment-pill')).toHaveCount(0);
 });
 
-test('image resizing persists in the page note editor', async ({ page }) => {
+test('image presentation presets persist in the page note editor', async ({ page }) => {
 	await page.goto('/notes');
 	await page.getByRole('button', { name: 'New Note' }).first().click();
-	await page.locator('#note-title').fill('Resize Image');
+	await page.locator('#note-title').fill('Present Image');
 	await page.getByRole('button', { name: 'Create note' }).click();
 	await expect(page.locator('.cm-content')).toBeVisible();
 
@@ -118,30 +92,51 @@ test('image resizing persists in the page note editor', async ({ page }) => {
 	});
 	await page.waitForTimeout(900);
 	await page.keyboard.press('ControlOrMeta+Home');
-	const image = page.locator('.cm-renderBlock img').first();
-	await expect(image).toBeVisible();
 
-	const handle = page.locator('.attachment-resize-handle.se').first();
-	await handle.hover();
-	const box = await handle.boundingBox();
-	expect(box).toBeTruthy();
+	const imageWrapper = page.locator('.attachment-image').first();
+	await expect(imageWrapper.locator('img')).toBeVisible();
+	await imageWrapper.hover();
+	await page.getByRole('button', { name: '50% width' }).click();
+	const renderWrapper = page.locator('.attachment-render').first();
+	await expect(renderWrapper).toHaveAttribute('data-width', '50');
+	await imageWrapper.hover();
+	await page.getByRole('button', { name: 'Align image centre' }).click();
+	await expect(renderWrapper).toHaveAttribute('data-align', 'center');
 
-	await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
-	await page.mouse.down();
-	await page.mouse.move(box!.x + box!.width / 2 + 70, box!.y + box!.height / 2);
-	await page.mouse.up();
+	await page.waitForTimeout(300);
+	const widths = await renderWrapper.evaluate((render) => {
+		const image = render.querySelector('.attachment-image');
+		if (!image) return null;
+		return {
+			render: render.getBoundingClientRect().width,
+			image: image.getBoundingClientRect().width
+		};
+	});
+	expect(widths).not.toBeNull();
+	expect(widths!.image / widths!.render).toBeCloseTo(0.5, 1);
 
-	await expect(image).toHaveAttribute('width', /\d+/);
-	await expect(image).toHaveAttribute('height', /\d+/);
-	const width = await image.getAttribute('width');
-	const height = await image.getAttribute('height');
 	await page.waitForTimeout(900);
+	const saved = await page.evaluate(async () => {
+		const database = await new Promise<IDBDatabase>((resolve, reject) => {
+			const request = indexedDB.open('my-notes-v2');
+			request.onsuccess = () => resolve(request.result);
+			request.onerror = () => reject(request.error ?? new Error('Could not open database'));
+		});
+		const notes = await new Promise<Array<{ markdown: string }>>((resolve, reject) => {
+			const transaction = database.transaction('notes', 'readonly');
+			const request = transaction.objectStore('notes').getAll();
+			request.onsuccess = () => resolve(request.result as Array<{ markdown: string }>);
+			request.onerror = () => reject(request.error ?? new Error('Could not read notes'));
+		});
+		return notes.find((note) => note.markdown.includes('w=50&a=center'))?.markdown;
+	});
+	expect(saved).toContain('?w=50&a=center');
 
 	await page.reload();
 	await page.waitForTimeout(500);
 	await page.locator('.cm-content').click({ position: { x: 10, y: 10 } });
-	await expect(page.locator('.cm-renderBlock img').first()).toHaveAttribute('width', width ?? '');
-	await expect(page.locator('.cm-renderBlock img').first()).toHaveAttribute('height', height ?? '');
+	await expect(page.locator('.attachment-render').first()).toHaveAttribute('data-width', '50');
+	await expect(page.locator('.attachment-render').first()).toHaveAttribute('data-align', 'center');
 });
 
 test('unsafe attachments render as download-only cards', async ({ page }) => {

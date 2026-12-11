@@ -1,13 +1,9 @@
 import { isValidJournalDate, todayISO } from '#lib/utils/date';
+import type { ImagePresentation } from '#lib/utils/imagePresentation';
+import { imageUrlWithPresentation } from '#lib/utils/imagePresentation';
 import { applyChanges, editResult, minimalChange } from './changes';
 import { documentLineEnding, isAtLineEnd } from './lines';
-import {
-	findHtmlImage,
-	htmlAttachmentReferences,
-	parseStructure,
-	type ParsedTask,
-	type Range
-} from './parser';
+import { htmlAttachmentReferences, parseStructure, type ParsedTask, type Range } from './parser';
 import { isValidTag, normalizeTag, TAG_PATTERN } from './tags';
 import { COMPLETED_ANY_RE, COMPLETED_SHAPE_RE, DUE_ANY_RE } from './tokens';
 import type { EditResult, TaskEditResult, TextChange } from './types';
@@ -149,44 +145,45 @@ export function replaceAttachmentPath(
 
 	const structure = parseStructure(markdown);
 	const changes: TextChange[] = [];
+	const clean = (value: string) => value.split(/[?#]/)[0];
 
 	for (const link of structure.links) {
-		if (link.href !== oldPath) continue;
-		changes.push({ from: link.urlFrom, to: link.urlTo, insert: newPath });
+		if (clean(link.href) !== oldPath) continue;
+		const suffix = link.href.slice(clean(link.href).length);
+		changes.push({ from: link.urlFrom, to: link.urlTo, insert: `${newPath}${suffix}` });
 	}
 
 	for (const definition of structure.definitionUrls) {
-		if (definition.href !== oldPath) continue;
-		changes.push({ from: definition.from, to: definition.to, insert: newPath });
+		if (clean(definition.href) !== oldPath) continue;
+		const suffix = definition.href.slice(clean(definition.href).length);
+		changes.push({ from: definition.from, to: definition.to, insert: `${newPath}${suffix}` });
 	}
 
 	for (const reference of htmlAttachmentReferences(markdown, structure.htmlRanges)) {
-		if (reference.raw !== oldPath) continue;
-		changes.push({ from: reference.from, to: reference.to, insert: newPath });
+		if (clean(reference.raw) !== oldPath) continue;
+		const suffix = reference.raw.slice(clean(reference.raw).length);
+		changes.push({ from: reference.from, to: reference.to, insert: `${newPath}${suffix}` });
 	}
 
 	return editResult(markdown, changes);
 }
 
-export function setAttachmentImageSize(
+export function setAttachmentImagePresentation(
 	markdown: string,
 	path: string,
-	size: { width: number; height?: number; alt: string }
+	presentation: ImagePresentation
 ): EditResult {
 	const structure = parseStructure(markdown);
-	const image = structure.links.find((link) => link.kind === 'image' && link.href === path);
-	const html = sizedImageHtml(path, size.alt, size.width, size.height);
+	const clean = (value: string) => value.split(/[?#]/)[0];
+	const image = structure.links.find(
+		(link) => link.kind === 'image' && clean(link.href) === clean(path)
+	);
+	if (!image) return noop(markdown);
 
-	if (image) {
-		return editResult(markdown, [{ from: image.from, to: image.to, insert: html }]);
-	}
+	const nextUrl = imageUrlWithPresentation(image.href, presentation);
+	if (nextUrl === image.href) return noop(markdown);
 
-	const tag = findHtmlImage(markdown, structure.htmlRanges, path);
-	if (tag) {
-		return editResult(markdown, [{ from: tag.from, to: tag.to, insert: html }]);
-	}
-
-	return noop(markdown);
+	return editResult(markdown, [{ from: image.urlFrom, to: image.urlTo, insert: nextUrl }]);
 }
 
 export function insertAttachment(
@@ -282,16 +279,6 @@ function removedTagPrefix(prefix: string): string {
 
 function tidyJournal(markdown: string, eol: '\r\n' | '\n'): string {
 	return markdown.replace(/(?:\r?\n){3,}/g, eol + eol).trim();
-}
-
-function sizedImageHtml(path: string, alt: string, width: number, height?: number): string {
-	const dimensions =
-		height === undefined ? ` width="${width}"` : ` width="${width}" height="${height}"`;
-	return `<img src="${path}" alt="${escapeAttribute(alt)}"${dimensions}>`;
-}
-
-function escapeAttribute(value: string): string {
-	return value.replace(/"/g, '&quot;');
 }
 
 function noop(markdown: string): EditResult {

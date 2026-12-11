@@ -9,7 +9,7 @@ import {
 	renameTag,
 	replaceAttachmentPath,
 	rewriteInternalLinks,
-	setAttachmentImageSize,
+	setAttachmentImagePresentation,
 	setTaskCompletedDate,
 	setTaskDueDate,
 	setTitle,
@@ -334,29 +334,64 @@ describe('Note Syntax edits', () => {
 		).toBe('[file][ref]\n\n[ref]: attachments/new/pic.png');
 	});
 
-	it('persists attachment image sizes as HTML', () => {
+	it('persists image presentation in the attachment query', () => {
 		const markdown = '![alt](attachments/id/pic.png)';
 		expect(
 			apply(
 				markdown,
-				setAttachmentImageSize(markdown, 'attachments/id/pic.png', {
-					width: 320,
-					height: 200,
-					alt: 'alt'
+				setAttachmentImagePresentation(markdown, 'attachments/id/pic.png', {
+					width: '50',
+					align: 'center'
 				})
 			)
-		).toBe('<img src="attachments/id/pic.png" alt="alt" width="320" height="200">');
+		).toBe('![alt](attachments/id/pic.png?w=50&a=center)');
 
-		const html = '<img src="attachments/id/pic.png" width="100">';
+		const withTitle = '![alt](attachments/id/pic.png "caption")';
 		expect(
 			apply(
-				html,
-				setAttachmentImageSize(html, 'attachments/id/pic.png', {
-					width: 240,
-					alt: 'a "quoted" alt'
+				withTitle,
+				setAttachmentImagePresentation(withTitle, 'attachments/id/pic.png', {
+					width: '100',
+					align: 'left'
 				})
 			)
-		).toBe('<img src="attachments/id/pic.png" alt="a &quot;quoted&quot; alt" width="240">');
+		).toBe('![alt](attachments/id/pic.png?w=100 "caption")');
+	});
+
+	it('removes presentation parameters when returning to actual size and left', () => {
+		const markdown = '![alt](attachments/id/pic.png?w=50&a=center)';
+		expect(
+			apply(
+				markdown,
+				setAttachmentImagePresentation(markdown, 'attachments/id/pic.png', {
+					width: 'actual',
+					align: 'left'
+				})
+			)
+		).toBe('![alt](attachments/id/pic.png)');
+	});
+
+	it('preserves unrelated query parameters and the hash', () => {
+		const markdown = '![alt](attachments/id/pic.png?x=1#frag)';
+		expect(
+			apply(
+				markdown,
+				setAttachmentImagePresentation(markdown, 'attachments/id/pic.png', {
+					width: '25',
+					align: 'right'
+				})
+			)
+		).toBe('![alt](attachments/id/pic.png?x=1&w=25&a=right#frag)');
+	});
+
+	it('preserves image presentation when an attachment path is replaced', () => {
+		const markdown = '![alt](attachments/old/pic.png?w=50&a=center)';
+		expect(
+			apply(
+				markdown,
+				replaceAttachmentPath(markdown, 'attachments/old/pic.png', 'attachments/new/pic.png')
+			)
+		).toBe('![alt](attachments/new/pic.png?w=50&a=center)');
 	});
 
 	it('inserts image and file attachments with a trailing line break at the caret end', () => {

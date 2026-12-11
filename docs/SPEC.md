@@ -352,7 +352,10 @@ Requirements:
 
 - Stable path: `attachments/<id>/<filename>`.
 - Unsized image: `![alt](attachments/<id>/<filename>)`
-- Sized image: `<img src="attachments/<id>/<filename>" alt="alt" width="300" height="200">` (both dimensions optional)
+- Presentation: append a URL query, e.g. `![alt](attachments/<id>/<filename>?w=50&a=center)`.
+  - `w=actual|10|25|50|100` (column-relative; actual is natural size capped at 100%).
+  - `a=left|center|right`; left and actual are defaults and add no query.
+- Legacy sized image: `<img src="attachments/<id>/<filename>" alt="alt" width="300" height="200">` still renders, but new sizing uses the query form.
 - PDF or other document: a normal Markdown link to the stable path.
 - The renderer resolves stable paths to local Blobs.
 - Markdown ZIP export writes files at the same relative paths.
@@ -360,8 +363,8 @@ Requirements:
 ### 13.3 UI
 
 - Insert via drag-and-drop, paste, a slash command, a visible toolbar button, or a file picker.
-- Images render inline with four corner resize handles.
-- Resizing an image writes an HTML `<img>` tag with `width` and `height`; Shift preserves proportions.
+- Images render with one editor-only hover pill for Actual/10/25/50/100 width presets and left/centre/right alignment. Read-only and print show the result without controls.
+- The pill updates the image URL query; no `<img>` conversion is needed. Legacy `<img width height data-align>` dimensions render as before.
 - PDFs and other documents render as a compact file card with name, type and size.
 - Clicking a file card opens the file in a new browser tab.
 - A missing Attachment renders as a broken-file card with a repair/replace action.
@@ -443,7 +446,7 @@ The user can edit the Tag mapping and cancel without side effects.
 - `<svelte-kanban-component>` becomes a Markdown table (lossy; reported).
 - `<svelte-date-component>` becomes its date text.
 - Base64 `<img>` sources are extracted into Attachments and replaced with stable paths.
-- Sized images become `<img>` tags with a `width`.
+- Sized images become legacy `<img>` tags with a `width`; new presentation presets use the image URL query.
 - Scripts, event handlers and unsafe HTML are stripped.
 - Space Tags are inserted as a standalone `#tag` line: after the title H1 for Page Notes, and at the top for Journal Entries.
 - If the converted body already starts with an H1, it is demoted to H2 so the Page Note keeps exactly one title H1.
@@ -567,7 +570,8 @@ Tags, Tasks and Backlinks are derived from `markdown`; they are not columns.
 | Internal Link (page)    | `[Title](/notes/slug)`                                                       |
 | Internal Link (journal) | `[Date](/journal/YYYY-MM-DD)`                                                |
 | Image                   | `![alt](attachments/<id>/<filename>)`                                        |
-| Sized image             | `<img src="attachments/<id>/<filename>" alt="alt" width="300" height="200">` |
+| Image presentation      | `![alt](attachments/<id>/<filename>?w=50&a=center)`                          |
+| Legacy sized image      | `<img src="attachments/<id>/<filename>" alt="alt" width="300" height="200">` |
 | Document                | `[file.pdf](attachments/<id>/file.pdf)`                                      |
 | Mermaid                 | Fenced ` ```mermaid ` block                                                  |
 | Table                   | GFM table                                                                    |
@@ -657,7 +661,7 @@ Deliver:
 - Internal Link picker (`[[`) and derived Backlinks.
 - Bookmarks view and sidebar section.
 - Mermaid rendering.
-- Attachment upload via drag/drop, paste, slash command; image resizing; PDF/file cards and viewer.
+- Attachment upload via drag/drop, paste, slash command; image size/alignment presets; PDF/file cards and viewer.
 - Markdown ZIP export.
 
 Acceptance:
@@ -666,7 +670,7 @@ Acceptance:
 - Search finds a phrase in a body and opens the note.
 - Rename a Tag; all notes update.
 - Link two notes; both show correct Backlinks.
-- Insert an image, resize it, reload; size persists.
+- Insert an image, choose a size and alignment preset, reload; both persist.
 - Insert a PDF; open it from its card.
 - Export Markdown ZIP; files and attachments are readable outside the app.
 

@@ -2,7 +2,7 @@
 
 A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ordered journal, and dated tasks. All data lives in the browser in IndexedDB; there is no account, server or sync.
 
-**Status:** The M1–M4 milestone deliverables, M4.1 spec compliance and the post-M4 attachment polish are complete. The app supports offline install, Trash, validated backups and import reports, themes, printing, a mobile layout, attachment repair, visible insert controls and free image resizing. M5 (snippets and a timer) remains optional. Note Syntax Step 1 (module + tests) is complete; the call-site migration is next in [`docs/NOTE-SYNTAX-PLAN.md`](./docs/NOTE-SYNTAX-PLAN.md). See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
+**Status:** The M1–M4 milestone deliverables, M4.1 spec compliance and the post-M4 attachment polish are complete. The app supports offline install, Trash, validated backups and import reports, themes, printing, a mobile layout, attachment repair, visible insert controls and image size/alignment presets. M5 (snippets and a timer) remains optional. Note Syntax Step 1 (module + tests) is complete; the call-site migration is next in [`docs/NOTE-SYNTAX-PLAN.md`](./docs/NOTE-SYNTAX-PLAN.md). See [`docs/IMPLEMENTATION.md`](./docs/IMPLEMENTATION.md) for the detailed handoff.
 
 ## Start here
 
@@ -123,7 +123,7 @@ A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ord
 - Markdown ZIP export: notes, journal entries, referenced attachments and a metadata sidecar.
 - Attachments are stored as Dexie Blobs with SHA-256 dedupe and stable paths:
   - upload via drag/drop, paste, `/image`, `/file` or the visible paperclip button,
-  - four-corner image resizing with width and height persisted; Shift keeps proportions,
+  - an editor-only image pill with Actual/10/25/50/100 width presets and left/centre/right alignment, stored in the attachment URL,
   - PDFs and files render as cards that open their local Blob,
   - missing files and images render as broken cards with a Replace action in previews and the editor.
 - All note data stays in the browser; there are no network calls for notes.
@@ -132,7 +132,7 @@ A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ord
 
 - Broken file and image references show a Replace action in previews and the editor.
 - A visible paperclip button opens the attachment picker without slash commands.
-- Images resize from four corners and persist both width and height; Shift locks proportions.
+- Images use an editor-only pill for preset widths and alignment; the choice persists in the image URL.
 - Inserting a file leaves the caret on the next line so the rendered attachment appears immediately.
 
 M5 candidates: Snippets and a Timer.

@@ -2,7 +2,13 @@ import { getAttachmentByPath, resolveAttachmentUrl } from '#lib/db/attachments';
 import type { Attachment } from '#lib/types';
 import { createAttachmentFileCard, createBrokenAttachmentCard } from '#lib/utils/attachmentCards';
 import { canOpenAttachmentMime, isInlineImageMime } from '#lib/utils/attachmentTypes';
-import { attachImageResizeHandles } from '#lib/utils/imageResize';
+import type { ImageAlignment, ImagePresentation } from '#lib/utils/imagePresentation';
+import {
+	applyImagePresentation,
+	applyLegacyImageSize,
+	attachImagePresentationControl,
+	DEFAULT_IMAGE_PRESENTATION
+} from '#lib/utils/imagePresentation';
 
 export const TRANSPARENT_IMAGE =
 	'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
@@ -15,10 +21,22 @@ export interface RenderAttachmentOptions {
 	mode?: AttachmentRenderMode;
 	alt?: string;
 	label?: string;
+	/** Legacy pixel sizing on an `<img width height>` tag. */
 	width?: number;
 	height?: number;
+	/** Legacy `data-align` on an `<img>` tag. */
+	align?: ImageAlignment;
+	presentation?: ImagePresentation;
 	onReplace?: (path: string) => void;
-	onResize?: (size: { width: number; height: number }) => void;
+	onPresentation?: (presentation: ImagePresentation) => void;
+}
+
+function resolvePresentation(options: RenderAttachmentOptions): ImagePresentation {
+	const base = options.presentation ?? DEFAULT_IMAGE_PRESENTATION;
+	return {
+		width: options.width || options.height ? 'actual' : base.width,
+		align: options.align ?? base.align
+	};
 }
 
 /**
@@ -28,6 +46,7 @@ export interface RenderAttachmentOptions {
 export function renderAttachment(path: string, options: RenderAttachmentOptions): HTMLElement {
 	const wrapper = document.createElement('span');
 	wrapper.className = options.mode === 'link' ? 'attachment-render inline' : 'attachment-render';
+	if (options.kind === 'image') applyImagePresentation(wrapper, resolvePresentation(options));
 
 	void hydrateAttachment(wrapper, path, options);
 	return wrapper;
@@ -84,7 +103,17 @@ async function showImage(
 	imageWrapper.append(image);
 	wrapper.replaceChildren(imageWrapper);
 
-	if (options.onResize) attachImageResizeHandles(image, imageWrapper, options.onResize);
+	if (options.width || options.height) {
+		applyLegacyImageSize(imageWrapper, image, options.width, options.height);
+	}
+	if (options.onPresentation) {
+		attachImagePresentationControl(
+			imageWrapper,
+			wrapper,
+			resolvePresentation(options),
+			options.onPresentation
+		);
+	}
 
 	const url = await resolveAttachmentUrl(path);
 	if (url) {

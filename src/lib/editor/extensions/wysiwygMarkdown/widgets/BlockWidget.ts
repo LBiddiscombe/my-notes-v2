@@ -1,7 +1,9 @@
 import { EditorView, WidgetType } from '@codemirror/view';
 import { parseAttachmentReference } from '#lib/attachments/reference';
 import { renderAttachment } from '#lib/attachments/render';
-import { setAttachmentImageSize } from '#lib/noteSyntax';
+import { setAttachmentImagePresentation } from '#lib/noteSyntax';
+import type { ImageAlignment, ImagePresentation } from '#lib/utils/imagePresentation';
+import { parseImagePresentation } from '#lib/utils/imagePresentation';
 import { renderMarkdownHtml } from '#lib/utils/markdownHtml';
 
 function requestRepair(element: HTMLElement, path: string) {
@@ -49,34 +51,39 @@ export class BlockWidget extends WidgetType {
 
 			for (const image of template.content.querySelectorAll('img')) {
 				const src = image.getAttribute('src') ?? '';
-				if (!parseAttachmentReference(src)) continue;
+				const attachment = parseAttachmentReference(src);
+				if (!attachment) continue;
 
+				const path = attachment.path;
+				const presentation = parseImagePresentation(src);
 				const width = Number(image.getAttribute('width')) || undefined;
 				const height = Number(image.getAttribute('height')) || undefined;
-				const rendered = renderAttachment(src, {
+				const align = (image.dataset.align as ImageAlignment | undefined) ?? presentation.align;
+				const canEditPresentation = /^\s*!\[/.test(source);
+				const rendered = renderAttachment(path, {
 					kind: 'image',
 					alt: image.alt,
 					width,
 					height,
+					align,
+					presentation,
 					onReplace: (path) => requestRepair(rendered, path),
-					onResize: ({ width, height }) => {
-						const start = view.posAtDOM(containerElement);
-						const current = view.state.doc.sliceString(start, start + source.length);
-						const result = setAttachmentImageSize(current, src, {
-							width,
-							height,
-							alt: image.alt
-						});
-						if (result.changes.length === 0) return;
+					onPresentation: canEditPresentation
+						? (next: ImagePresentation) => {
+								const start = view.posAtDOM(containerElement);
+								const current = view.state.doc.sliceString(start, start + source.length);
+								const result = setAttachmentImagePresentation(current, path, next);
+								if (result.changes.length === 0) return;
 
-						view.dispatch({
-							changes: result.changes.map((change) => ({
-								from: start + change.from,
-								to: start + change.to,
-								insert: change.insert
-							}))
-						});
-					}
+								view.dispatch({
+									changes: result.changes.map((change) => ({
+										from: start + change.from,
+										to: start + change.to,
+										insert: change.insert
+									}))
+								});
+							}
+						: undefined
 				});
 
 				image.replaceWith(rendered);

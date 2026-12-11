@@ -3,12 +3,10 @@
 	import { renderAttachment, TRANSPARENT_IMAGE } from '#lib/attachments/render';
 	import { attachmentPath, saveAttachment } from '#lib/db/attachments';
 	import { mermaidHelper } from '#lib/editor/extensions/wysiwygMarkdown/widgets/mermaidHelper';
-	import {
-		readNote,
-		replaceAttachmentPath,
-		setAttachmentImageSize,
-		toggleTask
-	} from '#lib/noteSyntax';
+	import { readNote, replaceAttachmentPath, toggleTask } from '#lib/noteSyntax';
+	import { parseAttachmentReference } from '#lib/attachments/reference';
+	import type { ImageAlignment } from '#lib/utils/imagePresentation';
+	import { parseImagePresentation } from '#lib/utils/imagePresentation';
 	import { renderMarkdownHtml } from '#lib/utils/markdownHtml';
 	import { followInternalLink } from '#lib/utils/linkNavigation';
 	import { applyExternalLinkTarget } from '#lib/utils/linkTargets';
@@ -78,25 +76,22 @@
 		}
 
 		for (const image of container.querySelectorAll<HTMLImageElement>('img[data-attachment-src]')) {
-			const path = image.dataset.attachmentSrc;
-			if (!path) continue;
+			const rawSrc = image.dataset.attachmentSrc;
+			if (!rawSrc) continue;
 
+			const path = parseAttachmentReference(rawSrc)?.path ?? rawSrc;
+			const presentation = parseImagePresentation(rawSrc);
 			const width = Number(image.getAttribute('width')) || undefined;
 			const height = Number(image.getAttribute('height')) || undefined;
+			const align = (image.dataset.align as ImageAlignment | undefined) ?? presentation.align;
 			const rendered = renderAttachment(path, {
 				kind: 'image',
 				alt: image.alt,
 				width,
 				height,
-				onReplace: onchange ? startRepair : undefined,
-				onResize: ({ width, height }) => {
-					const next = setAttachmentImageSize(markdown, path, {
-						width,
-						height,
-						alt: image.alt
-					}).markdown;
-					if (next !== markdown) onchange?.(next);
-				}
+				align,
+				presentation,
+				onReplace: onchange ? startRepair : undefined
 			});
 
 			image.replaceWith(rendered);

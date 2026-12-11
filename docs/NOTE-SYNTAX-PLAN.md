@@ -29,7 +29,7 @@
 - `keyMap` keeps list cycling local but uses `toggleTask`/`setTaskCompletedDate` for the `@completed` part; its duplicate completed-date regex is gone.
 - `Editor.svelte` uploads through `insertAttachment`, repairs attachments with `replaceAttachmentPath` changes, and applies the due picker through `setTaskDueDate` in one transaction.
 - `dueDates.ts` checks task lines with `readNote`, so fenced and non-bullet lines stop offering dates.
-- `BlockWidget` resizing and the preview’s image edits call Note Syntax directly, dispatching `changes` wherever a CodeMirror view exists.
+- `BlockWidget` image presentation and the preview’s image edits call Note Syntax directly, dispatching `changes` wherever a CodeMirror view exists.
 - Verified: `npm run check`, `npm run lint`, `npm run test:unit -- --run` (116 tests) and targeted e2e `tasks`, `attachments`, `links`, `rename`, `search-tags` (19 passed).
 - Next session starts at **Step 3, Phase D — import and export**.
 
@@ -162,10 +162,13 @@ export function replaceAttachmentPath(
 	oldPath: string,
 	newPath: string
 ): EditResult;
-export function setAttachmentImageSize(
+export function setAttachmentImagePresentation(
 	markdown: string,
 	path: string,
-	size: { width: number; height?: number; alt: string }
+	presentation: {
+		width: 'actual' | '10' | '25' | '50' | '100';
+		align: 'left' | 'center' | 'right';
+	}
 ): EditResult;
 export function insertAttachment(
 	markdown: string,
@@ -213,8 +216,8 @@ Implement each edit by reading the relevant node/range and producing minimal cha
 - `appendTask`: append with a blank line between blocks.
 - `renameTag` / `removeTag`: rewrite tag occurrences outside code, URL and HTML ranges; do not touch link destinations or bare URLs.
 - `rewriteInternalLinks`: replace `/notes/<oldSlug>` targets exactly, preserving `?query` and `#hash`.
-- `replaceAttachmentPath`: rewrite Markdown image/link targets, reference definitions and HTML `src`/`href` attributes.
-- `setAttachmentImageSize`: replace a Markdown image with a sized HTML `<img>`, or update an existing HTML `<img>`; preserve alt text.
+- `replaceAttachmentPath`: rewrite Markdown image/link targets, reference definitions and HTML `src`/`href` attributes, preserving query/hash.
+- `setAttachmentImagePresentation`: rewrite the `?w=`/`?a=` query on a Markdown image URL; leave the alt and title untouched.
 - `insertAttachment`: insert `![label](path)` for image or `[label](path)` for file at the requested offset; add a trailing newline when the caret ends the line.
 
 ## Step 2 — Tests at the new seam (module tests complete)
@@ -299,7 +302,7 @@ Add thin adapters, switch call sites in this order, and keep the suite green at 
 - `TaskMarkerWidget`: toggle via `toggleTask` and dispatch `changes`.
 - `keyMap.ts`: keep cursor/list cycling in the editor, but use `toggleTask`/`setTaskCompletedDate` for the task-token part.
 - `dueDates.ts`: use the task date edit or a small token insertion helper; do not keep a second `@completed` regex.
-- `BlockWidget`: image resize uses `setAttachmentImageSize`.
+- `BlockWidget`: image presentation uses `setAttachmentImagePresentation`.
 - `MarkdownPreview`: task checkbox uses `toggleTask`.
 
 ### Phase D — import and export
