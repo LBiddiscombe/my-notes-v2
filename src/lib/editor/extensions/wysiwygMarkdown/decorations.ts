@@ -246,7 +246,6 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 
 				case 'HTMLBlock': {
 					const source = state.doc.sliceString(node.from, node.to).trim();
-					if (!/^<img\b[^>]*>$/i.test(source)) break;
 					widgets.push(
 						Decoration.line({ class: 'cm-block-line' }).range(state.doc.lineAt(node.from).from)
 					);

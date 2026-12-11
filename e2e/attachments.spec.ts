@@ -350,3 +350,60 @@ test('rendered HTML blocks strip event handlers in the editor', async ({ page })
 		await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)
 	).toBeUndefined();
 });
+
+test('non-image HTML blocks render sanitised in the editor and read-only render', async ({
+	page
+}) => {
+	const yesterday = shiftDate(todayISO(), -1);
+	const markdown = [
+		'<details>',
+		'\t<summary>Raw HTML block</summary>',
+		'\t<p>This is <strong>HTML</strong>, not Markdown.</p>',
+		'\t<script>',
+		"\t\talert('this must never run');",
+		'\t</script>',
+		'</details>',
+		'',
+		'After the block.'
+	].join('\n');
+
+	let dialogs = 0;
+	page.on('dialog', async (dialog) => {
+		dialogs += 1;
+		await dialog.dismiss();
+	});
+
+	await page.goto('/journal');
+	await expect(page.locator('.journal-day').first()).toBeVisible();
+	await seedJournalNote(page, yesterday, markdown);
+	await page.goto('/journal');
+
+	const day = page.locator(`#journal-day-${yesterday}`);
+	const previewDetails = day.locator('.markdown-body details');
+	await expect(previewDetails).toBeVisible();
+	await expect(previewDetails.locator('summary')).toHaveText('Raw HTML block');
+	await expect(day.locator('.markdown-body script')).toHaveCount(0);
+
+	const previewHeight = await previewDetails.evaluate((el) => el.getBoundingClientRect().height);
+	expect(previewHeight).toBeGreaterThan(0);
+
+	await page.emulateMedia({ media: 'print' });
+	await expect(previewDetails).toBeVisible();
+	const printHeight = await previewDetails.evaluate((el) => el.getBoundingClientRect().height);
+	expect(printHeight).toBeCloseTo(previewHeight, 0);
+	await page.emulateMedia({ media: 'screen' });
+
+	await day.locator('header button').first().click();
+	const editorDetails = day.locator('.cm-renderBlock details');
+	await expect(editorDetails).toBeVisible();
+	await expect(editorDetails.locator('summary')).toHaveText('Raw HTML block');
+	await expect(day.locator('.cm-renderBlock script')).toHaveCount(0);
+
+	const editorHeight = await editorDetails.evaluate((el) => el.getBoundingClientRect().height);
+	expect(editorHeight).toBeCloseTo(previewHeight, 0);
+
+	await editorDetails.locator('summary').click();
+	await expect(day.locator('.cm-renderBlock details')).toHaveCount(0);
+	await expect(day.locator('.cm-content')).toContainText('<details>');
+	expect(dialogs).toBe(0);
+});

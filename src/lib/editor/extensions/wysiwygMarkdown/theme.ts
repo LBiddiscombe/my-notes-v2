@@ -126,8 +126,11 @@ export const theme = EditorView.theme({
 
 	// Rendered block HTML keeps normal whitespace; CodeMirror's break-spaces
 	// would otherwise turn the newlines in the markup into 28px line boxes.
+	// The zero-height block line would also pass `line-height: 0` into raw
+	// HTML, so restore the read-only body line height inside the widget.
 	'.cm-renderBlock': {
-		whiteSpace: 'normal'
+		whiteSpace: 'normal',
+		lineHeight: '1.75'
 	},
 
 	// Block widgets are real blocks, so remove the line box that would
