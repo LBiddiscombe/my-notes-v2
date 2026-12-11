@@ -4,7 +4,7 @@
 
 **Resumed 2026-12-09:** the editor/Read-only Render vertical slice (steps 1–4) is complete; see [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md) and ADR-0006. The structural parity test (step 5) is parked as a follow-up.
 
-**Current status:** items 1–11, 13, 14, 24–27 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 15 — Image (`![]()`)**, followed by items 16–18, 19–23, 28–31 and 32–33.
+**Current status:** items 1–11, 13–15, 24–27 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 16 — Sized image (`<img>`)**, followed by items 17–18, 19–23, 28–31 and 32–33.
 
 **Surfaces under test:**
 
@@ -18,7 +18,7 @@
 
 **Method:** live walkthrough. Each item has a copy-paste sample in [Sample snippets](#sample-snippets). Paste one snippet into a Page Note or a Journal day, check all three surfaces, then record the verdict and any follow-up below. Keep the sample with the item so the check stays reproducible.
 
-**To resume:** take the first row in checklist order that is not `[x]` (currently item 15), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Update that row, add a newest-first entry under Progress log, then commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
+**To resume:** take the first row in checklist order that is not `[x]` (currently item 16), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Update that row, add a newest-first entry under Progress log, then commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
 
 ## Checklist
 
@@ -40,7 +40,7 @@
 | 12  | Indented code block               |  [-]   |   [-]   |  [-]  | Out of scope 2026-12-09. Fenced code blocks are the supported form; the four-space form is not required.                                                               |
 | 13  | Table (GFM)                       |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared 14px/600 treatment; alignment verified. Extra top/bottom line-box gap removed.                                                               |
 | 14  | Mermaid diagram                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Shared figure band (1px `--md-border` rules, 8px vertical padding) on all surfaces; hand-drawn look with a fixed seed; parse errors share one chip. |
-| 15  | Image (`![]()`)                   |  [ ]   |   [ ]   |  [ ]  | Attachment references and alt text                                                                                                                                     |
+| 15  | Image (`![]()`)                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Attachment path resolves to a blob URL; alt text preserved; natural 480×240 image with 8px radius and 28px gaps matches all surfaces.               |
 | 16  | Sized image (`<img>`)             |  [ ]   |   [ ]   |  [ ]  | `width`/`height` attributes                                                                                                                                            |
 | 17  | File / document attachment        |  [ ]   |   [ ]   |  [ ]  | Renders as a card, not a raw link                                                                                                                                      |
 | 18  | Raw HTML block                    |  [ ]   |   [ ]   |  [ ]  | Sanitised; non-`<img>` handling                                                                                                                                        |
@@ -364,6 +364,12 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-11 — Image rendering agreed**
+
+- Used the seeded Kitchen Sink SVG in a Journal day, with the alt text changed to “Kitchen Sink alt text”, and checked the editor, read-only render and print.
+- All three resolve the attachment to a blob URL, keep the alt text, render the natural `480 × 240px` image with an `8px` radius, and leave `28px` above and below.
+- The editor and read-only wrappers measure the same size; print follows the read-only render. No code change was needed, and the existing attachment tests already cover upload, resize and broken-file replacement.
 
 **2026-12-11 — Mermaid diagrams agreed**
 
