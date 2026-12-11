@@ -18,7 +18,9 @@
 
 **Method:** live walkthrough. Each item has a copy-paste sample in [Sample snippets](#sample-snippets). Paste one snippet into a Page Note or a Journal day, check all three surfaces, then record the verdict and any follow-up below. Keep the sample with the item so the check stays reproducible.
 
-**To resume:** take the first row in checklist order that is not `[x]` (currently item 18), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Update that row, add a newest-first entry under Progress log, then commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
+**Manual validation gate:** before checking in a rendering change, post a short **Validate in the app** block in chat with numbered steps for the Editor, Read-only Render and Print, and say what each surface should show. Wait for the reviewer to confirm. Only then mark the row `[x]`, add the progress entry and commit. If a surface fails, leave the row `[!]` and iterate before trying again.
+
+**To resume:** take the first row in checklist order that is not `[x]` (currently item 18), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Post the manual validation steps in chat, then after confirmation update that row, add a newest-first entry under Progress log and commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
 
 ## Checklist
 
@@ -371,6 +373,11 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-11 — Manual validation gate added**
+
+- Every rendering item now ends with guided recreate/validate steps in chat before check-in. The steps name the sample, the surface and the expected result, including print.
+- A row stays untested or `[!]` until the reviewer confirms the three surfaces. Only then does it become `[x]`, get a progress entry and get committed.
 
 **2026-12-11 — File / document attachments agreed**
 
