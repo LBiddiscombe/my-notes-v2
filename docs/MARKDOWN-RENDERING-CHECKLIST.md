@@ -4,7 +4,7 @@
 
 **Resumed 2026-12-09:** the editor/Read-only Render vertical slice (steps 1–4) is complete; see [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md) and ADR-0006. The structural parity test (step 5) is parked as a follow-up.
 
-**Current status:** items 1–11, 13–29 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 30 — Escaped characters**, followed by items 31 and 32–33.
+**Current status:** items 1–11, 13–30 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 31 — Superscript / subscript**, followed by items 32–33.
 
 **Surfaces under test:**
 
@@ -20,7 +20,7 @@
 
 **Manual validation gate:** before checking in a rendering change, post a short **Validate in the app** block in chat with numbered steps for the Editor, Read-only Render and Print, and say what each surface should show. Wait for the reviewer to confirm. Only then mark the row `[x]`, add the progress entry and commit. If a surface fails, leave the row `[!]` and iterate before trying again.
 
-**To resume:** take the first row in checklist order that is not `[x]` (currently item 30), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Post the manual validation steps in chat, then after confirmation update that row, add a newest-first entry under Progress log and commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
+**To resume:** take the first row in checklist order that is not `[x]` (currently item 31), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Post the manual validation steps in chat, then after confirmation update that row, add a newest-first entry under Progress log and commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
 
 ## Checklist
 
@@ -62,7 +62,7 @@
 | 27  | Journal link            |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Same LinkWidget/anchor treatment.                                                                       |
 | 28  | Autolink / bare URL     |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Bare URLs, angle autolinks, bare emails and `www.` match all surfaces; editor adds `mailto:`/`http://`. |
 | 29  | Reference-style link    |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Full/collapsed/shortcut references resolve in the editor; definitions collapse and reveal on click.     |
-| 30  | Escaped characters      |  [ ]   |   [ ]   |  [ ]  | `\*`, `\_`, etc.                                                                                                           |
+| 30  | Escaped characters      |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Editor hides the escape backslash; read-only/print already render the punctuation literally.            |
 | 31  | Superscript / subscript |  [ ]   |   [ ]   |  [ ]  | Editor has handlers — confirm parser support                                                                               |
 
 ### App syntax mixed with Markdown
@@ -334,6 +334,8 @@ Expect both links to resolve; definitions are hidden in read-only/print and coll
 \*not italic\* and \_not italic\_ and \`not code\`
 ```
 
+Expect the backslash hidden and the punctuation shown literally on every surface; clicking an escape reveals its backslash.
+
 **31. Superscript / subscript**
 
 ```text
@@ -384,6 +386,12 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-11 — Escaped characters agreed**
+
+- Read-only and print already removed the escape backslash and rendered the punctuation literally. The editor kept the backslash visible.
+- The editor now hides only the backslash and leaves the escaped character; the caret inside an escape reveals it again.
+- Added an e2e regression for escaped emphasis, code, heading, brackets and a literal backslash across editor, read-only and print.
 
 **2026-12-11 — Reference-style links agreed**
 

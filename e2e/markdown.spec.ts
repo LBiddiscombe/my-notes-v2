@@ -254,6 +254,51 @@ test('reference-style links resolve and definitions collapse in the editor', asy
 	await expect(day.locator('.cm-content')).toContainText('[cm]: https://commonmark.org/');
 });
 
+test('escaped characters render literally on all surfaces', async ({ page }) => {
+	const yesterday = shiftDate(todayISO(), -1);
+	const markdown = [
+		'\\*not italic\\* and \\_not italic\\_ and \\`not code\\`',
+		'',
+		'\\#not a heading and \\[not a link\\] and \\\\ a literal backslash',
+		'',
+		'\\*\\*not bold\\*\\*'
+	].join('\n');
+
+	await page.goto('/journal');
+	await expect(page.locator('.journal-day').first()).toBeVisible();
+	await seedJournalNote(page, yesterday, markdown);
+	await page.goto('/journal');
+
+	const day = page.locator(`#journal-day-${yesterday}`);
+	const body = day.locator('.markdown-body');
+	await expect(body.locator('p')).toHaveCount(3);
+	await expect(body.locator('p').nth(0)).toHaveText('*not italic* and _not italic_ and `not code`');
+	await expect(body.locator('p').nth(1)).toHaveText(
+		'#not a heading and [not a link] and \\ a literal backslash'
+	);
+	await expect(body.locator('p').nth(2)).toHaveText('**not bold**');
+	await expect(body.locator('em')).toHaveCount(0);
+	await expect(body.locator('code')).toHaveCount(0);
+	await expect(body.locator('strong')).toHaveCount(0);
+
+	await page.emulateMedia({ media: 'print' });
+	await expect(body.locator('p').nth(0)).toHaveText('*not italic* and _not italic_ and `not code`');
+	await page.emulateMedia({ media: 'screen' });
+
+	await day.locator('header button').first().click();
+	await day
+		.locator('.cm-line')
+		.first()
+		.click({ position: { x: 150, y: 10 } });
+	const editorText = await day.locator('.cm-content').innerText();
+	expect(editorText).toContain('*not italic* and _not italic_ and `not code`');
+	expect(editorText).toContain('#not a heading and [not a link] and \\ a literal backslash');
+	expect(editorText).toContain('**not bold**');
+	expect(editorText).not.toContain('\\*');
+	expect(editorText).not.toContain('\\_');
+	expect(editorText).not.toContain('\\`');
+});
+
 test('task date chips still render in the read-only view', async ({ page }) => {
 	const yesterday = shiftDate(todayISO(), -1);
 	await page.goto('/journal');

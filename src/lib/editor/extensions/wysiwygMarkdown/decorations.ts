@@ -207,6 +207,15 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 				widgets.push(hiddenMark.range(node.from, node.to));
 			}
 
+			// Escaped punctuation renders as the punctuation itself. Hide only
+			// the backslash; the caret inside the escape reveals it again.
+			if (name === 'Escape') {
+				if (cursor.from < node.from || cursor.to > node.to) {
+					widgets.push(hidden.range(node.from, node.from + 1));
+				}
+				return;
+			}
+
 			// ── Task dates: chip until the caret enters the token ──────────
 			if (name === 'TaskDate') {
 				if (cursor.from >= node.from && cursor.to <= node.to) return false;
