@@ -4,7 +4,7 @@
 
 **Resumed 2026-12-09:** the editor/Read-only Render vertical slice (steps 1–4) is complete; see [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md) and ADR-0006. The structural parity test (step 5) is parked as a follow-up.
 
-**Current status:** items 1–11, 13–18, 24–27 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 19 — Bold**, followed by items 20–23, 28–31 and 32–33.
+**Current status:** items 1–11, 13–22, 24–27 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 23 — Highlight (`==text==`)**, followed by items 28–31 and 32–33.
 
 **Surfaces under test:**
 
@@ -20,7 +20,7 @@
 
 **Manual validation gate:** before checking in a rendering change, post a short **Validate in the app** block in chat with numbered steps for the Editor, Read-only Render and Print, and say what each surface should show. Wait for the reviewer to confirm. Only then mark the row `[x]`, add the progress entry and commit. If a surface fails, leave the row `[!]` and iterate before trying again.
 
-**To resume:** take the first row in checklist order that is not `[x]` (currently item 19), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Post the manual validation steps in chat, then after confirmation update that row, add a newest-first entry under Progress log and commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
+**To resume:** take the first row in checklist order that is not `[x]` (currently item 23), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Post the manual validation steps in chat, then after confirmation update that row, add a newest-first entry under Progress log and commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
 
 ## Checklist
 
@@ -49,21 +49,21 @@
 
 ### Inline elements
 
-| #   | Feature                 | Editor | Preview | Print | Notes / decision                                              |
-| --- | ----------------------- | :----: | :-----: | :---: | ------------------------------------------------------------- |
-| 19  | Bold                    |  [ ]   |   [ ]   |  [ ]  |                                                               |
-| 20  | Italic                  |  [ ]   |   [ ]   |  [ ]  |                                                               |
-| 21  | Bold + italic           |  [ ]   |   [ ]   |  [ ]  | Nested emphasis                                               |
-| 22  | Strikethrough           |  [ ]   |   [ ]   |  [ ]  |                                                               |
-| 23  | Highlight (`==text==`)  |  [ ]   |   [ ]   |  [ ]  | Custom extension — suspected preview gap                      |
-| 24  | Inline code             |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared tokens; chip box and colours match. |
-| 25  | External link           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Serif, theme-aware blue, 2px offset.       |
-| 26  | Internal link           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Same LinkWidget/anchor treatment.          |
-| 27  | Journal link            |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Same LinkWidget/anchor treatment.          |
-| 28  | Autolink / bare URL     |  [ ]   |   [ ]   |  [ ]  |                                                               |
-| 29  | Reference-style link    |  [ ]   |   [ ]   |  [ ]  | `[text][id]` + definition                                     |
-| 30  | Escaped characters      |  [ ]   |   [ ]   |  [ ]  | `\*`, `\_`, etc.                                              |
-| 31  | Superscript / subscript |  [ ]   |   [ ]   |  [ ]  | Editor has handlers — confirm parser support                  |
+| #   | Feature                 | Editor | Preview | Print | Notes / decision                                                                                                    |
+| --- | ----------------------- | :----: | :-----: | :---: | ------------------------------------------------------------------------------------------------------------------- |
+| 19  | Bold                    |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Already covered by the Kitchen Sink and selection checks 34–39; 700 weight matches all surfaces. |
+| 20  | Italic                  |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Already covered by the Kitchen Sink and selection checks; italic matches all surfaces.           |
+| 21  | Bold + italic           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Nested emphasis already covered by the Kitchen Sink and selection checks 34/39.                  |
+| 22  | Strikethrough           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Already covered by the Kitchen Sink; editor strike and read-only `<del>` match.                  |
+| 23  | Highlight (`==text==`)  |  [ ]   |   [ ]   |  [ ]  | Custom extension — suspected preview gap                                                                            |
+| 24  | Inline code             |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared tokens; chip box and colours match.                                                       |
+| 25  | External link           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Serif, theme-aware blue, 2px offset.                                                             |
+| 26  | Internal link           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Same LinkWidget/anchor treatment.                                                                |
+| 27  | Journal link            |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Same LinkWidget/anchor treatment.                                                                |
+| 28  | Autolink / bare URL     |  [ ]   |   [ ]   |  [ ]  |                                                                                                                     |
+| 29  | Reference-style link    |  [ ]   |   [ ]   |  [ ]  | `[text][id]` + definition                                                                                           |
+| 30  | Escaped characters      |  [ ]   |   [ ]   |  [ ]  | `\*`, `\_`, etc.                                                                                                    |
+| 31  | Superscript / subscript |  [ ]   |   [ ]   |  [ ]  | Editor has handlers — confirm parser support                                                                        |
 
 ### App syntax mixed with Markdown
 
@@ -375,6 +375,11 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-11 — Emphasis and strikethrough closed**
+
+- Bold, italic, bold + italic and strikethrough were already exercised by the Kitchen Sink samples and selection checks 34–39, so no new rendering gap was found.
+- Marked items 19–22 as agreed without code changes. The existing editor decorations and read-only/print `<strong>`, `<em>` and `<del>` treatments already agree.
 
 **2026-12-11 — Raw HTML blocks agreed**
 
