@@ -349,6 +349,58 @@ test('subscript and superscript match across all surfaces', async ({ page }) => 
 	await expect(day.locator('.cm-content .cm-code')).toContainText('H~2~O');
 });
 
+test('tags stay text while ATX headings still render', async ({ page }) => {
+	const yesterday = shiftDate(todayISO(), -1);
+	const markdown = [
+		'#tag and #another-tag',
+		'',
+		'# A heading',
+		'',
+		'#tag after a heading',
+		'',
+		'## Another heading',
+		'',
+		'##tag after an h2'
+	].join('\n');
+
+	await page.goto('/journal');
+	await expect(page.locator('.journal-day').first()).toBeVisible();
+	await seedJournalNote(page, yesterday, markdown);
+	await page.goto('/journal');
+
+	const day = page.locator(`#journal-day-${yesterday}`);
+	const body = day.locator('.markdown-body');
+	await expect(body.locator('h1')).toHaveText(['A heading']);
+	await expect(body.locator('h2')).toHaveText(['Another heading']);
+	await expect(body).toContainText('#tag and #another-tag');
+	await expect(body).toContainText('#tag after a heading');
+	await expect(body).toContainText('##tag after an h2');
+	await expect(body.locator('p')).toHaveCount(3);
+
+	await page.emulateMedia({ media: 'print' });
+	await expect(body.locator('h1')).toHaveText(['A heading']);
+	await expect(body.locator('h2')).toHaveText(['Another heading']);
+	await expect(body.locator('p')).toHaveCount(3);
+	await page.emulateMedia({ media: 'screen' });
+
+	await day.locator('header button').first().click();
+	await page.locator('.cm-content').click();
+	await page.keyboard.press('ControlOrMeta+End');
+	const line = (text: string) => day.locator('.cm-line').filter({ hasText: text }).first();
+	await expect(line('#tag and #another-tag')).not.toHaveClass(/cm-heading/);
+	await expect(line('#tag after a heading')).not.toHaveClass(/cm-heading/);
+	await expect(line('##tag after an h2')).not.toHaveClass(/cm-heading/);
+	await expect(line('A heading')).toHaveClass(/cm-heading-1/);
+	await expect(line('Another heading')).toHaveClass(/cm-heading-2/);
+	expect(await line('#tag and #another-tag').evaluate((el) => getComputedStyle(el).fontSize)).toBe(
+		'16px'
+	);
+	expect(await line('A heading').evaluate((el) => getComputedStyle(el).fontSize)).toBe('30px');
+	expect(await line('Another heading').evaluate((el) => getComputedStyle(el).fontSize)).toBe(
+		'24px'
+	);
+});
+
 test('task date chips still render in the read-only view', async ({ page }) => {
 	const yesterday = shiftDate(todayISO(), -1);
 	await page.goto('/journal');

@@ -4,7 +4,7 @@
 
 **Resumed 2026-12-09:** the editor/Read-only Render vertical slice (steps 1–4) is complete; see [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md) and ADR-0006. The structural parity test (step 5) is parked as a follow-up.
 
-**Current status:** items 1–11, 13–31 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 32 — Tag (`#tag`)**, followed by item 33.
+**Current status:** all checklist items are agreed — items 1–11 and 13–33, plus selection checks 34–43; item 12 is out of scope. The structural parity test remains parked as a follow-up.
 
 **Surfaces under test:**
 
@@ -20,7 +20,7 @@
 
 **Manual validation gate:** before checking in a rendering change, post a short **Validate in the app** block in chat with numbered steps for the Editor, Read-only Render and Print, and say what each surface should show. Wait for the reviewer to confirm. Only then mark the row `[x]`, add the progress entry and commit. If a surface fails, leave the row `[!]` and iterate before trying again.
 
-**To resume:** take the first row in checklist order that is not `[x]` (currently item 32), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Post the manual validation steps in chat, then after confirmation update that row, add a newest-first entry under Progress log and commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
+**To resume:** the feature checklist is complete. The structural parity test (step 5 in [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md)) remains parked as a follow-up. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
 
 ## Checklist
 
@@ -67,10 +67,10 @@
 
 ### App syntax mixed with Markdown
 
-| #   | Feature                 | Editor | Preview | Print | Notes / decision                   |
-| --- | ----------------------- | :----: | :-----: | :---: | ---------------------------------- |
-| 32  | Tag (`#tag`)            |  [ ]   |   [ ]   |  [ ]  | Must not become a heading          |
-| 33  | Heading vs tag boundary |  [ ]   |   [ ]   |  [ ]  | `# ` is a heading, `#tag` is a tag |
+| #   | Feature                 | Editor | Preview | Print | Notes / decision                                                                             |
+| --- | ----------------------- | :----: | :-----: | :---: | -------------------------------------------------------------------------------------------- |
+| 32  | Tag (`#tag`)            |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. `#tag` stays paragraph text on all surfaces; tag extraction is unchanged. |
+| 33  | Heading vs tag boundary |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. `# ` and `## ` are headings; `#tag` and `##tag` remain text.              |
 
 ## Sample snippets
 
@@ -352,6 +352,8 @@ Expect `H₂O` and `x²` on every surface. A single `~` is subscript, `~~` stays
 #tag and #another-tag
 ```
 
+Expect plain body text on every surface; neither tag becomes a heading.
+
 **33. Heading vs tag boundary**
 
 ```text
@@ -359,6 +361,8 @@ Expect `H₂O` and `x²` on every surface. A single `~` is subscript, `~~` stays
 
 #tag
 ```
+
+Expect one H1 and one paragraph of tag text. `## ` vs `##tag` follows the same boundary.
 
 ### Editor interaction and selection
 
@@ -388,6 +392,12 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-11 — Tags and heading boundary agreed; checklist complete**
+
+- `#tag`, `#another-tag` and `##tag` stay paragraph text in the editor, read-only and print. `# ` and `## ` still render ATX headings.
+- Editor, read-only and print agree on `16px / 400` tag lines, `30px` H1 and `24px` H2. Added an e2e regression for both boundary cases.
+- All feature checklist items are now agreed. The structural parity test remains parked as a follow-up.
 
 **2026-12-11 — Superscript and subscript agreed**
 
