@@ -46,6 +46,36 @@ test('mermaid blocks render in read-only journal previews', async ({ page }) => 
 	});
 });
 
+test('mermaid diagrams recolour with the theme', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'dark' });
+
+	const today = todayISO();
+	const yesterday = shiftDate(today, -1);
+
+	await page.goto('/journal');
+	await expect(page.locator('.cm-content')).toHaveCount(1);
+
+	await page.locator(`#journal-day-${yesterday} header button`).first().click();
+	await page.locator(`#journal-day-${yesterday} .cm-content`).click();
+	await page.keyboard.type('```mermaid\ngraph LR\nA --> B\n```');
+	await page.locator(`#journal-day-${today} header button`).first().click();
+
+	const svg = page.locator(`#journal-day-${yesterday} .mermaid-preview svg`);
+	await expect(svg).toBeVisible({ timeout: 10_000 });
+
+	// Dark nodes and light arrows instead of the paper palette.
+	const markup = () => svg.evaluate((element) => element.innerHTML);
+	await expect.poll(markup).toContain('#292524');
+	await expect.poll(markup).toContain('#a8a29e');
+
+	await page.evaluate(() => {
+		document.documentElement.dataset.theme = 'light';
+	});
+
+	await expect.poll(markup).toContain('#eee');
+	await expect.poll(markup).toContain('#666');
+});
+
 test('mermaid figures share one band in the editor and read-only render', async ({ page }) => {
 	const today = todayISO();
 	const yesterday = shiftDate(today, -1);

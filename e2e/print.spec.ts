@@ -36,6 +36,24 @@ test('a Page Note prints its full content including images and Mermaid', async (
 	await expect(page.locator('.print-document .mermaid-preview svg').first()).toBeVisible();
 });
 
+test('Mermaid diagrams print on white in the dark theme', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'dark' });
+
+	await page.addInitScript(() => {
+		window.print = () => {
+			const svg = document.querySelector('.print-document .mermaid-preview svg');
+			const markup = svg?.innerHTML ?? '';
+			document.documentElement.dataset.printedMermaidFill = markup.includes('#eee')
+				? 'light'
+				: 'dark';
+		};
+	});
+
+	await page.goto('/notes/kitchen-sink');
+	await page.getByRole('button', { name: 'Print note' }).click();
+	await expect(page.locator('html')).toHaveAttribute('data-printed-mermaid-fill', 'light');
+});
+
 test('a Journal entry prints only the chosen day', async ({ page }) => {
 	const today = todayISO();
 

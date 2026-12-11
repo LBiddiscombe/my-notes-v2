@@ -5,6 +5,7 @@
 	import { Check, CircleAlert, Loader2, Paperclip, Printer, Star, Trash2 } from '@lucide/svelte';
 	import Editor from '#lib/components/Editor.svelte';
 	import MarkdownPreview from '#lib/components/MarkdownPreview.svelte';
+	import { mermaidHelper } from '#lib/editor/extensions/wysiwygMarkdown/widgets/mermaidHelper';
 	import {
 		renamePageNote,
 		restoreNote,
@@ -104,6 +105,8 @@
 		printing = true;
 		printMarkdown = markdown;
 		await tick();
+		// Print views are always light, so only their diagrams switch palette.
+		if (printRoot) await mermaidHelper.renderForPrint(printRoot);
 		if (printRoot) await waitForPrintableContent(printRoot);
 
 		const cleanup = () => {
@@ -111,6 +114,7 @@
 			printMarkdown = null;
 			printing = false;
 			window.removeEventListener('afterprint', cleanup);
+			void mermaidHelper.restoreTheme();
 		};
 
 		let timer: ReturnType<typeof setTimeout>;
