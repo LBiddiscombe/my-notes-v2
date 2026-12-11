@@ -64,7 +64,7 @@ test('main pages fit a narrow mobile viewport', async ({ page }) => {
 	await expectNoHorizontalOverflow(page);
 	await seedTrashedNote(page);
 
-	await page.goto('/notes/welcome-to-my-notes');
+	await page.goto('/notes/getting-started');
 	await expect(page.locator('.cm-content')).toBeVisible();
 	await expectNoHorizontalOverflow(page);
 

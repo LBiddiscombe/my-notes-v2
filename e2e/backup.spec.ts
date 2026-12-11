@@ -73,12 +73,12 @@ test('markdown export writes notes and metadata', async ({ page }) => {
 	expect(downloadPath).toBeTruthy();
 
 	const files = unzipSync(new Uint8Array(await readFile(downloadPath)));
-	const noteBytes = files['notes/welcome-to-my-notes.md'];
+	const noteBytes = files['notes/getting-started.md'];
 	const metadataBytes = files['mynotes-metadata.json'];
 	expect(noteBytes).toBeTruthy();
 	expect(metadataBytes).toBeTruthy();
 
-	expect(strFromU8(noteBytes)).toContain('# Welcome to My Notes');
+	expect(strFromU8(noteBytes)).toContain('# Getting Started');
 	const metadata = JSON.parse(strFromU8(metadataBytes)) as {
 		notes: Array<{ kind: string; bookmarked: boolean }>;
 	};
@@ -87,7 +87,7 @@ test('markdown export writes notes and metadata', async ({ page }) => {
 
 test('a malformed backup is rejected without changing the current notes', async ({ page }) => {
 	await page.goto('/notes');
-	await expect(page.getByText('Welcome to My Notes').first()).toBeVisible();
+	await expect(page.getByText('Getting Started').first()).toBeVisible();
 	const notesBefore = await countNotes(page);
 
 	const bytes = zipSync({
@@ -112,5 +112,5 @@ test('a malformed backup is rejected without changing the current notes', async 
 	expect(await countNotes(page)).toBe(notesBefore);
 
 	await page.goto('/notes');
-	await expect(page.getByText('Welcome to My Notes').first()).toBeVisible();
+	await expect(page.getByText('Getting Started').first()).toBeVisible();
 });

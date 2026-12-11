@@ -36,11 +36,11 @@ async function storedNotes(page: Page): Promise<StoredNote[]> {
 
 async function welcomeMarkdown(page: Page): Promise<string> {
 	const notes = await storedNotes(page);
-	return notes.find((note) => note.slug === 'welcome-to-my-notes')?.markdown ?? '';
+	return notes.find((note) => note.slug === 'getting-started')?.markdown ?? '';
 }
 
 async function typeAtEnd(page: Page, text: string) {
-	await page.goto('/notes/welcome-to-my-notes?focus=1');
+	await page.goto('/notes/getting-started?focus=1');
 	await expect(page.locator('.cm-content')).toBeVisible();
 	await page.locator('.cm-content').click();
 	await page.keyboard.press('ControlOrMeta+End');
@@ -55,7 +55,7 @@ test('the [[ picker links notes and backlinks appear', async ({ page }) => {
 	await expect(page).toHaveURL(/\/notes\/link-target\?focus=1$/);
 	await expect(page.locator('.cm-content')).toBeVisible();
 
-	await page.goto('/notes/welcome-to-my-notes?focus=1');
+	await page.goto('/notes/getting-started?focus=1');
 	await expect(page.locator('.cm-content')).toBeVisible();
 	await page.locator('.cm-content').click();
 	await page.keyboard.press('ControlOrMeta+End');
@@ -67,16 +67,14 @@ test('the [[ picker links notes and backlinks appear', async ({ page }) => {
 	await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
 	const notes = await storedNotes(page);
-	const welcome = notes.find((note) => note.slug === 'welcome-to-my-notes');
+	const welcome = notes.find((note) => note.slug === 'getting-started');
 	expect(welcome?.markdown).toContain('[Link Target](/notes/link-target)');
 	expect(welcome?.markdown).not.toContain('[[Link Target');
 	expect(notes.filter((note) => note.slug === 'link-target')).toHaveLength(1);
 	expect(notes.some((note) => note.slug === 'link-target-2')).toBe(false);
 
 	await page.goto('/notes/link-target');
-	await expect(page.locator('section[aria-label="Backlinks"]')).toContainText(
-		'Welcome to My Notes'
-	);
+	await expect(page.locator('section[aria-label="Backlinks"]')).toContainText('Getting Started');
 });
 
 test('the [[ picker creates a missing Page Note without leaving the editor', async ({ page }) => {
@@ -90,7 +88,7 @@ test('the [[ picker creates a missing Page Note without leaving the editor', asy
 	await page.keyboard.press('ArrowUp');
 	await page.keyboard.press('Enter');
 
-	await expect(page).toHaveURL(/\/notes\/welcome-to-my-notes\?focus=1$/);
+	await expect(page).toHaveURL(/\/notes\/getting-started\?focus=1$/);
 	await expect.poll(() => welcomeMarkdown(page)).toContain('[Kitchen](/notes/kitchen)');
 
 	const markdown = await welcomeMarkdown(page);
@@ -101,9 +99,7 @@ test('the [[ picker creates a missing Page Note without leaving the editor', asy
 	expect(notes.some((note) => note.slug === 'kitchen-2')).toBe(false);
 
 	await page.goto('/notes/kitchen');
-	await expect(page.locator('section[aria-label="Backlinks"]')).toContainText(
-		'Welcome to My Notes'
-	);
+	await expect(page.locator('section[aria-label="Backlinks"]')).toContainText('Getting Started');
 });
 
 test('Create is the default when no Page Note matches', async ({ page }) => {
@@ -126,7 +122,7 @@ test('editor links edit on a plain click and open with a modifier', async ({ pag
 		element.scrollTop = element.scrollHeight;
 	});
 
-	const internal = page.locator('.cm-content a[href="/notes/welcome-to-my-notes"]');
+	const internal = page.locator('.cm-content a[href="/notes/getting-started"]');
 	const external = page.locator('.cm-content a[href="https://commonmark.org/"]').last();
 	await expect(internal).toBeVisible();
 	await expect(external).toBeVisible();
@@ -146,7 +142,7 @@ test('editor links edit on a plain click and open with a modifier', async ({ pag
 
 	await internal.click();
 	await expect(page).toHaveURL(/\/notes\/kitchen-sink$/);
-	await expect(page.locator('.cm-content')).toContainText('[Welcome to My Notes]');
+	await expect(page.locator('.cm-content')).toContainText('[Getting Started]');
 	expect(opened).toHaveLength(0);
 
 	await page.goto('/notes/kitchen-sink');
@@ -154,10 +150,10 @@ test('editor links edit on a plain click and open with a modifier', async ({ pag
 	await page.locator('.cm-scroller').evaluate((element) => {
 		element.scrollTop = element.scrollHeight;
 	});
-	const internalReloaded = page.locator('.cm-content a[href="/notes/welcome-to-my-notes"]');
+	const internalReloaded = page.locator('.cm-content a[href="/notes/getting-started"]');
 	await expect(internalReloaded).toBeVisible();
 	await internalReloaded.click({ modifiers: [modifier] });
-	await expect(page).toHaveURL(/\/notes\/welcome-to-my-notes$/);
+	await expect(page).toHaveURL(/\/notes\/getting-started$/);
 	expect(opened).toHaveLength(0);
 
 	await page.goto('/notes/kitchen-sink');
@@ -182,7 +178,7 @@ test('read-only journal links keep navigation', async ({ page, context }) => {
 	await expect(editor).toBeVisible();
 	await editor.click();
 	await page.keyboard.insertText(
-		'[Internal](/notes/welcome-to-my-notes)\n\n[External](https://commonmark.org/)'
+		'[Internal](/notes/getting-started)\n\n[External](https://commonmark.org/)'
 	);
 	await page.waitForTimeout(900);
 
@@ -198,8 +194,8 @@ test('read-only journal links keep navigation', async ({ page, context }) => {
 	await expect(opened[0]).toHaveURL(/commonmark\.org/);
 	await opened[0].close();
 
-	await readOnly.locator('a[href="/notes/welcome-to-my-notes"]').click();
-	await expect(page).toHaveURL(/\/notes\/welcome-to-my-notes$/);
+	await readOnly.locator('a[href="/notes/getting-started"]').click();
+	await expect(page).toHaveURL(/\/notes\/getting-started$/);
 });
 
 test('a slug-equivalent Title links the existing Page Note', async ({ page }) => {

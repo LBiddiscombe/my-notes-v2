@@ -87,7 +87,7 @@ test('the service worker serves the app shell and notes offline', async ({ page,
 	try {
 		await page.reload();
 		await expect(page.getByRole('heading', { name: 'All notes' })).toBeVisible();
-		await expect(page.getByText('Welcome to My Notes').first()).toBeVisible();
+		await expect(page.getByText('Getting Started').first()).toBeVisible();
 	} finally {
 		await context.setOffline(false);
 	}

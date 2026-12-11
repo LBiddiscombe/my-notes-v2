@@ -81,6 +81,6 @@ Images show a resize handle when you hover; PDFs and other files render as cards
 
 ## Links
 
-- Internal: [Welcome to My Notes](/notes/welcome-to-my-notes)
+- Internal: [Getting Started](/notes/getting-started)
 - Journal: [Open the Journal](/journal)
 - External: [CommonMark](https://commonmark.org/)

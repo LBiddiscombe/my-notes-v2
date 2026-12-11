@@ -17,6 +17,88 @@ function escapeAttribute(value: string) {
 	return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 }
 
+/** Separates a converted image from text that follows it without whitespace. */
+function imageSeparator(node: Node): string {
+	const next = node.nextSibling;
+	if (!next) return '';
+	if (next.nodeType === 1) return ' ';
+	return /^\s/.test(next.textContent ?? '') ? '' : ' ';
+}
+
+/**
+ * v1 embedded small icons inside running text. The editor renders each image as a
+ * block, so leaving an image mid-paragraph collapses the surrounding line. Split
+ * prose images onto their own blocks; table and list cells keep theirs inline.
+ */
+function separateInlineImages(document: Document) {
+	for (const paragraph of [...document.querySelectorAll('p')]) {
+		if (paragraph.closest('li, td, th, blockquote')) continue;
+		const images = paragraph.querySelectorAll(':scope > img');
+		if (images.length === 0) continue;
+
+		const hasProse = [...paragraph.childNodes].some((node) =>
+			node.nodeType === 3
+				? Boolean(node.textContent?.trim())
+				: node.nodeType === 1 && (node as Element).nodeName !== 'IMG'
+		);
+		// A lone image already occupies its own line.
+		if (!hasProse && images.length === 1) continue;
+
+		const blocks: HTMLElement[] = [];
+		let current = document.createElement('p');
+
+		const flush = () => {
+			if (current.textContent?.trim() || current.querySelector('img')) blocks.push(current);
+			current = document.createElement('p');
+		};
+
+		for (const child of [...paragraph.childNodes]) {
+			if (child.nodeType === 1 && (child as Element).nodeName === 'IMG') {
+				flush();
+				const imageBlock = document.createElement('p');
+				imageBlock.append(child);
+				blocks.push(imageBlock);
+			} else {
+				current.append(child);
+			}
+		}
+		flush();
+
+		paragraph.replaceWith(...blocks);
+	}
+}
+
+/**
+ * v1 stored diagrams and boards as empty custom elements, so Turndown sees them as
+ * blank and drops their attributes. Rewrite them as `<pre>` blocks first, where the
+ * payload lives in text content and the rules below can pick it up.
+ */
+function expandCustomBlocks(document: Document) {
+	for (const node of [...document.querySelectorAll('svelte-mermaid-component')]) {
+		const pre = document.createElement('pre');
+		pre.setAttribute('data-import-mermaid', '');
+		pre.textContent = node.getAttribute('code') ?? '';
+		node.replaceWith(pre);
+	}
+
+	for (const node of [...document.querySelectorAll('svelte-kanban-component')]) {
+		const board = node.getAttribute('board');
+		let markdown = 'Unable to parse kanban board';
+		if (board) {
+			try {
+				markdown = kanbanAsTable(board);
+			} catch {
+				// A corrupt board should not abort the whole note.
+			}
+		}
+
+		const pre = document.createElement('pre');
+		pre.setAttribute('data-import-kanban', '');
+		pre.textContent = markdown;
+		node.replaceWith(pre);
+	}
+}
+
 async function extractImages(document: Document, context: ConvertContext) {
 	const images = [...document.querySelectorAll('img[src^="data:"]')];
 	for (const image of images) {
@@ -122,32 +204,26 @@ function createTurndownService(context: ConvertContext) {
 			const width = element.getAttribute('width');
 
 			if (width) {
-				return `<img src="${escapeAttribute(src)}" alt="${escapeAttribute(alt)}" width="${escapeAttribute(width)}">`;
+				return `<img src="${escapeAttribute(src)}" alt="${escapeAttribute(alt)}" width="${escapeAttribute(width)}">${imageSeparator(node)}`;
 			}
 
-			return `![${alt}](${src})`;
+			// Keep a trailing space so a sentence that followed a v1 icon does not
+			// start glued to the new attachment link.
+			return `![${alt}](${src})${imageSeparator(node)}`;
 		}
 	});
 
 	service.addRule('mermaid', {
-		filter: (node) => node.nodeName === 'SVELTE-MERMAID-COMPONENT',
+		filter: (node) => node.nodeName === 'PRE' && node.hasAttribute('data-import-mermaid'),
 		replacement: (_content, node) => {
-			const code = node.getAttribute('code') ?? '';
+			const code = node.textContent?.trim() ?? '';
 			return `\n\n\`\`\`mermaid\n${code}\n\`\`\`\n\n`;
 		}
 	});
 
 	service.addRule('kanban', {
-		filter: (node) => node.nodeName === 'SVELTE-KANBAN-COMPONENT',
-		replacement: (_content, node) => {
-			const boardString = node.getAttribute('board');
-			if (!boardString) return '\n\nUnable to parse kanban board\n\n';
-			try {
-				return `\n\n${kanbanAsTable(boardString)}\n`;
-			} catch {
-				return '\n\nUnable to parse kanban board\n\n';
-			}
-		}
+		filter: (node) => node.nodeName === 'PRE' && node.hasAttribute('data-import-kanban'),
+		replacement: (_content, node) => `\n\n${node.textContent?.trim() ?? ''}\n\n`
 	});
 
 	service.addRule('dateComponent', {
@@ -189,6 +265,8 @@ function tidy(markdown: string) {
 
 export async function htmlToMarkdown(html: string, context: ConvertContext): Promise<string> {
 	const document = new DOMParser().parseFromString(html, 'text/html');
+	separateInlineImages(document);
+	expandCustomBlocks(document);
 	await extractImages(document, context);
 	const service = createTurndownService(context);
 	return tidy(service.turndown(document.body.innerHTML)).trim();

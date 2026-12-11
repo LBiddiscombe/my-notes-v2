@@ -150,6 +150,30 @@ describe('v1 import validation', () => {
 		]);
 	});
 
+	it('treats a Dexie-undefined daily date as a Page Note rather than epoch 1970', async () => {
+		const preview = await prepareV1Import([
+			{
+				name: 'pages.json',
+				text: v1Export([
+					note({
+						id: 1,
+						subject: 'Getting Started',
+						dailyNoteDate: 0,
+						$types: { dailyNoteDate: 'undef' }
+					})
+				])
+			}
+		]);
+
+		expect(preview.notes).toHaveLength(1);
+		expect(preview.notes[0]).toMatchObject({
+			kind: 'page',
+			title: 'Getting Started',
+			slug: 'getting-started'
+		});
+		expect(preview.notes[0].journalDate).toBeUndefined();
+	});
+
 	it('warns about skipped Streaks and includes warnings in the report', async () => {
 		const preview = await prepareV1Import([
 			{

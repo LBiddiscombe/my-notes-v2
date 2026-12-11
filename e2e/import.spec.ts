@@ -44,6 +44,35 @@ async function countStore(
 	);
 }
 
+async function readNoteMarkdown(
+	page: import('@playwright/test').Page,
+	slug: string
+): Promise<string> {
+	return page.evaluate(
+		(noteSlug) =>
+			new Promise<string>((resolve, reject) => {
+				const request = indexedDB.open('my-notes-v2');
+				request.onerror = () =>
+					reject(request.error ?? new Error('Could not open the notes database'));
+				request.onsuccess = () => {
+					const database = request.result;
+					const transaction = database.transaction('notes', 'readonly');
+					const note = transaction.objectStore('notes').index('slug').get(noteSlug);
+					note.onsuccess = () => {
+						const value = note.result as { markdown?: string } | undefined;
+						database.close();
+						resolve(value?.markdown ?? '');
+					};
+					note.onerror = () => {
+						database.close();
+						reject(note.error ?? new Error('Could not read the note'));
+					};
+				};
+			}),
+		slug
+	);
+}
+
 test('imports v1 notes, journals, tags, images and supports undo', async ({ page }) => {
 	await page.goto('/settings/import');
 	await selectBackups(page);
@@ -75,6 +104,24 @@ test('imports v1 notes, journals, tags, images and supports undo', async ({ page
 	const image = page.locator('.cm-renderBlock img').first();
 	await expect(image).toBeVisible();
 	await expect(image).toHaveAttribute('src', /^blob:/);
+
+	// v1 diagrams and boards are empty custom elements; they must survive conversion.
+	const markdown = await readNoteMarkdown(page, 'welcome-note');
+	expect(markdown).toContain('```mermaid');
+	expect(markdown).toContain('A[Start] --> B{Is it?}');
+	expect(markdown).toContain('|Todo|');
+	expect(markdown).toContain('|A task|');
+	// Icons in running text become their own block, not glued to the sentence.
+	expect(markdown).toMatch(/Image:\n\n!\[dot\]\(attachments\/[^)]+\)/);
+	// Lists inside table cells are flattened so the row stays a single line.
+	expect(markdown).toContain('| - One<br>- Two |');
+	// Tables without explicit heading markup still treat their first row as the header.
+	expect(markdown).toContain('| Left | Right |\n| :-- | :-- |');
+
+	await page
+		.locator('.cm-scroller')
+		.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+	await expect(page.locator('.cm-mermaid svg')).toBeVisible({ timeout: 10_000 });
 
 	await page.goto('/settings/import');
 	await expect(page.getByRole('button', { name: 'Undo last import' })).toBeVisible();
@@ -151,7 +198,7 @@ test('re-importing the same backup skips already imported notes', async ({ page 
 
 test('a malformed v1 backup is rejected without writing to the database', async ({ page }) => {
 	await page.goto('/notes');
-	await expect(page.getByText('Welcome to My Notes').first()).toBeVisible();
+	await expect(page.getByText('Getting Started').first()).toBeVisible();
 	const notesBefore = await countStore(page, 'notes');
 	const batchesBefore = await countStore(page, 'importBatches');
 

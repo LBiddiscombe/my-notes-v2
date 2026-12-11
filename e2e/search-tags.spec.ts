@@ -12,18 +12,18 @@ test('global search finds a body match and opens the note', async ({ page }) => 
 
 	await dialog.getByPlaceholder('Search all notes…').fill('WYSIWYG');
 
-	const result = dialog.locator('button', { hasText: 'Welcome to My Notes' }).first();
+	const result = dialog.locator('button', { hasText: 'Getting Started' }).first();
 	await expect(result).toBeVisible();
 	await expect(dialog).toContainText('WYSIWYG');
 
 	await result.click();
-	await expect(page).toHaveURL(/\/notes\/welcome-to-my-notes$/);
+	await expect(page).toHaveURL(/\/notes\/getting-started$/);
 	await expect(page.locator('.cm-content')).toContainText('WYSIWYG');
 });
 
 test('the keyboard shortcut opens and closes the command palette', async ({ page }) => {
 	await page.goto('/notes');
-	await expect(page.getByText('Welcome to My Notes').first()).toBeVisible();
+	await expect(page.getByText('Getting Started').first()).toBeVisible();
 
 	await page.keyboard.press('ControlOrMeta+k');
 	const dialog = page.getByRole('dialog', { name: 'Search notes' });
@@ -44,15 +44,11 @@ test('the Tags view counts, filters and renames tags', async ({ page }) => {
 	await tagLink.click();
 	await expect(page).toHaveURL(/\/tags\/getting-started$/);
 	await expect(page.locator('h1')).toContainText('#getting-started');
-	await expect(
-		page.locator('main').getByRole('link', { name: /Welcome to My Notes/ })
-	).toBeVisible();
+	await expect(page.locator('main').getByRole('link', { name: /Getting Started/ })).toBeVisible();
 
 	await page.goto('/notes?tags=getting-started');
 	await expect(page.locator('h1')).toContainText('Tagged notes');
-	await expect(
-		page.locator('main').getByRole('link', { name: /Welcome to My Notes/ })
-	).toBeVisible();
+	await expect(page.locator('main').getByRole('link', { name: /Getting Started/ })).toBeVisible();
 
 	await page.goto('/tags');
 	await page.locator('button[aria-label="Rename #getting-started"]').click();

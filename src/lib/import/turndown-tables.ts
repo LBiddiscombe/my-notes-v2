@@ -1,39 +1,22 @@
 import type TurndownService from 'turndown';
 
-function trimContent(content: string) {
-	return content.replace(/^\n+/, '').replace(/\n+$/, '').replace(/\n/gm, '\n    ');
-}
-
 type Rule = {
 	filter: string | string[] | ((node: HTMLElement & HTMLTableElement) => boolean);
 	replacement: (content: string, node: HTMLElement, options: TurndownService.Options) => string;
 };
 
 const indexOf = Array.prototype.indexOf;
-const every = Array.prototype.every;
 
-function isHeadingRow(tr: HTMLElement) {
-	const parentElement = tr.parentElement as HTMLElement;
-	return (
-		parentElement?.nodeName === 'THEAD' ||
-		(parentElement?.firstChild === tr &&
-			(parentElement.nodeName === 'TABLE' || isFirstTbody(parentElement)) &&
-			every.call(tr.childNodes, (node: Node) => node.nodeName === 'TH'))
-	);
-}
-
-function isFirstTbody(element: HTMLElement) {
-	const previousSibling = element.previousSibling;
-	return (
-		element.nodeName === 'TBODY' &&
-		(!previousSibling ||
-			(previousSibling.nodeName === 'THEAD' &&
-				/^\s*$/i.test(previousSibling.textContent as string)))
-	);
+/** v1 only renders tables with a header row, so the first row is the header. */
+function isFirstRow(tr: HTMLElement) {
+	const table = tr.closest('table');
+	return Boolean(table && table.rows[0] === tr);
 }
 
 function cell(content: string, node: HTMLElement) {
-	const trimmed = trimContent(content);
+	// Multi-line cell content (v1 allowed lists inside cells) cannot survive a
+	// Markdown table row, so flatten it to inline breaks.
+	const trimmed = content.replace(/^\n+|\n+$/g, '').replace(/\s*\n+\s*/g, '<br>');
 	const index = indexOf.call(node.parentNode?.childNodes, node);
 	const prefix = index === 0 ? '| ' : ' ';
 	return prefix + trimmed + ' |';
@@ -50,7 +33,7 @@ const rules: Record<string, Rule | undefined> = {
 			let borderCells = '';
 			const alignMap: Record<string, string> = { left: ':--', right: '--:', center: ':-:' };
 
-			if (isHeadingRow(node)) {
+			if (isFirstRow(node)) {
 				for (let index = 0; index < node.children.length; index += 1) {
 					let border = '---';
 					const align = (node.children[index].getAttribute('align') || 'left').toLowerCase();
@@ -63,8 +46,7 @@ const rules: Record<string, Rule | undefined> = {
 		}
 	},
 	table: {
-		filter: (node) =>
-			node.nodeName === 'TABLE' && Boolean(node.rows[0] && isHeadingRow(node.rows[0])),
+		filter: (node) => node.nodeName === 'TABLE' && Boolean(node.rows[0]),
 		replacement: (content) => {
 			content = content.replace('\n\n', '\n');
 			return '\n\n' + content + '\n\n';
@@ -77,11 +59,6 @@ const rules: Record<string, Rule | undefined> = {
 };
 
 export default function tables(turndownService: TurndownService) {
-	turndownService.keep((node) => {
-		const table = node as HTMLTableElement;
-		return table.nodeName === 'TABLE' && !(table.rows[0] && isHeadingRow(table.rows[0]));
-	});
-
 	for (const key in rules) {
 		const rule = rules[key];
 		if (rule) turndownService.addRule(key, rule as TurndownService.Rule);

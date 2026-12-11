@@ -4,7 +4,7 @@ test('create, edit, persist and list a Page Note', async ({ page }) => {
 	await page.goto('/notes');
 
 	await expect(page.getByRole('heading', { name: 'All notes' })).toBeVisible();
-	await expect(page.getByText('Welcome to My Notes').first()).toBeVisible();
+	await expect(page.getByText('Getting Started').first()).toBeVisible();
 
 	await page.getByRole('button', { name: 'New Note' }).first().click();
 	await page.getByLabel('Title').fill('Smoke Test Note');
@@ -75,8 +75,8 @@ test('autosave flushes on editor blur and tab hide', async ({ page }) => {
 });
 
 test('a direct note URL loads the seeded note', async ({ page }) => {
-	await page.goto('/notes/welcome-to-my-notes');
-	await expect(page.locator('.cm-content')).toContainText('Welcome to My Notes');
+	await page.goto('/notes/getting-started');
+	await expect(page.locator('.cm-content')).toContainText('Getting Started');
 	await expect(page.locator('.cm-content a[href="/notes/kitchen-sink"]')).toBeVisible();
 });
 

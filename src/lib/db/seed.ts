@@ -25,7 +25,7 @@ This file was seeded with the Kitchen Sink note to demonstrate the attachment fi
 Try clicking it: it opens from a local Blob URL.
 `;
 
-/** Creates the Welcome and Kitchen Sink notes when the database is empty. */
+/** Creates the Getting Started and Kitchen Sink notes when the database is empty. */
 export async function seedIfEmpty(): Promise<void> {
 	if ((await db.notes.count()) > 0) return;
 
@@ -50,11 +50,11 @@ export async function seedIfEmpty(): Promise<void> {
 	await db.notes.bulkAdd([
 		{
 			kind: 'page',
-			slug: 'welcome-to-my-notes',
+			slug: 'getting-started',
 			bookmarked: true,
 			createdAt: now,
 			updatedAt: now,
-			markdown: `# Welcome to My Notes
+			markdown: `# Getting Started
 
 This is your local-first notebook. **Markdown is the source of truth**, edited through a WYSIWYG editor, and everything is stored in this browser.
 
@@ -67,7 +67,7 @@ Start with the [Kitchen Sink](/notes/kitchen-sink) to see every supported Markdo
 - Press \`Cmd/Ctrl+Enter\` on a list item to cycle list → unchecked task → checked task.
 
 - [ ] Turn this into a checked task
-- [x] Delete this welcome note when you are ready
+- [x] Delete this Getting Started note when you are ready
 
 #getting-started
 `

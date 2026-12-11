@@ -61,7 +61,7 @@
 						"slug": "welcome-note",
 						"subject": "Welcome Note",
 						"text": "Welcome",
-						"html": "<h1>Welcome Note</h1><p>This note already had an H1.</p><p>Image: <img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2n0sAAAAASUVORK5CYII=\" alt=\"dot\"></p>",
+						"html": "<h1>Welcome Note</h1><p>This note already had an H1.</p><p>Image: <img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2n0sAAAAASUVORK5CYII=\" alt=\"dot\"></p><svelte-mermaid-component code=\"flowchart TD\n\nA[Start] --&gt; B{Is it?}\nB --&gt;|Yes| C[OK]\" view=\"split\"></svelte-mermaid-component><svelte-kanban-component board=\"{&quot;columns&quot;:[{&quot;title&quot;:&quot;Todo&quot;,&quot;cards&quot;:[{&quot;title&quot;:&quot;A task&quot;}]}]}\"></svelte-kanban-component><table><tbody><tr><th><p>Column</p></th></tr><tr><td><ul><li><p>One</p></li><li><p>Two</p></li></ul></td></tr></tbody></table><table><tbody><tr><td>Left</td><td>Right</td></tr><tr><td>1</td><td>2</td></tr></tbody></table>",
 						"json": {},
 						"createdDate": 1763629200000,
 						"lastUpdated": 1763629200000,

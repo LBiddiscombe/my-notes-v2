@@ -36,6 +36,10 @@ function reviveValue(value: unknown, type: string): unknown {
 			return value;
 		case 'bigint':
 			return typeof value === 'string' ? BigInt(value) : value;
+		// Dexie exports `undefined` as 0 and records it in `$types`; without this
+		// the zeros read back as epoch dates.
+		case 'undef':
+			return undefined;
 		default:
 			return value;
 	}

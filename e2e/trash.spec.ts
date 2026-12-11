@@ -72,7 +72,7 @@ test('a Note can be permanently deleted from Trash', async ({ page }) => {
 
 test('permanently deleting a Note cleans up its unreferenced Attachments', async ({ page }) => {
 	await page.goto('/notes');
-	await expect(page.getByText('Welcome to My Notes').first()).toBeVisible();
+	await expect(page.getByText('Getting Started').first()).toBeVisible();
 	const baseline = await attachmentCount(page);
 
 	await createNote(page, 'Attachment GC Test', '');

@@ -35,7 +35,7 @@ test('fresh install shows storage status, no backup and the reminder', async ({ 
 
 test('a stale backup shows the reminder and a new backup clears it', async ({ page }) => {
 	await page.goto('/notes');
-	await expect(page.getByText('Welcome to My Notes').first()).toBeVisible();
+	await expect(page.getByText('Getting Started').first()).toBeVisible();
 	await seedLastBackup(page, new Date(Date.now() - 8 * DAY_MS));
 	await page.reload();
 
