@@ -1,13 +1,17 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { formatDistanceToNow } from 'date-fns';
-	import { CalendarDays, CornerDownLeft, FileText, Search, X } from '@lucide/svelte';
+	import { CalendarDays, CornerDownLeft, FileText, Plus, Search, X } from '@lucide/svelte';
+	import { createPageNote } from '#lib/db/notes';
 	import { library } from '#lib/stores/library.svelte';
+	import { showNotice } from '#lib/stores/notice.svelte';
 	import { focusTrap } from '#lib/utils/focusTrap';
-	import { noteHref } from '#lib/utils/noteSummary';
+	import { noteHref, noteTitle } from '#lib/utils/noteSummary';
 	import { SEARCH_PALETTE_OPEN_EVENT } from '#lib/utils/searchPalette';
-	import { searchNotes } from '#lib/utils/search';
+	import { searchNotes, type NoteSearchResult } from '#lib/utils/search';
+	import { slugify } from '#lib/utils/slug';
 
 	interface Props {
 		onNavigate?: () => void;
@@ -15,9 +19,12 @@
 
 	let { onNavigate }: Props = $props();
 
+	type PaletteItem = { kind: 'note'; result: NoteSearchResult } | { kind: 'create'; title: string };
+
 	let open = $state(false);
 	let query = $state('');
 	let activeIndex = $state(0);
+	let creating = $state(false);
 	let inputEl = $state<HTMLInputElement>();
 	let itemEls = $state<(HTMLButtonElement | undefined)[]>([]);
 	let pointerX = Number.NaN;
@@ -27,7 +34,62 @@
 	let pointerGraceUntil = 0;
 
 	const results = $derived(searchNotes(library.activeNotes, query, [], library.syntaxFor));
-	const active = $derived(Math.min(activeIndex, Math.max(results.length - 1, 0)));
+	const trimmedQuery = $derived(query.trim());
+
+	/** A typed title or slug that already names a Page Note opens it instead. */
+	const directMatch = $derived.by(() => {
+		if (!trimmedQuery) return undefined;
+		const lowerQuery = trimmedQuery.toLowerCase();
+		const typedSlug = slugify(trimmedQuery);
+
+		return library.activeNotes.find((note) => {
+			if (note.kind !== 'page') return false;
+			const title = noteTitle(note, library.syntaxFor(note)).trim().toLowerCase();
+			return title === lowerQuery || note.slug === typedSlug;
+		});
+	});
+
+	const createTitle = $derived(
+		trimmedQuery && !trimmedQuery.startsWith('#') && !library.loading && !directMatch
+			? trimmedQuery
+			: undefined
+	);
+
+	const items = $derived.by<PaletteItem[]>(() => {
+		const noteItems: PaletteItem[] = results.map((result) => ({ kind: 'note', result }));
+		const createItem: PaletteItem | undefined = createTitle
+			? { kind: 'create', title: createTitle }
+			: undefined;
+
+		if (directMatch) {
+			const index = noteItems.findIndex(
+				(item) => item.kind === 'note' && item.result.note.id === directMatch.id
+			);
+			if (index > 0) {
+				const [pinned] = noteItems.splice(index, 1);
+				noteItems.unshift(pinned);
+			} else if (index === -1) {
+				// A slug-only match may not score in the body search; still offer it.
+				noteItems.unshift({
+					kind: 'note',
+					result: {
+						note: directMatch,
+						title: noteTitle(directMatch, library.syntaxFor(directMatch)),
+						href: noteHref(directMatch),
+						snippet: '',
+						tags: library.syntaxFor(directMatch).tags,
+						matchedTags: [],
+						score: 0
+					}
+				});
+			}
+		}
+
+		if (createItem) noteItems.unshift(createItem);
+		return noteItems;
+	});
+
+	const active = $derived(Math.min(activeIndex, Math.max(items.length - 1, 0)));
 
 	// Keep the selected result visible when arrowing through a long list.
 	$effect(() => {
@@ -49,12 +111,31 @@
 		open = false;
 	}
 
-	function choose(index: number) {
-		const result = results[index];
-		if (!result) return;
+	async function choose(index: number) {
+		const item = items[index];
+		if (!item) return;
+
 		open = false;
 		onNavigate?.();
-		void goto(noteHref(result.note));
+
+		if (item.kind === 'note') {
+			void goto(noteHref(item.result.note));
+			return;
+		}
+
+		if (creating) return;
+		creating = true;
+		try {
+			const note = await createPageNote(item.title);
+			if (!note.slug) throw new Error('The new note has no slug');
+			await goto(resolve('/notes/[slug]?focus=1', { slug: note.slug }));
+		} catch (cause) {
+			showNotice(
+				`Could not create “${item.title}”: ${cause instanceof Error ? cause.message : String(cause)}`
+			);
+		} finally {
+			creating = false;
+		}
 	}
 
 	function handleWindowKeydown(event: KeyboardEvent) {
@@ -74,19 +155,19 @@
 	function handleInputKeydown(event: KeyboardEvent) {
 		if (event.key === 'ArrowDown') {
 			event.preventDefault();
-			if (results.length > 0) activeIndex = (active + 1) % results.length;
+			if (items.length > 0) activeIndex = (active + 1) % items.length;
 			pointerGraceUntil = performance.now() + 300;
 			return;
 		}
 		if (event.key === 'ArrowUp') {
 			event.preventDefault();
-			if (results.length > 0) activeIndex = (active - 1 + results.length) % results.length;
+			if (items.length > 0) activeIndex = (active - 1 + items.length) % items.length;
 			pointerGraceUntil = performance.now() + 300;
 			return;
 		}
 		if (event.key === 'Enter') {
 			event.preventDefault();
-			choose(active);
+			void choose(active);
 		}
 	}
 
@@ -148,73 +229,115 @@
 			<div class="max-h-[55vh] overflow-y-auto p-2">
 				{#if query.trim().length === 0}
 					<p class="px-3 py-8 text-center text-sm text-stone-400">
-						Type to search titles, body text and tags.
+						Type to search titles, body text and tags, or name a new Page Note.
 					</p>
 				{:else if library.loading}
 					<p class="px-3 py-8 text-center text-sm text-stone-400">Loading notes…</p>
-				{:else if results.length === 0}
+				{:else if items.length === 0}
 					<p class="px-3 py-8 text-center text-sm text-stone-400">
 						No matches for “{query}”.
 					</p>
 				{:else}
 					<ul class="space-y-0.5">
-						{#each results as result, index (result.note.id)}
-							{@const tags =
-								result.matchedTags.length > 0 ? result.matchedTags : result.tags.slice(0, 3)}
+						{#each items as item, index (item.kind === 'create' ? 'create' : item.result.note.id)}
 							<li>
-								<button
-									type="button"
-									bind:this={itemEls[index]}
-									class="flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-left transition {index ===
-									active
-										? 'bg-stone-100 dark:bg-stone-800'
-										: ''}"
-									onmousemove={(event) => selectFromPointer(event, index)}
-									onclick={() => choose(index)}
-								>
-									{#if result.note.kind === 'journal'}
-										<CalendarDays
-											size={15}
-											strokeWidth={1.8}
-											class="mt-0.5 shrink-0 text-stone-400"
-										/>
-									{:else}
-										<FileText size={15} strokeWidth={1.8} class="mt-0.5 shrink-0 text-stone-400" />
-									{/if}
-									<span class="min-w-0 flex-1">
-										<span class="flex items-baseline justify-between gap-3">
-											<span class="truncate text-sm font-medium">{result.title}</span>
-											<span class="shrink-0 text-[10px] text-stone-400">
-												{formatDistanceToNow(result.note.updatedAt, { addSuffix: true })}
+								{#if item.kind === 'create'}
+									<button
+										type="button"
+										bind:this={itemEls[index]}
+										data-active={index === active}
+										class="flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-left transition {index ===
+										active
+											? 'bg-stone-100 dark:bg-stone-800'
+											: ''}"
+										onmousemove={(event) => selectFromPointer(event, index)}
+										onclick={() => void choose(index)}
+									>
+										<Plus size={15} strokeWidth={1.8} class="mt-0.5 shrink-0 text-stone-400" />
+										<span class="min-w-0 flex-1">
+											<span class="flex items-baseline justify-between gap-3">
+												<span class="truncate text-sm font-medium">
+													Create Page Note “{item.title}”
+												</span>
+												<span class="shrink-0 text-[10px] text-stone-400">New page</span>
+											</span>
+											<span class="mt-0.5 block text-xs text-stone-500">
+												Start writing straight away
 											</span>
 										</span>
-										{#if result.snippet}
-											<span class="mt-0.5 line-clamp-1 block text-xs text-stone-500">
-												{result.snippet}
-											</span>
+										<span class="mt-1 grid w-4 shrink-0 place-items-center">
+											<CornerDownLeft
+												size={13}
+												strokeWidth={1.8}
+												class="text-stone-400 transition-opacity {index === active
+													? 'opacity-100'
+													: 'opacity-0'}"
+											/>
+										</span>
+									</button>
+								{:else}
+									{@const result = item.result}
+									{@const tags =
+										result.matchedTags.length > 0 ? result.matchedTags : result.tags.slice(0, 3)}
+									<button
+										type="button"
+										bind:this={itemEls[index]}
+										data-active={index === active}
+										class="flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-left transition {index ===
+										active
+											? 'bg-stone-100 dark:bg-stone-800'
+											: ''}"
+										onmousemove={(event) => selectFromPointer(event, index)}
+										onclick={() => void choose(index)}
+									>
+										{#if result.note.kind === 'journal'}
+											<CalendarDays
+												size={15}
+												strokeWidth={1.8}
+												class="mt-0.5 shrink-0 text-stone-400"
+											/>
+										{:else}
+											<FileText
+												size={15}
+												strokeWidth={1.8}
+												class="mt-0.5 shrink-0 text-stone-400"
+											/>
 										{/if}
-										{#if tags.length > 0}
-											<span class="mt-1 flex flex-wrap gap-1">
-												{#each tags as tag (tag)}
-													<span
-														class="rounded-full bg-stone-200/70 px-1.5 py-0.5 text-[10px] text-stone-500 dark:bg-stone-800 dark:text-stone-400"
-													>
-														#{tag}
-													</span>
-												{/each}
+										<span class="min-w-0 flex-1">
+											<span class="flex items-baseline justify-between gap-3">
+												<span class="truncate text-sm font-medium">{result.title}</span>
+												<span class="shrink-0 text-[10px] text-stone-400">
+													{formatDistanceToNow(result.note.updatedAt, { addSuffix: true })}
+												</span>
 											</span>
-										{/if}
-									</span>
-									<span class="mt-1 grid w-4 shrink-0 place-items-center">
-										<CornerDownLeft
-											size={13}
-											strokeWidth={1.8}
-											class="text-stone-400 transition-opacity {index === active
-												? 'opacity-100'
-												: 'opacity-0'}"
-										/>
-									</span>
-								</button>
+											{#if result.snippet}
+												<span class="mt-0.5 line-clamp-1 block text-xs text-stone-500">
+													{result.snippet}
+												</span>
+											{/if}
+											{#if tags.length > 0}
+												<span class="mt-1 flex flex-wrap gap-1">
+													{#each tags as tag (tag)}
+														<span
+															class="rounded-full bg-stone-200/70 px-1.5 py-0.5 text-[10px] text-stone-500 dark:bg-stone-800 dark:text-stone-400"
+														>
+															#{tag}
+														</span>
+													{/each}
+												</span>
+											{/if}
+										</span>
+										<span class="mt-1 grid w-4 shrink-0 place-items-center">
+											<CornerDownLeft
+												size={13}
+												strokeWidth={1.8}
+												class="text-stone-400 transition-opacity {index === active
+													? 'opacity-100'
+													: 'opacity-0'}"
+											/>
+										</span>
+									</button>
+								{/if}
 							</li>
 						{/each}
 					</ul>
@@ -225,9 +348,12 @@
 				class="flex items-center gap-3 border-t border-stone-200 px-4 py-2 text-[10px] text-stone-400 dark:border-stone-800"
 			>
 				<span><kbd class="font-sans font-medium">↑↓</kbd> navigate</span>
-				<span><kbd class="font-sans font-medium">↵</kbd> open</span>
+				<span><kbd class="font-sans font-medium">↵</kbd> open / create</span>
 				<span><kbd class="font-sans font-medium">esc</kbd> close</span>
-				<span class="ml-auto tabular-nums">{results.length} results</span>
+				<span class="ml-auto tabular-nums">
+					{items.length}
+					{items.length === 1 ? 'option' : 'options'}
+				</span>
 			</div>
 		</div>
 	</div>

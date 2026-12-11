@@ -34,6 +34,41 @@ test('the keyboard shortcut opens and closes the command palette', async ({ page
 	await expect(dialog).toHaveCount(0);
 });
 
+test('the palette creates a Page Note from the query by default', async ({ page }) => {
+	await page.goto('/journal');
+	await expect(page.locator('.cm-content')).toHaveCount(1);
+
+	await page.keyboard.press('ControlOrMeta+k');
+	const dialog = page.getByRole('dialog', { name: 'Search notes' });
+	await dialog.getByPlaceholder('Search all notes…').fill('Fresh Start');
+
+	const create = dialog.getByRole('button', { name: /Create Page Note “Fresh Start”/ });
+	await expect(create).toBeVisible();
+	await expect(create).toHaveAttribute('data-active', 'true');
+
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/notes\/fresh-start/);
+	await expect(page.locator('.cm-content')).toContainText('Fresh Start');
+	await expect(page.locator('.cm-content')).toBeFocused();
+});
+
+test('an exact Page Note title opens instead of creating', async ({ page }) => {
+	await page.goto('/journal');
+	await expect(page.locator('.cm-content')).toHaveCount(1);
+
+	await page.keyboard.press('ControlOrMeta+k');
+
+	const dialog = page.getByRole('dialog', { name: 'Search notes' });
+	await dialog.getByPlaceholder('Search all notes…').fill('Getting Started');
+
+	await expect(dialog.getByRole('button', { name: /Create Page Note/ })).toHaveCount(0);
+	const existing = dialog.getByRole('button', { name: /Getting Started/ }).first();
+	await expect(existing).toHaveAttribute('data-active', 'true');
+
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/notes\/getting-started$/);
+});
+
 test('the Tags view counts, filters and renames tags', async ({ page }) => {
 	await page.goto('/tags');
 
