@@ -20,7 +20,7 @@ const hiddenMark = Decoration.mark({ class: 'sr-only' });
 const strike = Decoration.mark({ class: 'line-through' });
 const bullet = Decoration.mark({ class: 'cm-bullet' });
 const ordered = Decoration.mark({ class: 'cm-ordered' });
-const highlight = Decoration.mark({ class: 'bg-yellow-300/50 font-sans px-1 py-[2px]' });
+const highlight = Decoration.mark({ class: 'md-mark' });
 
 function listDepth(node: SyntaxNode): number {
 	let depth = 0;

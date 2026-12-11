@@ -141,6 +141,14 @@
 	text-decoration: line-through;
 }
 
+/* Inline highlight, shared by the editor Mark decoration and the Read-only
+   Render. Print keeps the tint through print-color-adjust. */
+.md-mark {
+	font-family: var(--font-sans);
+	background: rgb(253 224 71 / 0.5);
+	padding: 0.125rem 0.25rem;
+}
+
 .markdown-body ul,
 .markdown-body ol {
 	margin: 0;

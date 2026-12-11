@@ -91,6 +91,51 @@ const taskDates: MarkedExtension = {
 	]
 };
 
+/**
+ * Only ATX `#` headings are supported. Disabling `lheading` keeps a line of
+ * `---` or `===` below a paragraph from becoming a heading, so the editor and
+ * the Read-only Render treat the same source the same way.
+ */
+const atxHeadingsOnly: MarkedExtension = {
+	tokenizer: {
+		lheading() {
+			return undefined;
+		}
+	}
+};
+
+/**
+ * `==text==` is a custom editor extension; render it here so the Read-only
+ * Render and print show the same highlight instead of the raw delimiters.
+ */
+const highlights: MarkedExtension = {
+	extensions: [
+		{
+			name: 'highlight',
+			level: 'inline',
+			start(src) {
+				const index = src.indexOf('==');
+				return index < 0 ? undefined : index;
+			},
+			tokenizer(src) {
+				const match = /^==([^\n]+?)==/.exec(src);
+				if (!match) return undefined;
+
+				return {
+					type: 'highlight',
+					raw: match[0],
+					tokens: this.lexer.inlineTokens(match[1])
+				};
+			},
+			renderer(token) {
+				if (!token.tokens) return false;
+
+				return `<mark class="md-mark">${this.parser.parseInline(token.tokens)}</mark>`;
+			}
+		}
+	]
+};
+
 const highlighting: MarkedExtension = {
 	async: true,
 	// The editor keeps every source line; GFM breaks make the static render do
@@ -130,6 +175,8 @@ function createMarked(preserveBlankLines: boolean) {
 	const instance = new Marked();
 	instance.use(highlighting);
 	instance.use(taskDates);
+	instance.use(highlights);
+	instance.use(atxHeadingsOnly);
 	if (preserveBlankLines) instance.use(blankLines);
 	return instance;
 }

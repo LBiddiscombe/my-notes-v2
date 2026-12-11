@@ -4,7 +4,7 @@
 
 **Resumed 2026-12-09:** the editor/Read-only Render vertical slice (steps 1–4) is complete; see [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md) and ADR-0006. The structural parity test (step 5) is parked as a follow-up.
 
-**Current status:** items 1–11, 13–22, 24–27 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 23 — Highlight (`==text==`)**, followed by items 28–31 and 32–33.
+**Current status:** items 1–11, 13–27 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 28 — Autolink / bare URL**, followed by items 29–31 and 32–33.
 
 **Surfaces under test:**
 
@@ -20,32 +20,32 @@
 
 **Manual validation gate:** before checking in a rendering change, post a short **Validate in the app** block in chat with numbered steps for the Editor, Read-only Render and Print, and say what each surface should show. Wait for the reviewer to confirm. Only then mark the row `[x]`, add the progress entry and commit. If a surface fails, leave the row `[!]` and iterate before trying again.
 
-**To resume:** take the first row in checklist order that is not `[x]` (currently item 23), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Post the manual validation steps in chat, then after confirmation update that row, add a newest-first entry under Progress log and commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
+**To resume:** take the first row in checklist order that is not `[x]` (currently item 28), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Post the manual validation steps in chat, then after confirmation update that row, add a newest-first entry under Progress log and commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
 
 ## Checklist
 
 ### Block elements
 
-| #   | Feature                           | Editor | Preview | Print | Notes / decision                                                                                                                                                                       |
-| --- | --------------------------------- | :----: | :-----: | :---: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Headings H1–H6                    |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. Sizes, weights, tracking, line boxes and proportional top spacing match; print shares the read-only renderer.                                                       |
-| 2   | Paragraphs and spacing            |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Soft breaks render as `<br>`; 1/3 blank lines and paragraph text match.                                                                                             |
-| 3   | Hard line break                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Two-space and backslash forms keep the break and hide their markers.                                                                                                |
-| 4   | Horizontal rule (`---`)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Collapsed editor line, muted 1px border, no extra padding.                                                                                                          |
-| 5   | Blockquote                        |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Block content stacks, quoted blank lines are preserved, and wrapper padding is removed.                                                                             |
-| 6   | Bullet list (nested)              |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. 0.375rem dot nudged up 2px; nested steps match 26px per level.                                                                                                      |
-| 7   | Ordered list (nested, start)      |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Nesting matches 26px; non-1 starts preserved via a stripped render-only separator.                                                                                  |
-| 8   | Task list (open / done)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Checkbox size/toggle and unstyled completed text. Read-only outer task padding removed; nested step 26px.                                                           |
-| 9   | Task dates (`@due`, `@completed`) |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Muted date chips in both surfaces; click reveals raw token in the editor. Custom picker trailing `@` fixed.                                                         |
-| 10  | Fenced code block                 |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Theme-aware shell, four-corner radius, visible selection, tinted print.                                                                                             |
-| 11  | Code syntax highlighting          |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. One palette everywhere; print uses dark-on-light tokens.                                                                                                            |
-| 12  | Indented code block               |  [-]   |   [-]   |  [-]  | Out of scope 2026-12-09. Fenced code blocks are the supported form; the four-space form is not required.                                                                               |
-| 13  | Table (GFM)                       |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared 14px/600 treatment; alignment verified. Extra top/bottom line-box gap removed.                                                                               |
-| 14  | Mermaid diagram                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Shared figure band (1px `--md-border` rules, 8px vertical padding) on all surfaces; hand-drawn look with a fixed seed; parse errors share one chip.                 |
-| 15  | Image (`![]()`)                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Attachment path resolves to a blob URL; alt text preserved; natural 480×240 image with 8px radius and 28px gaps matches all surfaces.                               |
-| 16  | Image sizing presets              |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Pure Markdown `?w=`/`?a=` presets; one editor-only hover pill (Actual/10/25/50/100 + alignment); legacy `<img width height data-align>` renders unchanged.          |
-| 17  | File / document attachment        |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Editor now shares the filename/type/size card used by preview and print; clicking opens the Blob in a new tab. The authored link label is not shown.                |
-| 18  | Raw HTML block                    |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. All HTML blocks render sanitised in the editor; scripts/handlers are stripped and legacy `<img>` sizing stays supported. Collapsed details measure 28px everywhere. |
+| #   | Feature                           | Editor | Preview | Print | Notes / decision                                                                                                                                                                                               |
+| --- | --------------------------------- | :----: | :-----: | :---: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Headings H1–H6                    |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. Sizes, weights, tracking, line boxes and proportional top spacing match; print shares the read-only renderer. Setext (`---`/`===` underline) headings are not supported; only ATX headings. |
+| 2   | Paragraphs and spacing            |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Soft breaks render as `<br>`; 1/3 blank lines and paragraph text match.                                                                                                                     |
+| 3   | Hard line break                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Two-space and backslash forms keep the break and hide their markers.                                                                                                                        |
+| 4   | Horizontal rule (`---`)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Collapsed editor line, muted 1px border, no extra padding.                                                                                                                                  |
+| 5   | Blockquote                        |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Block content stacks, quoted blank lines are preserved, and wrapper padding is removed.                                                                                                     |
+| 6   | Bullet list (nested)              |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. 0.375rem dot nudged up 2px; nested steps match 26px per level.                                                                                                                              |
+| 7   | Ordered list (nested, start)      |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Nesting matches 26px; non-1 starts preserved via a stripped render-only separator.                                                                                                          |
+| 8   | Task list (open / done)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Checkbox size/toggle and unstyled completed text. Read-only outer task padding removed; nested step 26px.                                                                                   |
+| 9   | Task dates (`@due`, `@completed`) |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Muted date chips in both surfaces; click reveals raw token in the editor. Custom picker trailing `@` fixed.                                                                                 |
+| 10  | Fenced code block                 |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Theme-aware shell, four-corner radius, visible selection, tinted print.                                                                                                                     |
+| 11  | Code syntax highlighting          |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. One palette everywhere; print uses dark-on-light tokens.                                                                                                                                    |
+| 12  | Indented code block               |  [-]   |   [-]   |  [-]  | Out of scope 2026-12-09. Fenced code blocks are the supported form; the four-space form is not required.                                                                                                       |
+| 13  | Table (GFM)                       |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared 14px/600 treatment; alignment verified. Extra top/bottom line-box gap removed.                                                                                                       |
+| 14  | Mermaid diagram                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Shared figure band (1px `--md-border` rules, 8px vertical padding) on all surfaces; hand-drawn look with a fixed seed; parse errors share one chip.                                         |
+| 15  | Image (`![]()`)                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Attachment path resolves to a blob URL; alt text preserved; natural 480×240 image with 8px radius and 28px gaps matches all surfaces.                                                       |
+| 16  | Image sizing presets              |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Pure Markdown `?w=`/`?a=` presets; one editor-only hover pill (Actual/10/25/50/100 + alignment); legacy `<img width height data-align>` renders unchanged.                                  |
+| 17  | File / document attachment        |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Editor now shares the filename/type/size card used by preview and print; clicking opens the Blob in a new tab. The authored link label is not shown.                                        |
+| 18  | Raw HTML block                    |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. All HTML blocks render sanitised in the editor; scripts/handlers are stripped and legacy `<img>` sizing stays supported. Collapsed details measure 28px everywhere.                         |
 
 ### Inline elements
 
@@ -55,7 +55,7 @@
 | 20  | Italic                  |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Already covered by the Kitchen Sink and selection checks; italic matches all surfaces.           |
 | 21  | Bold + italic           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Nested emphasis already covered by the Kitchen Sink and selection checks 34/39.                  |
 | 22  | Strikethrough           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Already covered by the Kitchen Sink; editor strike and read-only `<del>` match.                  |
-| 23  | Highlight (`==text==`)  |  [ ]   |   [ ]   |  [ ]  | Custom extension — suspected preview gap                                                                            |
+| 23  | Highlight (`==text==`)  |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Shared `.md-mark` styling; nested emphasis works, `==` inside inline code stays literal.         |
 | 24  | Inline code             |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared tokens; chip box and colours match.                                                       |
 | 25  | External link           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Serif, theme-aware blue, 2px offset.                                                             |
 | 26  | Internal link           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Same LinkWidget/anchor treatment.                                                                |
@@ -280,6 +280,8 @@ _**Bold and italic**_ and **_nested emphasis_**
 ==Highlighted text==
 ```
 
+Expect a yellow highlight on all surfaces. Nested emphasis works, and `==` inside inline code stays literal.
+
 **24. Inline code**
 
 ```text
@@ -375,6 +377,19 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-11 — Setext headings removed (ATX only)**
+
+- A line of `-` or `=` under a paragraph is a setext H2/H1 in CommonMark, so the editor briefly restyled the previous line while starting a list or a `==highlight==`.
+- Removed `SetextHeading` from the editor parser and disabled marked's `lheading` tokenizer, so editor, read-only and print all treat those lines as normal content. ATX `#` headings, horizontal rules and lists are unchanged.
+- Added regressions for typing `-`, typing `=`, and existing setext-style source in editor, read-only and print.
+
+**2026-12-11 — Inline highlight agreed**
+
+- Added a marked inline extension for `==text==`; read-only and print now render `<mark class="md-mark">` instead of the raw delimiters.
+- Moved the editor's yellow/sans highlight treatment into one `.md-mark` rule so all surfaces share the same background, font and 2px/4px padding.
+- Nested emphasis works inside a highlight, and `==` inside inline code stays literal. Print keeps the tint through `print-color-adjust`.
+- Added `e2e/markdown.spec.ts` coverage for editor, read-only and print.
 
 **2026-12-11 — Emphasis and strikethrough closed**
 

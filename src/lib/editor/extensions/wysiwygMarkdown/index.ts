@@ -42,7 +42,10 @@ export function wysiwygMarkdown() {
 		markdown({
 			codeLanguages: [...languages, mermaidLanguageDescription],
 			base: markdownLanguage,
-			extensions: [Mark, TaskDate]
+			// Only ATX `#` headings are supported. Setext underlines (`---` or
+			// `===` below a paragraph) would otherwise turn the previous line
+			// into a heading while the user is starting a list or highlight.
+			extensions: [Mark, TaskDate, { remove: ['SetextHeading'] }]
 		}),
 		markdownLanguage.data.of({
 			autocomplete: wysiwygCompletions
