@@ -13,12 +13,14 @@ import { Mark, TaskDate } from './lezerExtensions';
 import { code } from './codePlugin';
 import { theme, wysiwygStyle } from './theme';
 
-const horizontalRuleClick = EditorView.domEventHandlers({
+const collapsedLineClick = EditorView.domEventHandlers({
 	mousedown(event, view) {
 		const target = event.target;
 		if (!(target instanceof HTMLElement)) return false;
 
-		const line = target.closest<HTMLElement>('.cm-line.cm-hr-collapsed');
+		const line = target.closest<HTMLElement>(
+			'.cm-line.cm-hr-collapsed, .cm-line.cm-reference-collapsed'
+		);
 		if (!line) return false;
 
 		const pos = view.posAtDOM(line);
@@ -36,7 +38,7 @@ export function wysiwygMarkdown() {
 		theme,
 		drawSelection(),
 		code(),
-		horizontalRuleClick,
+		collapsedLineClick,
 		syntaxHighlighting(wysiwygStyle),
 		wysiwygDecorations(),
 		markdown({

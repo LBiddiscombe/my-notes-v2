@@ -22,6 +22,32 @@ const bullet = Decoration.mark({ class: 'cm-bullet' });
 const ordered = Decoration.mark({ class: 'cm-ordered' });
 const highlight = Decoration.mark({ class: 'md-mark' });
 
+function normalizeLinkLabel(label: string): string {
+	return label.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** Resolves `[text][id]`, `[text][]` and `[text]` against block definitions. */
+function linkDefinitions(state: EditorState): Map<string, string> {
+	const definitions = new Map<string, string>();
+
+	syntaxTree(state).iterate({
+		enter(node) {
+			if (node.name !== 'LinkReference') return;
+
+			const labelNode = node.node.getChild('LinkLabel');
+			const urlNode = node.node.getChild('URL');
+			if (!labelNode || !urlNode) return false;
+
+			const label = normalizeLinkLabel(state.sliceDoc(labelNode.from + 1, labelNode.to - 1));
+			const href = state.sliceDoc(urlNode.from, urlNode.to).replace(/^<|>$/g, '');
+			if (label && href && !definitions.has(label)) definitions.set(label, href);
+			return false;
+		}
+	});
+
+	return definitions;
+}
+
 function listDepth(node: SyntaxNode): number {
 	let depth = 0;
 	for (let parent = node.parent; parent; parent = parent.parent) {
@@ -72,6 +98,7 @@ const blockReplace = new Set([
 function buildDecorations(state: EditorState): Range<Decoration>[] {
 	const widgets: Range<Decoration>[] = [];
 	const [cursor] = state.selection.ranges;
+	const definitions = linkDefinitions(state);
 
 	syntaxTree(state).iterate({
 		enter(node) {
@@ -193,6 +220,23 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 				return false;
 			}
 
+			// ── Link reference definitions ───────────────────────────────
+			// Definitions are metadata, not content. Collapse their lines while
+			// the caret is elsewhere and reveal the raw source to edit.
+			if (name === 'LinkReference') {
+				if (cursor.from >= node.from && cursor.to <= node.to) return false;
+
+				const firstLine = state.doc.lineAt(node.from).number;
+				const lastLine = state.doc.lineAt(node.to).number;
+				for (let line = firstLine; line <= lastLine; line += 1) {
+					widgets.push(
+						Decoration.line({ class: 'cm-reference-collapsed' }).range(state.doc.line(line).from)
+					);
+				}
+				widgets.push(Decoration.replace({}).range(node.from, node.to));
+				return false;
+			}
+
 			// ── Block replacements ────────────────────────────────────────
 			if (!blockReplace.has(name)) return;
 
@@ -263,7 +307,19 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 					const linkText =
 						linkMarks.length >= 2 ? state.sliceDoc(linkMarks[0].to, linkMarks[1].from) : '';
 					const urlNode = node.node.getChild('URL');
-					const url = urlNode ? state.sliceDoc(urlNode.from, urlNode.to) : '';
+					let url = urlNode ? state.sliceDoc(urlNode.from, urlNode.to) : '';
+
+					if (!url) {
+						const labelNode = node.node.getChild('LinkLabel');
+						let label = linkText;
+						if (labelNode) {
+							const rawLabel = state.sliceDoc(labelNode.from, labelNode.to);
+							label = rawLabel === '[]' ? linkText : rawLabel.slice(1, -1);
+						}
+						url = definitions.get(normalizeLinkLabel(label)) ?? '';
+						if (!url) break;
+					}
+
 					widgets.push(
 						Decoration.replace({
 							widget: new LinkWidget(linkText, url),

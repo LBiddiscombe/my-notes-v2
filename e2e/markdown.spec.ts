@@ -198,6 +198,62 @@ test('bare URLs, autolinks and emails match the read-only renderer', async ({ pa
 	expect(await links(day.locator('.cm-content a'))).toEqual(expected);
 });
 
+test('reference-style links resolve and definitions collapse in the editor', async ({ page }) => {
+	const yesterday = shiftDate(todayISO(), -1);
+	const markdown = [
+		'[CommonMark][CM] and [the docs][cm].',
+		'',
+		'[cm]: https://commonmark.org/',
+		'',
+		'[Shortcut] works.',
+		'',
+		'[Shortcut]: https://example.com/short',
+		'',
+		'After the definitions.'
+	].join('\n');
+
+	await page.goto('/journal');
+	await expect(page.locator('.journal-day').first()).toBeVisible();
+	await seedJournalNote(page, yesterday, markdown);
+	await page.goto('/journal');
+
+	const day = page.locator(`#journal-day-${yesterday}`);
+	const links = (target: import('@playwright/test').Locator) =>
+		target.evaluateAll((anchors) =>
+			anchors.map((anchor) => ({
+				text: anchor.textContent,
+				href: anchor.getAttribute('href')
+			}))
+		);
+	const expected = [
+		{ text: 'CommonMark', href: 'https://commonmark.org/' },
+		{ text: 'the docs', href: 'https://commonmark.org/' },
+		{ text: 'Shortcut', href: 'https://example.com/short' }
+	];
+
+	await expect(day.locator('.markdown-body a')).toHaveCount(3);
+	expect(await links(day.locator('.markdown-body a'))).toEqual(expected);
+	await expect(day.locator('.markdown-body')).not.toContainText('[cm]:');
+
+	await page.emulateMedia({ media: 'print' });
+	expect(await links(day.locator('.markdown-body a'))).toEqual(expected);
+	await page.emulateMedia({ media: 'screen' });
+
+	await day.locator('header button').first().click();
+	await page.locator('.cm-content').click();
+	await page.keyboard.press('ControlOrMeta+End');
+	await expect(day.locator('.cm-content a')).toHaveCount(3);
+	expect(await links(day.locator('.cm-content a'))).toEqual(expected);
+	await expect(day.locator('.cm-reference-collapsed')).toHaveCount(2);
+	await expect(day.locator('.cm-content')).not.toContainText('[cm]:');
+
+	const definitionLine = day.locator('.cm-reference-collapsed').first();
+	const box = await definitionLine.boundingBox();
+	expect(box).not.toBeNull();
+	await page.mouse.click(box!.x + 20, box!.y);
+	await expect(day.locator('.cm-content')).toContainText('[cm]: https://commonmark.org/');
+});
+
 test('task date chips still render in the read-only view', async ({ page }) => {
 	const yesterday = shiftDate(todayISO(), -1);
 	await page.goto('/journal');

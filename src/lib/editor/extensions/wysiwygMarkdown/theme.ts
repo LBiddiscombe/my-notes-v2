@@ -144,6 +144,28 @@ export const theme = EditorView.theme({
 		}
 	},
 
+	// Link definitions are metadata, so they collapse to zero height like a
+	// horizontal rule while the caret is outside them.
+	'.cm-line.cm-reference-collapsed': {
+		position: 'relative',
+		height: '0',
+		minHeight: '0',
+		padding: '0',
+		margin: '0',
+		lineHeight: '0',
+		'&::before': {
+			content: '""',
+			position: 'absolute',
+			top: '-0.5rem',
+			right: '0',
+			bottom: '-0.5rem',
+			left: '0'
+		},
+		'& .cm-widgetBuffer': {
+			display: 'none'
+		}
+	},
+
 	'.cm-renderBlock p img': {
 		maxWidth: '100%',
 		height: 'auto',
