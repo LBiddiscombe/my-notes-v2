@@ -107,6 +107,61 @@ const atxHeadingsOnly: MarkedExtension = {
 };
 
 /**
+ * Subscript and superscript are enabled in the editor's Lezer parser. Render
+ * them here too, and treat a single `~` as subscript rather than strikethrough.
+ */
+const subsup: MarkedExtension = {
+	extensions: [
+		{
+			name: 'subscript',
+			level: 'inline',
+			start(src) {
+				const index = src.indexOf('~');
+				return index < 0 ? undefined : index;
+			},
+			tokenizer(src) {
+				const match = /^~(?=[^\s~])([^\n~]+?)~(?=[^~]|$)/.exec(src);
+				if (!match) return undefined;
+
+				return {
+					type: 'subscript',
+					raw: match[0],
+					tokens: this.lexer.inlineTokens(match[1])
+				};
+			},
+			renderer(token) {
+				if (!token.tokens) return false;
+
+				return `<sub>${this.parser.parseInline(token.tokens)}</sub>`;
+			}
+		},
+		{
+			name: 'superscript',
+			level: 'inline',
+			start(src) {
+				const index = src.indexOf('^');
+				return index < 0 ? undefined : index;
+			},
+			tokenizer(src) {
+				const match = /^\^(?=[^\s^])([^\n^]+?)\^(?=[^^]|$)/.exec(src);
+				if (!match) return undefined;
+
+				return {
+					type: 'superscript',
+					raw: match[0],
+					tokens: this.lexer.inlineTokens(match[1])
+				};
+			},
+			renderer(token) {
+				if (!token.tokens) return false;
+
+				return `<sup>${this.parser.parseInline(token.tokens)}</sup>`;
+			}
+		}
+	]
+};
+
+/**
  * `==text==` is a custom editor extension; render it here so the Read-only
  * Render and print show the same highlight instead of the raw delimiters.
  */
@@ -178,6 +233,7 @@ function createMarked(preserveBlankLines: boolean) {
 	instance.use(highlighting);
 	instance.use(taskDates);
 	instance.use(highlights);
+	instance.use(subsup);
 	instance.use(atxHeadingsOnly);
 	if (preserveBlankLines) instance.use(blankLines);
 	return instance;
