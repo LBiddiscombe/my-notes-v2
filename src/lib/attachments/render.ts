@@ -1,7 +1,6 @@
 import { getAttachmentByPath, resolveAttachmentUrl } from '#lib/db/attachments';
-import type { Attachment } from '#lib/types';
 import { createAttachmentFileCard, createBrokenAttachmentCard } from '#lib/utils/attachmentCards';
-import { canOpenAttachmentMime, isInlineImageMime } from '#lib/utils/attachmentTypes';
+import { isInlineImageMime } from '#lib/utils/attachmentTypes';
 import type { ImageAlignment, ImagePresentation } from '#lib/utils/imagePresentation';
 import {
 	applyImagePresentation,
@@ -13,14 +12,9 @@ import {
 export const TRANSPARENT_IMAGE =
 	'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 
-export type AttachmentRenderMode = 'card' | 'link';
-
 export interface RenderAttachmentOptions {
 	kind: 'image' | 'file';
-	/** Render a file as a card (default) or as its original link. */
-	mode?: AttachmentRenderMode;
 	alt?: string;
-	label?: string;
 	/** Legacy pixel sizing on an `<img width height>` tag. */
 	width?: number;
 	height?: number;
@@ -45,7 +39,7 @@ function resolvePresentation(options: RenderAttachmentOptions): ImagePresentatio
  */
 export function renderAttachment(path: string, options: RenderAttachmentOptions): HTMLElement {
 	const wrapper = document.createElement('span');
-	wrapper.className = options.mode === 'link' ? 'attachment-render inline' : 'attachment-render';
+	wrapper.className = 'attachment-render';
 	if (options.kind === 'image') applyImagePresentation(wrapper, resolvePresentation(options));
 
 	void hydrateAttachment(wrapper, path, options);
@@ -71,11 +65,6 @@ async function hydrateAttachment(
 		}
 
 		await showImage(wrapper, path, options);
-		return;
-	}
-
-	if (options.mode === 'link') {
-		await showLink(wrapper, path, attachment, options);
 		return;
 	}
 
@@ -122,32 +111,6 @@ async function showImage(
 	}
 
 	showBroken(wrapper, path, 'image', options.onReplace);
-}
-
-async function showLink(
-	wrapper: HTMLElement,
-	path: string,
-	attachment: Pick<Attachment, 'filename' | 'mime' | 'size'>,
-	options: RenderAttachmentOptions
-): Promise<void> {
-	if (!canOpenAttachmentMime(attachment.mime)) {
-		wrapper.replaceChildren(createAttachmentFileCard(path, attachment));
-		return;
-	}
-
-	const url = await resolveAttachmentUrl(path);
-	if (!url) {
-		showBroken(wrapper, path, 'file', options.onReplace);
-		return;
-	}
-
-	const link = document.createElement('a');
-	link.textContent = options.label ?? attachment.filename;
-	link.href = url;
-	link.target = '_blank';
-	link.rel = 'noopener noreferrer';
-	link.className = 'cursor-pointer font-sans text-blue-600 underline';
-	wrapper.replaceChildren(link);
 }
 
 function showBroken(

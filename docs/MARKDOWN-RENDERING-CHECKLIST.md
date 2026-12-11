@@ -4,7 +4,7 @@
 
 **Resumed 2026-12-09:** the editor/Read-only Render vertical slice (steps 1–4) is complete; see [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md) and ADR-0006. The structural parity test (step 5) is parked as a follow-up.
 
-**Current status:** items 1–11, 13–16, 24–27 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 17 — File / document attachment**, followed by item 18, 19–23, 28–31 and 32–33.
+**Current status:** items 1–11, 13–17, 24–27 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 18 — Raw HTML block**, followed by items 19–23, 28–31 and 32–33.
 
 **Surfaces under test:**
 
@@ -18,7 +18,7 @@
 
 **Method:** live walkthrough. Each item has a copy-paste sample in [Sample snippets](#sample-snippets). Paste one snippet into a Page Note or a Journal day, check all three surfaces, then record the verdict and any follow-up below. Keep the sample with the item so the check stays reproducible.
 
-**To resume:** take the first row in checklist order that is not `[x]` (currently item 17), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Update that row, add a newest-first entry under Progress log, then commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
+**To resume:** take the first row in checklist order that is not `[x]` (currently item 18), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Update that row, add a newest-first entry under Progress log, then commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
 
 ## Checklist
 
@@ -42,7 +42,7 @@
 | 14  | Mermaid diagram                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Shared figure band (1px `--md-border` rules, 8px vertical padding) on all surfaces; hand-drawn look with a fixed seed; parse errors share one chip.        |
 | 15  | Image (`![]()`)                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Attachment path resolves to a blob URL; alt text preserved; natural 480×240 image with 8px radius and 28px gaps matches all surfaces.                      |
 | 16  | Image sizing presets              |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Pure Markdown `?w=`/`?a=` presets; one editor-only hover pill (Actual/10/25/50/100 + alignment); legacy `<img width height data-align>` renders unchanged. |
-| 17  | File / document attachment        |  [ ]   |   [ ]   |  [ ]  | Renders as a card, not a raw link                                                                                                                                             |
+| 17  | File / document attachment        |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Editor now shares the filename/type/size card used by preview and print; clicking opens the Blob in a new tab. The authored link label is not shown.       |
 | 18  | Raw HTML block                    |  [ ]   |   [ ]   |  [ ]  | Sanitised; non-`<img>` handling                                                                                                                                               |
 
 ### Inline elements
@@ -230,6 +230,8 @@ Hover any image in the editor for the combined size/alignment pill. Legacy `<img
 [Download the sample file](attachments/REPLACE-ID/sample-file.txt)
 ```
 
+Expect one card showing the stored filename, MIME type and size. The authored link label is not shown; clicking the card opens the Blob in a new tab.
+
 **18. Raw HTML block**
 
 ```text
@@ -369,6 +371,14 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-11 — File / document attachments agreed**
+
+- The editor still rendered `[Download the sample file](attachments/…)` as a raw blue link, while the Read-only Render and print already used the shared file card.
+- The editor now uses the same filename/type/size card as the other surfaces. Clicking the card opens its Blob URL in a new tab; the authored link label is not displayed because the card names the stored file.
+- Removed the unused `mode: 'link'` render branch so one attachment treatment remains.
+- Verified the seeded Kitchen Sink text file and a freshly uploaded text file in a Page Note and a read-only Journal day. Editor and preview cards both measure `172.77 × 57.25px`; print keeps the same card, `12px` radius and tinted background. The editor no longer produces an `a.md-link` for attachment paths.
+- Added an e2e regression covering the editor card, read-only parity and print treatment; updated the broken-attachment repair assertion to expect the card.
 
 **2026-12-11 — Image sizing presets agreed**
 

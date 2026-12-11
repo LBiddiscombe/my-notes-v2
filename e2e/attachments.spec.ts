@@ -75,6 +75,80 @@ test('attachments upload into the journal and render previews', async ({ page })
 	await expect(day.locator('.attachment-pill')).toHaveCount(0);
 });
 
+test('file attachments render as one card in the editor and read-only render', async ({ page }) => {
+	const yesterday = shiftDate(todayISO(), -1);
+
+	await page.goto('/notes');
+	await page.getByRole('button', { name: 'New Note' }).first().click();
+	await page.locator('#note-title').fill('File Card Parity');
+	await page.getByRole('button', { name: 'Create note' }).click();
+	await expect(page.locator('.cm-content')).toBeVisible();
+
+	const chooserPromise = page.waitForEvent('filechooser');
+	await page.getByRole('button', { name: 'Insert image or file' }).click();
+	const chooser = await chooserPromise;
+	await chooser.setFiles({
+		name: 'sample-file.txt',
+		mimeType: 'text/plain',
+		buffer: Buffer.from('A sample file attachment.')
+	});
+
+	const editorCard = page.locator('.cm-content .attachment-file').first();
+	await expect(editorCard).toContainText('sample-file.txt');
+	await expect(editorCard.locator('a')).toHaveAttribute('href', /^blob:/);
+	await expect(editorCard.locator('a')).toHaveAttribute('target', '_blank');
+	await expect(page.locator('.cm-content a.md-link')).toHaveCount(0);
+	await page.waitForTimeout(900);
+
+	const path = await page.evaluate(
+		() =>
+			new Promise<string>((resolve, reject) => {
+				const request = indexedDB.open('my-notes-v2');
+				request.onerror = () => reject(request.error ?? new Error('Could not open database'));
+				request.onsuccess = () => {
+					const database = request.result;
+					const transaction = database.transaction('notes', 'readonly');
+					const get = transaction.objectStore('notes').getAll();
+					get.onsuccess = () => {
+						const note = (get.result as Array<{ markdown: string }>).find((entry) =>
+							entry.markdown.includes('sample-file.txt')
+						);
+						database.close();
+						resolve(note?.markdown.match(/\((attachments\/[^)]+)\)/)?.[1] ?? '');
+					};
+				};
+			})
+	);
+	expect(path).toMatch(/^attachments\/.+\/sample-file\.txt$/);
+
+	const editorBox = await editorCard.evaluate((el) => {
+		const rect = el.getBoundingClientRect();
+		return { width: rect.width, height: rect.height };
+	});
+
+	await seedJournalNote(page, yesterday, `[A read-only copy](${path})`);
+	await page.goto('/journal');
+	await page.locator('.journal-day').first().waitFor();
+
+	const readOnlyCard = page.locator(`#journal-day-${yesterday} .attachment-file`);
+	await expect(readOnlyCard).toContainText('sample-file.txt');
+	const readOnlyBox = await readOnlyCard.evaluate((el) => {
+		const rect = el.getBoundingClientRect();
+		return { width: rect.width, height: rect.height };
+	});
+	expect(readOnlyBox.width).toBeCloseTo(editorBox.width, 1);
+	expect(readOnlyBox.height).toBeCloseTo(editorBox.height, 1);
+
+	await page.emulateMedia({ media: 'print' });
+	await expect(readOnlyCard).toBeVisible();
+	const printStyle = await readOnlyCard.evaluate((el) => {
+		const style = getComputedStyle(el);
+		return { display: style.display, borderRadius: style.borderRadius };
+	});
+	expect(printStyle.display).toBe('inline-flex');
+	expect(printStyle.borderRadius).toBe('12px');
+});
+
 test('image presentation presets persist in the page note editor', async ({ page }) => {
 	await page.goto('/notes');
 	await page.getByRole('button', { name: 'New Note' }).first().click();
@@ -234,9 +308,8 @@ test('broken attachments can be replaced from the page note editor', async ({ pa
 	});
 
 	await expect(page.locator('.attachment-broken')).toHaveCount(0);
-	await expect(
-		page.locator('.cm-content').getByRole('link', { name: 'Old report', exact: true })
-	).toBeVisible();
+	await expect(page.locator('.cm-content .attachment-file')).toContainText('replacement.pdf');
+	await expect(page.locator('.cm-content .attachment-file a')).toHaveAttribute('href', /^blob:/);
 
 	await page.locator('.cm-content').click();
 	await page.keyboard.press('ControlOrMeta+End');

@@ -33,8 +33,6 @@ export class LinkWidget extends WidgetType {
 			host.appendChild(
 				renderAttachment(this.url, {
 					kind: 'file',
-					mode: 'link',
-					label: this.text,
 					onReplace: (path) => requestRepair(host, path)
 				})
 			);
