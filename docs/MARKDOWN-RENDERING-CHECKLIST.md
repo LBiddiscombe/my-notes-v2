@@ -16,9 +16,9 @@
 
 **Status key:** `[ ]` untested · `[x]` agreed working · `[!]` needs improvement · `[-]` not supported / out of scope
 
-**Method:** live walkthrough. For each item we paste a short snippet, check all three surfaces, then record the verdict and any follow-up below.
+**Method:** live walkthrough. Each item has a copy-paste sample in [Sample snippets](#sample-snippets). Paste one snippet into a Page Note or a Journal day, check all three surfaces, then record the verdict and any follow-up below. Keep the sample with the item so the check stays reproducible.
 
-**To resume:** take the first row in checklist order that is not `[x]` (currently item 15) and repeat the method. Update that row, add a newest-first entry under Progress log, then commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
+**To resume:** take the first row in checklist order that is not `[x]` (currently item 15), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Update that row, add a newest-first entry under Progress log, then commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
 
 ## Checklist
 
@@ -69,6 +69,272 @@
 | --- | ----------------------- | :----: | :-----: | :---: | ---------------------------------- |
 | 32  | Tag (`#tag`)            |  [ ]   |   [ ]   |  [ ]  | Must not become a heading          |
 | 33  | Heading vs tag boundary |  [ ]   |   [ ]   |  [ ]  | `# ` is a heading, `#tag` is a tag |
+
+## Sample snippets
+
+Copy one block at a time into a Page Note or a Journal day. Items 15–17 need a stored attachment: drag the file into the note and use the generated `attachments/<id>/<filename>` path, or copy the matching line from the seeded **Kitchen Sink** note. The placeholders below show the shape.
+
+### Block elements
+
+**1. Headings H1–H6**
+
+```text
+# Heading 1
+## Heading 2
+### Heading 3
+#### Heading 4
+##### Heading 5
+###### Heading 6
+```
+
+**2. Paragraphs and spacing**
+
+```text
+First paragraph line one
+and a soft break on line two.
+
+Second paragraph after one blank line.
+
+
+
+Third paragraph after three blank lines.
+```
+
+**3. Hard line break**
+
+```text
+This line ends with a backslash\
+so this line stays below.
+```
+
+Then replace the backslash with exactly two trailing spaces to check the other hard-break form.
+
+**4. Horizontal rule**
+
+```text
+Text above.
+
+---
+
+Text below.
+```
+
+**5. Blockquote**
+
+```text
+> A blockquote with **formatting**, `code` and a first line.
+>
+> A second quoted paragraph after a quoted blank line.
+>
+> — A sample attribution
+```
+
+**6. Bullet list (nested)**
+
+```text
+- A bullet
+  - A nested bullet
+    - A deeper bullet
+- Another bullet
+```
+
+**7. Ordered list (nested, start)**
+
+```text
+1. First item
+2. Second item
+   1. Nested first
+   2. Nested second
+
+3. A separate list that starts at three
+4. Next item
+```
+
+**8. Task list (open / done)**
+
+```text
+- [ ] An open task
+- [x] A completed task
+- [ ] A parent task
+  - [ ] A nested task
+```
+
+**9. Task dates (`@due`, `@completed`)**
+
+```text
+- [ ] Submit the report @due(2026-12-18)
+- [x] Book the room @completed(2026-12-11)
+- [ ] An invalid date stays literal @due(not-a-date)
+```
+
+**10. Fenced code block**
+
+````text
+```ts
+export function greet(name: string) {
+	return `Hello, ${name}!`;
+}
+```
+````
+
+**11. Code syntax highlighting**
+
+Use the item 10 block, then change the fence to another language, for example `css` or `python`.
+
+**13. Table (GFM)**
+
+```text
+| Left | Centre | Right |
+| :--- | :----: | ----: |
+| One  |  Two   | Three |
+| Four |  Five  |   Six |
+```
+
+**14. Mermaid diagram**
+
+````text
+```mermaid
+flowchart LR
+  A[Write Markdown] --> B[Live render]
+  B --> C{Looks right?}
+  C -- Yes --> D[Keep writing]
+  C -- No --> A
+```
+````
+
+**15. Image (`![]()`)**
+
+```text
+![Alt text for the image](attachments/REPLACE-ID/sample-image.png)
+```
+
+**16. Sized image (`<img>`)**
+
+```text
+<img
+	src="attachments/REPLACE-ID/sample-image.png"
+	alt="Sized sample image"
+	width="240"
+	height="120"
+/>
+```
+
+**17. File / document attachment**
+
+```text
+[Download the sample file](attachments/REPLACE-ID/sample-file.txt)
+```
+
+**18. Raw HTML block**
+
+```text
+<details>
+	<summary>Raw HTML block</summary>
+	<p>This is <strong>HTML</strong>, not Markdown.</p>
+	<script>
+		alert('this must never run');
+	</script>
+</details>
+```
+
+### Inline elements
+
+**19. Bold**
+
+```text
+**Bold text**
+```
+
+**20. Italic**
+
+```text
+_Italic text_ and _also italic_
+```
+
+**21. Bold + italic**
+
+```text
+_**Bold and italic**_ and **_nested emphasis_**
+```
+
+**22. Strikethrough**
+
+```text
+~~Struck through~~
+```
+
+**23. Highlight (`==text==`)**
+
+```text
+==Highlighted text==
+```
+
+**24. Inline code**
+
+```text
+`const answer = 42;`
+```
+
+**25. External link**
+
+```text
+[CommonMark](https://commonmark.org/)
+```
+
+**26. Internal link**
+
+```text
+[Welcome to My Notes](/notes/welcome-to-my-notes)
+```
+
+**27. Journal link**
+
+```text
+[Open the Journal](/journal)
+```
+
+**28. Autolink / bare URL**
+
+```text
+Bare URL: https://commonmark.org/
+Autolink: <https://commonmark.org/>
+```
+
+**29. Reference-style link**
+
+```text
+[CommonMark][cm] and [the docs][cm].
+
+[cm]: https://commonmark.org/
+```
+
+**30. Escaped characters**
+
+```text
+\*not italic\* and \_not italic\_ and \`not code\`
+```
+
+**31. Superscript / subscript**
+
+```text
+H~2~O and x^2^
+```
+
+### App syntax mixed with Markdown
+
+**32. Tag (`#tag`)**
+
+```text
+#tag and #another-tag
+```
+
+**33. Heading vs tag boundary**
+
+```text
+# A heading
+
+#tag
+```
 
 ### Editor interaction and selection
 
