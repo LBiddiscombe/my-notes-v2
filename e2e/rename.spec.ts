@@ -47,7 +47,8 @@ test('renaming a Page Note updates its slug, links and undo', async ({ page }) =
 
 	const titleLine = page.locator('.cm-line').filter({ hasText: 'Rename Source' }).first();
 	await titleLine.click();
-	await page.keyboard.press('Home');
+	// Bare Home is not a reliable line-start key in CodeMirror on macOS.
+	await page.keyboard.press('ControlOrMeta+Home');
 	await page.keyboard.press('Shift+End');
 	await page.keyboard.type('# Renamed Source');
 	await page.keyboard.press('Enter');

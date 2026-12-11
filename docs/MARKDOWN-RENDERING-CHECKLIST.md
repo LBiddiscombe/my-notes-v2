@@ -584,10 +584,8 @@ Newest first. One entry per agreed item or batch of items.
 
 ## Known gaps / follow-ups
 
-Things spotted while reading the code, to confirm during the walkthrough.
-
-- `==highlight==` is a custom editor-only Lezer extension; `marked` renders it literally in preview and print until item 23 is resolved.
-- The editor has `Superscript`/`Subscript` decoration cases but no obvious parser extension registering those nodes; resolve with item 31.
+- The structural parity test (step 5 in [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md)) is intentionally parked as of 2026-12-11. The per-feature e2e parity coverage in `e2e/markdown.spec.ts` is the current guard.
+- Nested-task semantics remain queued in the Future grilling topics below.
 
 ## Future grilling topics
 
