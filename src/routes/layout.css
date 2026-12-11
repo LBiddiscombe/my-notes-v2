@@ -259,6 +259,8 @@ body {
 		--editor-selection: transparent;
 		--editor-border: #d6d3d1;
 		--editor-muted: #57534e;
+		--md-error-bg: #fee2e2;
+		--md-error-fg: #b91c1c;
 	}
 
 	/* Keep the Read-only Render readable on paper even in dark mode. */
@@ -311,6 +313,7 @@ body {
 
 	.cm-renderBlock img,
 	.attachment-image,
+	.md-mermaid,
 	table,
 	blockquote {
 		break-inside: avoid;

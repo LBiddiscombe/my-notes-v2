@@ -4,7 +4,7 @@
 
 **Resumed 2026-12-09:** the editor/Read-only Render vertical slice (steps 1–4) is complete; see [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md) and ADR-0006. The structural parity test (step 5) is parked as a follow-up.
 
-**Current status:** items 1–11, 13, 24–27 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 14 — Mermaid diagrams**, followed by items 15–18, 19–23, 28–31 and 32–33.
+**Current status:** items 1–11, 13, 14, 24–27 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 15 — Image (`![]()`)**, followed by items 16–18, 19–23, 28–31 and 32–33.
 
 **Surfaces under test:**
 
@@ -18,32 +18,32 @@
 
 **Method:** live walkthrough. For each item we paste a short snippet, check all three surfaces, then record the verdict and any follow-up below.
 
-**To resume:** take the first row in checklist order that is not `[x]` (currently item 14) and repeat the method. Update that row, add a newest-first entry under Progress log, then commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
+**To resume:** take the first row in checklist order that is not `[x]` (currently item 15) and repeat the method. Update that row, add a newest-first entry under Progress log, then commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
 
 ## Checklist
 
 ### Block elements
 
-| #   | Feature                           | Editor | Preview | Print | Notes / decision                                                                                                                 |
-| --- | --------------------------------- | :----: | :-----: | :---: | -------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Headings H1–H6                    |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. Sizes, weights, tracking, line boxes and proportional top spacing match; print shares the read-only renderer. |
-| 2   | Paragraphs and spacing            |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Soft breaks render as `<br>`; 1/3 blank lines and paragraph text match.                                       |
-| 3   | Hard line break                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Two-space and backslash forms keep the break and hide their markers.                                          |
-| 4   | Horizontal rule (`---`)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Collapsed editor line, muted 1px border, no extra padding.                                                    |
-| 5   | Blockquote                        |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Block content stacks, quoted blank lines are preserved, and wrapper padding is removed.                       |
-| 6   | Bullet list (nested)              |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. 0.375rem dot nudged up 2px; nested steps match 26px per level.                                                |
-| 7   | Ordered list (nested, start)      |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Nesting matches 26px; non-1 starts preserved via a stripped render-only separator.                            |
-| 8   | Task list (open / done)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Checkbox size/toggle and unstyled completed text. Read-only outer task padding removed; nested step 26px.     |
-| 9   | Task dates (`@due`, `@completed`) |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Muted date chips in both surfaces; click reveals raw token in the editor. Custom picker trailing `@` fixed.   |
-| 10  | Fenced code block                 |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Theme-aware shell, four-corner radius, visible selection, tinted print.                                       |
-| 11  | Code syntax highlighting          |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. One palette everywhere; print uses dark-on-light tokens.                                                      |
-| 12  | Indented code block               |  [-]   |   [-]   |  [-]  | Out of scope 2026-12-09. Fenced code blocks are the supported form; the four-space form is not required.                         |
-| 13  | Table (GFM)                       |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared 14px/600 treatment; alignment verified. Extra top/bottom line-box gap removed.                         |
-| 14  | Mermaid diagram                   |  [ ]   |   [ ]   |  [ ]  | Fenced `mermaid` block                                                                                                           |
-| 15  | Image (`![]()`)                   |  [ ]   |   [ ]   |  [ ]  | Attachment references and alt text                                                                                               |
-| 16  | Sized image (`<img>`)             |  [ ]   |   [ ]   |  [ ]  | `width`/`height` attributes                                                                                                      |
-| 17  | File / document attachment        |  [ ]   |   [ ]   |  [ ]  | Renders as a card, not a raw link                                                                                                |
-| 18  | Raw HTML block                    |  [ ]   |   [ ]   |  [ ]  | Sanitised; non-`<img>` handling                                                                                                  |
+| #   | Feature                           | Editor | Preview | Print | Notes / decision                                                                                                                    |
+| --- | --------------------------------- | :----: | :-----: | :---: | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Headings H1–H6                    |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. Sizes, weights, tracking, line boxes and proportional top spacing match; print shares the read-only renderer.    |
+| 2   | Paragraphs and spacing            |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Soft breaks render as `<br>`; 1/3 blank lines and paragraph text match.                                          |
+| 3   | Hard line break                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Two-space and backslash forms keep the break and hide their markers.                                             |
+| 4   | Horizontal rule (`---`)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Collapsed editor line, muted 1px border, no extra padding.                                                       |
+| 5   | Blockquote                        |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Block content stacks, quoted blank lines are preserved, and wrapper padding is removed.                          |
+| 6   | Bullet list (nested)              |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. 0.375rem dot nudged up 2px; nested steps match 26px per level.                                                   |
+| 7   | Ordered list (nested, start)      |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Nesting matches 26px; non-1 starts preserved via a stripped render-only separator.                               |
+| 8   | Task list (open / done)           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Checkbox size/toggle and unstyled completed text. Read-only outer task padding removed; nested step 26px.        |
+| 9   | Task dates (`@due`, `@completed`) |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Muted date chips in both surfaces; click reveals raw token in the editor. Custom picker trailing `@` fixed.      |
+| 10  | Fenced code block                 |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Theme-aware shell, four-corner radius, visible selection, tinted print.                                          |
+| 11  | Code syntax highlighting          |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. One palette everywhere; print uses dark-on-light tokens.                                                         |
+| 12  | Indented code block               |  [-]   |   [-]   |  [-]  | Out of scope 2026-12-09. Fenced code blocks are the supported form; the four-space form is not required.                            |
+| 13  | Table (GFM)                       |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared 14px/600 treatment; alignment verified. Extra top/bottom line-box gap removed.                            |
+| 14  | Mermaid diagram                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Shared figure band (1px `--md-border` rules, 8px vertical padding) on all surfaces; parse errors share one chip. |
+| 15  | Image (`![]()`)                   |  [ ]   |   [ ]   |  [ ]  | Attachment references and alt text                                                                                                  |
+| 16  | Sized image (`<img>`)             |  [ ]   |   [ ]   |  [ ]  | `width`/`height` attributes                                                                                                         |
+| 17  | File / document attachment        |  [ ]   |   [ ]   |  [ ]  | Renders as a card, not a raw link                                                                                                   |
+| 18  | Raw HTML block                    |  [ ]   |   [ ]   |  [ ]  | Sanitised; non-`<img>` handling                                                                                                     |
 
 ### Inline elements
 
@@ -98,6 +98,14 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-11 — Mermaid diagrams agreed**
+
+- Walked the seeded Kitchen Sink graph and a short journal fixture through the editor, read-only render and print. The editor, read-only render and print now all draw the same SVG and the same figure band; the short fixture measures `792 × 82px` on every surface.
+- Found the editor was dropping the read-only treatment: the preview drew a 1px top/bottom rule with `8px` vertical padding, while the editor had neither, leaving it `18px` shorter. Moved the band into the Rendering Contract as `.md-mermaid`; the shared helper owns the class and each surface adds only its own marker.
+- Parse errors were also split: the editor showed a small red chip while the read-only render showed a code shell. Both now use the shared `.md-mermaid-error` chip and `--md-error-*` tokens; print resets those tokens to the light palette.
+- The band uses `--md-border`, so the light, dark and print colours match. Measured `1px` rules, `8px` padding and an `82px` band in both light and dark mode.
+- Added `break-inside: avoid` so a diagram is not split across printed pages, and added an e2e regression asserting identical editor/read-only figure metrics. Also checked three diagrams in one note and the parse-error state.
 
 **2026-12-09 — Block widget spacing normalised**
 

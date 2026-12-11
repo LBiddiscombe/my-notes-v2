@@ -30,7 +30,7 @@ class MermaidHelper {
 		const sanitisedCode = this.sanitiseCode(mermaidCode);
 
 		const containerElement = document.createElement('div');
-		containerElement.className = 'border-y border-stone-200 py-2 dark:border-stone-800';
+		containerElement.className = 'md-mermaid';
 
 		getMermaid()
 			.then(async (mermaid) => {
@@ -47,8 +47,7 @@ class MermaidHelper {
 			.catch((error) => {
 				const el = document.createElement('pre');
 				el.textContent = `Mermaid parse error: ${error}`;
-				el.className =
-					'rounded bg-red-100 px-2 py-1 text-xs text-red-700 dark:bg-red-950 dark:text-red-300';
+				el.className = 'md-mermaid-error';
 				containerElement.appendChild(el);
 			});
 

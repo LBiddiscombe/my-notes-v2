@@ -58,6 +58,12 @@
 - Spacing follow-up (2026-12-09): table, image and Mermaid widgets now use the blockquote's zero-height line box, so they no longer add 28px above and below. The read-only table's compensating `margin-block-start` was removed; surrounding space now comes from the same source blank lines on both surfaces. The shared table rule sets `line-height: 1.75` explicitly so the zero-height line box cannot squash its rows.
 - Verified: `npm run lint`, `npm run check`, 114 unit tests, focused `print`/`journal` e2e (5 passed; one print-journal flake reran green) and `npm run build`.
 
+**2026-12-11 — Mermaid figure band promoted**
+
+- The read-only render drew Mermaid diagrams inside a 1px top/bottom rule with `8px` vertical padding; the editor widget had neither, so the same diagram was `18px` shorter there. The band is now contract-owned as `.md-mermaid`, applied by the shared helper on both surfaces.
+- Parse errors also had two treatments. They now share `.md-mermaid-error` and the `--md-error-*` tokens; print restores the light error palette and keeps a diagram from splitting across pages.
+- Measured the short journal fixture at `792 × 82px` on both surfaces in light and dark; print follows the read-only render.
+
 Next: step 5, the structural parity test.
 
 ## Contract shape
