@@ -66,8 +66,10 @@ const taskDates: MarkedExtension = {
 			name: 'taskDate',
 			level: 'inline',
 			start(src) {
-				const index = src.indexOf('@');
-				return index < 0 ? undefined : index;
+				// Only jump to real task-date prefixes. Jumping to every `@`
+				// would split bare email autolinks before marked sees them.
+				const match = /@(?:due|completed)\(/.exec(src);
+				return match ? match.index : undefined;
 			},
 			tokenizer(src) {
 				const token = parseTaskDateToken(src);

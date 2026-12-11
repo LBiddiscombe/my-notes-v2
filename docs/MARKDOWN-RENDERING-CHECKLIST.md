@@ -4,7 +4,7 @@
 
 **Resumed 2026-12-09:** the editor/Read-only Render vertical slice (steps 1–4) is complete; see [`RENDERING-PARITY-PLAN.md`](./RENDERING-PARITY-PLAN.md) and ADR-0006. The structural parity test (step 5) is parked as a follow-up.
 
-**Current status:** items 1–11, 13–27 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 28 — Autolink / bare URL**, followed by items 29–31 and 32–33.
+**Current status:** items 1–11, 13–28 and selection checks 34–43 are agreed; item 12 is out of scope. **Next up: item 29 — Reference-style link**, followed by items 30–31 and 32–33.
 
 **Surfaces under test:**
 
@@ -20,7 +20,7 @@
 
 **Manual validation gate:** before checking in a rendering change, post a short **Validate in the app** block in chat with numbered steps for the Editor, Read-only Render and Print, and say what each surface should show. Wait for the reviewer to confirm. Only then mark the row `[x]`, add the progress entry and commit. If a surface fails, leave the row `[!]` and iterate before trying again.
 
-**To resume:** take the first row in checklist order that is not `[x]` (currently item 28), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Post the manual validation steps in chat, then after confirmation update that row, add a newest-first entry under Progress log and commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
+**To resume:** take the first row in checklist order that is not `[x]` (currently item 29), copy its snippet from [Sample snippets](#sample-snippets), and repeat the method. Post the manual validation steps in chat, then after confirmation update that row, add a newest-first entry under Progress log and commit. The Future grilling topics are queued design questions — do not implement them until they have been discussed.
 
 ## Checklist
 
@@ -49,21 +49,21 @@
 
 ### Inline elements
 
-| #   | Feature                 | Editor | Preview | Print | Notes / decision                                                                                                    |
-| --- | ----------------------- | :----: | :-----: | :---: | ------------------------------------------------------------------------------------------------------------------- |
-| 19  | Bold                    |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Already covered by the Kitchen Sink and selection checks 34–39; 700 weight matches all surfaces. |
-| 20  | Italic                  |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Already covered by the Kitchen Sink and selection checks; italic matches all surfaces.           |
-| 21  | Bold + italic           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Nested emphasis already covered by the Kitchen Sink and selection checks 34/39.                  |
-| 22  | Strikethrough           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Already covered by the Kitchen Sink; editor strike and read-only `<del>` match.                  |
-| 23  | Highlight (`==text==`)  |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Shared `.md-mark` styling; nested emphasis works, `==` inside inline code stays literal.         |
-| 24  | Inline code             |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared tokens; chip box and colours match.                                                       |
-| 25  | External link           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Serif, theme-aware blue, 2px offset.                                                             |
-| 26  | Internal link           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Same LinkWidget/anchor treatment.                                                                |
-| 27  | Journal link            |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Same LinkWidget/anchor treatment.                                                                |
-| 28  | Autolink / bare URL     |  [ ]   |   [ ]   |  [ ]  |                                                                                                                     |
-| 29  | Reference-style link    |  [ ]   |   [ ]   |  [ ]  | `[text][id]` + definition                                                                                           |
-| 30  | Escaped characters      |  [ ]   |   [ ]   |  [ ]  | `\*`, `\_`, etc.                                                                                                    |
-| 31  | Superscript / subscript |  [ ]   |   [ ]   |  [ ]  | Editor has handlers — confirm parser support                                                                        |
+| #   | Feature                 | Editor | Preview | Print | Notes / decision                                                                                                           |
+| --- | ----------------------- | :----: | :-----: | :---: | -------------------------------------------------------------------------------------------------------------------------- |
+| 19  | Bold                    |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Already covered by the Kitchen Sink and selection checks 34–39; 700 weight matches all surfaces.        |
+| 20  | Italic                  |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Already covered by the Kitchen Sink and selection checks; italic matches all surfaces.                  |
+| 21  | Bold + italic           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Nested emphasis already covered by the Kitchen Sink and selection checks 34/39.                         |
+| 22  | Strikethrough           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Already covered by the Kitchen Sink; editor strike and read-only `<del>` match.                         |
+| 23  | Highlight (`==text==`)  |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Shared `.md-mark` styling; nested emphasis works, `==` inside inline code stays literal.                |
+| 24  | Inline code             |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared tokens; chip box and colours match.                                                              |
+| 25  | External link           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Serif, theme-aware blue, 2px offset.                                                                    |
+| 26  | Internal link           |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Same LinkWidget/anchor treatment.                                                                       |
+| 27  | Journal link            |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Same LinkWidget/anchor treatment.                                                                       |
+| 28  | Autolink / bare URL     |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Bare URLs, angle autolinks, bare emails and `www.` match all surfaces; editor adds `mailto:`/`http://`. |
+| 29  | Reference-style link    |  [ ]   |   [ ]   |  [ ]  | `[text][id]` + definition                                                                                                  |
+| 30  | Escaped characters      |  [ ]   |   [ ]   |  [ ]  | `\*`, `\_`, etc.                                                                                                           |
+| 31  | Superscript / subscript |  [ ]   |   [ ]   |  [ ]  | Editor has handlers — confirm parser support                                                                               |
 
 ### App syntax mixed with Markdown
 
@@ -311,7 +311,12 @@ Expect a yellow highlight on all surfaces. Nested emphasis works, and `==` insid
 ```text
 Bare URL: https://commonmark.org/
 Autolink: <https://commonmark.org/>
+Email: <mail@example.com>
+Bare email: mail@example.com
+WWW: www.example.com
 ```
+
+Expect all five to render as links on every surface. Hovering shows `mailto:` for emails and `http://www.example.com` for the `www` link.
 
 **29. Reference-style link**
 
@@ -377,6 +382,12 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-11 — Autolink and bare URLs agreed**
+
+- The editor URL widget now normalises GFM autolinks: `www.` gets `http://` and bare/angle emails get `mailto:`. Explicit Markdown links are untouched.
+- Read-only bare emails were not linked because the task-date start hint jumped to every `@`, splitting the email before marked saw it. Narrowed the hint to real `@due(` / `@completed(` prefixes, which keeps date chips working.
+- Added unit coverage for autolink normalisation and an e2e parity test across editor, read-only and print, plus a task-date chip regression.
 
 **2026-12-11 — Setext headings removed (ATX only)**
 

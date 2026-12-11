@@ -2,7 +2,7 @@ import { WidgetType, type EditorView } from '@codemirror/view';
 import { isAttachmentPath } from '#lib/attachments/reference';
 import { renderAttachment } from '#lib/attachments/render';
 import { followInternalLink, openInternalLink } from '#lib/utils/linkNavigation';
-import { applyExternalLinkTarget, isInternalHref } from '#lib/utils/linkTargets';
+import { applyExternalLinkTarget, autolinkHref, isInternalHref } from '#lib/utils/linkTargets';
 
 function requestRepair(element: HTMLElement, path: string) {
 	element.dispatchEvent(
@@ -13,14 +13,17 @@ function requestRepair(element: HTMLElement, path: string) {
 export class LinkWidget extends WidgetType {
 	constructor(
 		private text: string,
-		private url: string
+		private url: string,
+		private autolink = false
 	) {
 		super();
 	}
 
 	eq(widget: WidgetType): boolean {
 		if (widget instanceof LinkWidget) {
-			return this.text === widget.text && this.url === widget.url;
+			return (
+				this.text === widget.text && this.url === widget.url && this.autolink === widget.autolink
+			);
 		}
 		return false;
 	}
@@ -39,24 +42,25 @@ export class LinkWidget extends WidgetType {
 			return host;
 		}
 
+		const href = this.autolink ? autolinkHref(this.url) : this.url;
 		const link = document.createElement('a');
 		link.textContent = this.text;
-		link.href = this.url;
+		link.href = href;
 		link.className = 'md-link';
 		applyExternalLinkTarget(link);
 		link.addEventListener('click', (event) => {
 			// Cmd/Ctrl-click internal links navigate in this tab; external links
 			// keep their new-tab behaviour. A plain click edits.
 			if (event.metaKey || event.ctrlKey) {
-				if (isInternalHref(this.url)) {
+				if (isInternalHref(href)) {
 					event.preventDefault();
-					openInternalLink(this.url);
+					openInternalLink(href);
 				}
 				return;
 			}
 
 			if (event.shiftKey || event.altKey) {
-				followInternalLink(event, this.url);
+				followInternalLink(event, href);
 				return;
 			}
 

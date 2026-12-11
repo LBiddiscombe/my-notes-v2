@@ -277,7 +277,7 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 					const urlText = state.doc.sliceString(node.from, node.to);
 					widgets.push(
 						Decoration.replace({
-							widget: new LinkWidget(urlText, urlText),
+							widget: new LinkWidget(urlText, urlText, true),
 							block: false
 						}).range(node.from, node.to)
 					);

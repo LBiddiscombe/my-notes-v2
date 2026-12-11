@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isExternalHref, isInternalHref } from './linkTargets';
+import { autolinkHref, isExternalHref, isInternalHref } from './linkTargets';
 
 describe('link targets', () => {
 	it('treats app routes as internal', () => {
@@ -17,5 +17,12 @@ describe('link targets', () => {
 		expect(isExternalHref('//example.com')).toBe(true);
 		expect(isExternalHref('/notes/welcome-to-my-notes')).toBe(false);
 		expect(isExternalHref('mailto:hello@example.com')).toBe(false);
+	});
+
+	it('expands bare GFM autolinks like marked does', () => {
+		expect(autolinkHref('https://example.com/path')).toBe('https://example.com/path');
+		expect(autolinkHref('www.example.com/path')).toBe('http://www.example.com/path');
+		expect(autolinkHref('hello@example.com')).toBe('mailto:hello@example.com');
+		expect(autolinkHref('mailto:hello@example.com')).toBe('mailto:hello@example.com');
 	});
 });
