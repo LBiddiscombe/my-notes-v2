@@ -63,6 +63,7 @@
 - The read-only render drew Mermaid diagrams inside a 1px top/bottom rule with `8px` vertical padding; the editor widget had neither, so the same diagram was `18px` shorter there. The band is now contract-owned as `.md-mermaid`, applied by the shared helper on both surfaces.
 - Parse errors also had two treatments. They now share `.md-mermaid-error` and the `--md-error-*` tokens; print restores the light error palette and keeps a diagram from splitting across pages.
 - Measured the short journal fixture at `792 × 82px` on both surfaces in light and dark; print follows the read-only render.
+- Follow-up: restored v1's hand-drawn Mermaid look with `look: 'handDrawn'` and a fixed `handDrawnSeed`, so both surfaces stay identical and the sketch does not change on every render. Kept v2's `neutral` theme and `strict` security. The short fixture is now `792 × 91.25px`; editor/read-only metrics still match.
 
 Next: step 5, the structural parity test.
 

@@ -8,6 +8,10 @@ async function getMermaid(): Promise<Mermaid> {
 			mermaid.initialize({
 				startOnLoad: false,
 				securityLevel: 'strict',
+				// A hand-drawn look suits a notebook, and the fixed seed keeps the
+				// editor and read-only render pixel-identical.
+				look: 'handDrawn',
+				handDrawnSeed: 1,
 				flowchart: {
 					curve: 'basis',
 					useMaxWidth: true
