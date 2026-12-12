@@ -3,6 +3,7 @@ import { liveQuery } from 'dexie';
 import { db } from '#lib/db/db';
 import { readNote, type NoteSyntax } from '#lib/noteSyntax';
 import type { Note } from '#lib/types';
+import { perfEnd, perfStart } from '#lib/utils/perf';
 import {
 	activeNotesOf,
 	bookmarksOf,
@@ -97,12 +98,19 @@ export function startLibrary(): void {
 	if (started || !browser) return;
 	started = true;
 
-	liveQuery(async () => db.notes.toArray()).subscribe({
+	liveQuery(async () => {
+		const read = perfStart('library:read');
+		const notes = await db.notes.toArray();
+		perfEnd('library:read', read);
+		return notes;
+	}).subscribe({
 		next: (notes) => {
+			const snapshot = perfStart('library:snapshot');
 			state.notes = [...notes].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
 			state.loading = false;
 			state.error = undefined;
 			pruneSyntaxCache(state.notes);
+			perfEnd('library:snapshot', snapshot);
 		},
 		error: (error) => {
 			state.error = String(error);

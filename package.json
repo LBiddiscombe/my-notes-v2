@@ -24,7 +24,8 @@
 		"test:unit": "vitest",
 		"test:e2e": "playwright test",
 		"test": "npm run test:unit -- --run && npm run test:e2e",
-		"data:generate": "node scripts/generate-dataset.mjs"
+		"data:generate": "node scripts/generate-dataset.mjs",
+		"perf": "playwright test --config perf/playwright.perf.config.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

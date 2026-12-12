@@ -1,5 +1,6 @@
 import { readNote, type NoteSyntax } from '#lib/noteSyntax';
 import type { Note } from '#lib/types';
+import { perfEnd, perfStart } from './perf';
 
 export interface TagSummary {
 	tag: string;
@@ -36,17 +37,25 @@ export function filterNotesByTags(
 
 /** Counts Tags across Notes, using the caller's Note Syntax cache when supplied. */
 export function summariseTags(notes: Note[], syntaxFor: SyntaxAccessor = readSyntax): TagSummary[] {
-	const counts = new Map<string, number>();
+	if (notes.length === 0) return [];
 
-	for (const note of notes) {
-		for (const tag of syntaxFor(note).tags) {
-			counts.set(tag, (counts.get(tag) ?? 0) + 1);
+	const summarise = perfStart('tags:summarise');
+
+	try {
+		const counts = new Map<string, number>();
+
+		for (const note of notes) {
+			for (const tag of syntaxFor(note).tags) {
+				counts.set(tag, (counts.get(tag) ?? 0) + 1);
+			}
 		}
-	}
 
-	return [...counts.entries()]
-		.map(([tag, count]) => ({ tag, count }))
-		.sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+		return [...counts.entries()]
+			.map(([tag, count]) => ({ tag, count }))
+			.sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+	} finally {
+		perfEnd('tags:summarise', summarise);
+	}
 }
 
 export function getTagSummaries(notes: Note[]): TagSummary[] {

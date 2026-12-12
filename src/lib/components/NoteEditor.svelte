@@ -20,6 +20,7 @@
 	import type { Note } from '#lib/types';
 	import { getBacklinks } from '#lib/utils/backlinks';
 	import { noteHref, noteTitle } from '#lib/utils/noteSummary';
+	import { perfEnd, perfStart } from '#lib/utils/perf';
 	import { waitForPrintableContent } from '#lib/utils/print';
 
 	interface Props {
@@ -59,6 +60,7 @@
 
 	async function save() {
 		if (!note.id) return;
+		const save = perfStart('editor:save');
 		status = 'saving';
 		error = '';
 
@@ -68,6 +70,8 @@
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : String(cause);
 			status = 'error';
+		} finally {
+			perfEnd('editor:save', save);
 		}
 	}
 

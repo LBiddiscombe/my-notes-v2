@@ -18,6 +18,10 @@ Thumbs.db
 # Local experiment data (synthetic libraries, stats reports)
 /datasets/
 
+# Performance harness output (results, traces, downloaded backups)
+/perf/results/
+/perf/traces/
+
 # Env
 .env
 .env.*

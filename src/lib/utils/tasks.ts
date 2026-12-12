@@ -1,6 +1,7 @@
 import { readNote, type NoteSyntax } from '#lib/noteSyntax';
 import type { Note } from '#lib/types';
 import { shiftISODate, todayISO } from './date';
+import { perfEnd, perfStart } from './perf';
 import { normalizeTag } from './tags';
 
 export type TaskMarker = '-' | '*' | '+';
@@ -72,9 +73,17 @@ export function collectTasks(
 	notes: Note[],
 	syntaxFor: (note: Note) => NoteSyntax = (note) => readNote(note.markdown)
 ): Task[] {
-	return notes
-		.filter((note) => !note.deletedAt)
-		.flatMap((note) => getNoteTasks(note, syntaxFor(note)));
+	if (notes.length === 0) return [];
+
+	const collect = perfStart('tasks:collect');
+
+	try {
+		return notes
+			.filter((note) => !note.deletedAt)
+			.flatMap((note) => getNoteTasks(note, syntaxFor(note)));
+	} finally {
+		perfEnd('tasks:collect', collect);
+	}
 }
 
 export function isOverdue(task: Task, today = todayISO()): boolean {
