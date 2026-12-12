@@ -15,7 +15,7 @@ export const theme = EditorView.theme({
 	},
 
 	'.cm-scroller': {
-		fontFamily: 'var(--font-serif)',
+		fontFamily: 'var(--font-body)',
 		lineHeight: '1.75',
 		overflow: 'auto'
 	},
@@ -240,17 +240,17 @@ export const theme = EditorView.theme({
 });
 
 export const wysiwygStyle = HighlightStyle.define([
-	{ tag: t.heading1, class: 'font-sans font-bold text-3xl no-underline!' },
-	{ tag: t.heading2, class: 'font-sans font-bold text-2xl no-underline!' },
-	{ tag: t.heading3, class: 'font-sans font-bold text-xl no-underline!' },
-	{ tag: t.heading4, class: 'font-sans font-semibold text-lg' },
-	{ tag: t.heading5, class: 'font-sans font-semibold text-base' },
-	{ tag: t.heading6, class: 'font-sans font-semibold text-sm' },
+	{ tag: t.heading1, class: 'font-heading font-bold text-3xl no-underline!' },
+	{ tag: t.heading2, class: 'font-heading font-bold text-2xl no-underline!' },
+	{ tag: t.heading3, class: 'font-heading font-bold text-xl no-underline!' },
+	{ tag: t.heading4, class: 'font-heading font-semibold text-lg' },
+	{ tag: t.heading5, class: 'font-heading font-semibold text-base' },
+	{ tag: t.heading6, class: 'font-heading font-semibold text-sm' },
 	{ tag: t.link, class: 'font-sans underline decoration-stone-400 underline-offset-2' },
 	{ tag: t.emphasis, class: 'italic' },
 	{ tag: t.strong, class: 'font-bold' },
 	{ tag: t.monospace, class: 'font-mono text-[0.9em]' },
-	{ tag: t.content, class: 'font-serif' },
+	{ tag: t.content, class: 'font-body' },
 	{ tag: t.meta, class: 'text-stone-400' },
 	{ tag: t.url, class: 'font-sans' },
 	// Code token colours come from the shared Rendering Contract palette.

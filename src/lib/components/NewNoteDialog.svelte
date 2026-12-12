@@ -89,7 +89,7 @@
 				id="note-title"
 				bind:this={inputEl}
 				bind:value={title}
-				class="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 font-serif text-base transition outline-none placeholder:text-stone-400 focus:border-stone-500 focus:ring-2 focus:ring-stone-500/15 dark:border-stone-700 dark:bg-stone-950 dark:placeholder:text-stone-600 dark:focus:border-stone-500"
+				class="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 font-heading text-base transition outline-none placeholder:text-stone-400 focus:border-stone-500 focus:ring-2 focus:ring-stone-500/15 dark:border-stone-700 dark:bg-stone-950 dark:placeholder:text-stone-600 dark:focus:border-stone-500"
 				placeholder="e.g. Project ideas"
 				autocomplete="off"
 			/>

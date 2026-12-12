@@ -21,7 +21,7 @@
 			>
 				<FileQuestion size={20} strokeWidth={1.7} />
 			</div>
-			<h1 class="mt-4 font-serif text-2xl font-semibold">Invalid journal date</h1>
+			<h1 class="mt-4 font-heading text-2xl font-semibold">Invalid journal date</h1>
 			<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
 				Journal dates use the format YYYY-MM-DD.
 			</p>

@@ -77,7 +77,7 @@
 		<div class="flex flex-wrap items-start justify-between gap-3">
 			<div>
 				<p class="text-[11px] font-semibold tracking-[0.16em] text-stone-400 uppercase">Library</p>
-				<h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight">Trash</h1>
+				<h1 class="mt-1 font-heading text-3xl font-semibold tracking-tight">Trash</h1>
 				<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
 					{total}
 					{total === 1 ? 'note' : 'notes'}. Deleted notes are removed permanently after {RETENTION_DAYS}
@@ -122,7 +122,7 @@
 					>
 						<Trash2 size={20} strokeWidth={1.7} />
 					</div>
-					<h2 class="mt-4 font-serif text-xl font-semibold">Trash is empty</h2>
+					<h2 class="mt-4 font-heading text-xl font-semibold">Trash is empty</h2>
 					<p class="mx-auto mt-1 max-w-sm text-sm text-stone-500 dark:text-stone-400">
 						Deleted notes wait here for {RETENTION_DAYS} days, and can be restored at any time.
 					</p>
@@ -143,7 +143,7 @@
 										<Icon size={17} strokeWidth={1.7} />
 									</div>
 									<div class="min-w-0">
-										<p class="truncate font-serif text-base font-semibold">{label}</p>
+										<p class="truncate font-heading text-base font-semibold">{label}</p>
 										<p
 											class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-stone-500 dark:text-stone-400"
 										>
@@ -208,7 +208,7 @@
 		>
 			<div class="flex items-start justify-between gap-4">
 				<div>
-					<h2 id="trash-delete-title" class="font-serif text-xl font-semibold">
+					<h2 id="trash-delete-title" class="font-heading text-xl font-semibold">
 						{confirmState.mode === 'all' ? 'Empty Trash?' : 'Delete forever?'}
 					</h2>
 					<p class="mt-1 text-sm text-stone-500 dark:text-stone-400">

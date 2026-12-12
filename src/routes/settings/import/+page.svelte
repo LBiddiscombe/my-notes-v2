@@ -140,7 +140,7 @@
 		>
 			← Settings
 		</a>
-		<h1 class="mt-2 font-serif text-3xl font-semibold tracking-tight">Import My Notes v1</h1>
+		<h1 class="mt-2 font-heading text-3xl font-semibold tracking-tight">Import My Notes v1</h1>
 		<p class="mt-2 max-w-2xl text-sm leading-relaxed text-stone-500 dark:text-stone-400">
 			Export each v1 Space from <strong>Settings → Backup</strong> in the old app, then add the JSON files
 			here. Page Notes, Journal Entries, tags, bookmarks, task state and images are converted. Streaks,
@@ -216,7 +216,7 @@
 
 		{#if preview}
 			<section class="mt-8">
-				<h2 class="font-serif text-xl font-semibold">Preview</h2>
+				<h2 class="font-heading text-xl font-semibold">Preview</h2>
 				<div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
 					{#each [{ label: 'Page Notes', value: totals.pages }, { label: 'Journal Entries', value: totals.journals }, { label: 'Bookmarks', value: totals.bookmarks }, { label: 'Attachments', value: totals.attachments }, { label: 'Skipped', value: totals.skipped }, { label: 'Failures', value: totals.failed }] as item (item.label)}
 						<div
@@ -225,7 +225,7 @@
 							<p class="text-[10px] font-semibold tracking-[0.12em] text-stone-400 uppercase">
 								{item.label}
 							</p>
-							<p class="mt-1 font-serif text-2xl font-semibold tabular-nums">{item.value}</p>
+							<p class="mt-1 font-heading text-2xl font-semibold tabular-nums">{item.value}</p>
 						</div>
 					{/each}
 				</div>

@@ -91,7 +91,7 @@
 		>
 			← Settings
 		</a>
-		<h1 class="mt-2 font-serif text-3xl font-semibold tracking-tight">Backup &amp; restore</h1>
+		<h1 class="mt-2 font-heading text-3xl font-semibold tracking-tight">Backup &amp; restore</h1>
 		<p class="mt-2 max-w-2xl text-sm leading-relaxed text-stone-500 dark:text-stone-400">
 			A full backup is a ZIP containing <code>database.json</code> and every attachment as a real file.
 			It restores everything: notes, journal entries, tags, bookmarks, Trash and import history. The Markdown
@@ -107,7 +107,7 @@
 				>
 					<DatabaseBackup size={18} strokeWidth={1.7} />
 				</div>
-				<h2 class="mt-4 font-serif text-lg font-semibold">Download full backup</h2>
+				<h2 class="mt-4 font-heading text-lg font-semibold">Download full backup</h2>
 				<p class="mt-1 text-sm leading-relaxed text-stone-500 dark:text-stone-400">
 					One ZIP file with the database and all attachments. Keep it somewhere outside this
 					browser.
@@ -136,7 +136,7 @@
 				>
 					<RotateCcw size={18} strokeWidth={1.7} />
 				</div>
-				<h2 class="mt-4 font-serif text-lg font-semibold">Restore from backup</h2>
+				<h2 class="mt-4 font-heading text-lg font-semibold">Restore from backup</h2>
 				<p class="mt-1 text-sm leading-relaxed text-stone-500 dark:text-stone-400">
 					Replaces all current data. A pre-restore backup is downloaded automatically first.
 				</p>
@@ -170,7 +170,7 @@
 			>
 				<FileArchive size={18} strokeWidth={1.7} />
 			</div>
-			<h2 class="mt-4 font-serif text-lg font-semibold">Export Markdown ZIP</h2>
+			<h2 class="mt-4 font-heading text-lg font-semibold">Export Markdown ZIP</h2>
 			<p class="mt-1 max-w-2xl text-sm leading-relaxed text-stone-500 dark:text-stone-400">
 				Page Notes under <code>notes/</code>, Journal Entries under <code>journal/</code>,
 				referenced attachments and a small metadata sidecar for bookmarks and timestamps.

@@ -106,7 +106,7 @@
 <div class="h-full overflow-y-auto">
 	<div class="mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-10">
 		<p class="text-[11px] font-semibold tracking-[0.16em] text-stone-400 uppercase">My Notes</p>
-		<h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight">Settings</h1>
+		<h1 class="mt-1 font-heading text-3xl font-semibold tracking-tight">Settings</h1>
 
 		<section
 			class="mt-8 rounded-2xl border border-stone-200 bg-white/70 p-5 dark:border-stone-800 dark:bg-stone-900/40"
@@ -211,7 +211,7 @@
 				>
 					<FileUp size={18} strokeWidth={1.7} />
 				</div>
-				<h2 class="mt-4 font-serif text-lg font-semibold">Import from v1</h2>
+				<h2 class="mt-4 font-heading text-lg font-semibold">Import from v1</h2>
 				<p class="mt-1 text-sm leading-relaxed text-stone-500 dark:text-stone-400">
 					Bring in old Page Notes, Journals, tags, bookmarks and images from a v1 backup.
 				</p>
@@ -226,7 +226,7 @@
 				>
 					<DatabaseBackup size={18} strokeWidth={1.7} />
 				</div>
-				<h2 class="mt-4 font-serif text-lg font-semibold">Backup &amp; restore</h2>
+				<h2 class="mt-4 font-heading text-lg font-semibold">Backup &amp; restore</h2>
 				<p class="mt-1 text-sm leading-relaxed text-stone-500 dark:text-stone-400">
 					Export a full local backup or a portable Markdown ZIP. Restore replaces all data.
 				</p>

@@ -185,7 +185,7 @@
 		<div class="flex flex-wrap items-end justify-between gap-4">
 			<div>
 				<p class="text-[11px] font-semibold tracking-[0.16em] text-stone-400 uppercase">Planner</p>
-				<h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight">Tasks</h1>
+				<h1 class="mt-1 font-heading text-3xl font-semibold tracking-tight">Tasks</h1>
 				<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
 					{openCount} open {openCount === 1 ? 'task' : 'tasks'} · {completedTotal} completed
 				</p>
@@ -317,7 +317,7 @@
 					>
 						<CheckSquare size={20} strokeWidth={1.7} />
 					</div>
-					<h2 class="mt-4 font-serif text-xl font-semibold">No tasks yet</h2>
+					<h2 class="mt-4 font-heading text-xl font-semibold">No tasks yet</h2>
 					<p class="mx-auto mt-1 max-w-sm text-sm text-stone-500 dark:text-stone-400">
 						Write a Markdown checkbox such as <code class="text-xs">- [ ] Send the report</code> in
 						a Page Note or Journal Entry. Add <code class="text-xs">@due(2026-12-11)</code> for a Due

@@ -78,7 +78,7 @@
 				<p class="text-[11px] font-semibold tracking-[0.16em] text-stone-400 uppercase">
 					{searchQuery ? 'Search' : activeTags.length > 0 ? 'Filtered' : 'Library'}
 				</p>
-				<h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight">
+				<h1 class="mt-1 font-heading text-3xl font-semibold tracking-tight">
 					{#if searchQuery}
 						Results for “{searchQuery}”
 					{:else if activeTags.length > 0}
@@ -164,7 +164,7 @@
 					>
 						<Sparkles size={20} strokeWidth={1.7} />
 					</div>
-					<h2 class="mt-4 font-serif text-xl font-semibold">Your library is empty</h2>
+					<h2 class="mt-4 font-heading text-xl font-semibold">Your library is empty</h2>
 					<p class="mx-auto mt-1 max-w-sm text-sm text-stone-500 dark:text-stone-400">
 						Create a Page Note to start writing. Everything is stored in this browser.
 					</p>
@@ -218,7 +218,7 @@
 											strokeWidth={1.7}
 											class="shrink-0 text-stone-400 group-hover:text-stone-600 dark:group-hover:text-stone-300"
 										/>
-										<h2 class="truncate font-serif text-lg font-semibold tracking-tight">
+										<h2 class="truncate font-heading text-lg font-semibold tracking-tight">
 											{card.title}
 										</h2>
 										{#if note.bookmarked}

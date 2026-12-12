@@ -111,7 +111,7 @@
 	<div class="mx-auto max-w-[var(--list-max-width)] px-5 py-8 sm:px-8 sm:py-10">
 		<div>
 			<p class="text-[11px] font-semibold tracking-[0.16em] text-stone-400 uppercase">Library</p>
-			<h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight">Tags</h1>
+			<h1 class="mt-1 font-heading text-3xl font-semibold tracking-tight">Tags</h1>
 			<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
 				{tags.length}
 				{tags.length === 1 ? 'tag' : 'tags'} across {library.activeNotes.length}
@@ -135,7 +135,7 @@
 					>
 						<Tags size={20} strokeWidth={1.7} />
 					</div>
-					<h2 class="mt-4 font-serif text-xl font-semibold">No tags yet</h2>
+					<h2 class="mt-4 font-heading text-xl font-semibold">No tags yet</h2>
 					<p class="mx-auto mt-1 max-w-sm text-sm text-stone-500 dark:text-stone-400">
 						Write <code class="rounded bg-stone-100 px-1 dark:bg-stone-800">#tag</code> inside any note
 						to see it here.
@@ -209,7 +209,7 @@
 		>
 			<div class="flex items-start justify-between gap-4">
 				<div>
-					<h2 id="rename-tag-title" class="font-serif text-xl font-semibold">Rename tag</h2>
+					<h2 id="rename-tag-title" class="font-heading text-xl font-semibold">Rename tag</h2>
 					<p class="mt-1 text-sm text-stone-500 dark:text-stone-400">
 						Affects {renameAffected.length}
 						{renameAffected.length === 1 ? 'note' : 'notes'}.
@@ -306,7 +306,7 @@
 		>
 			<div class="flex items-start justify-between gap-4">
 				<div>
-					<h2 id="delete-tag-title" class="font-serif text-xl font-semibold">Delete tag</h2>
+					<h2 id="delete-tag-title" class="font-heading text-xl font-semibold">Delete tag</h2>
 					<p class="mt-1 text-sm text-stone-500 dark:text-stone-400">
 						Remove <span class="font-medium text-stone-700 dark:text-stone-200">
 							#{deleteTarget}

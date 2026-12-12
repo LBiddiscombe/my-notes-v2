@@ -231,13 +231,15 @@
 	class:journal-day-active={active}
 	class:journal-day-printing={printMarkdown !== null}
 >
-	<header class="mx-auto flex max-w-[var(--content-max-width)] items-start justify-between gap-3 px-4 pt-6 pb-2">
+	<header
+		class="mx-auto flex max-w-[var(--content-max-width)] items-start justify-between gap-3 px-4 pt-6 pb-2"
+	>
 		<div class="flex min-w-0 flex-wrap items-center gap-2">
 			<button type="button" class="min-w-0 text-left" onclick={() => onactivate()}>
 				<p class="text-[10px] font-semibold tracking-[0.16em] text-stone-400 uppercase">
 					{isToday ? 'Today' : 'Journal entry'}
 				</p>
-				<h2 class="font-serif text-xl leading-tight font-semibold tracking-tight sm:text-2xl">
+				<h2 class="font-heading text-xl leading-tight font-semibold tracking-tight sm:text-2xl">
 					{label}
 				</h2>
 			</button>

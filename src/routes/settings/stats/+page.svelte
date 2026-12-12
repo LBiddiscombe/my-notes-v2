@@ -154,7 +154,7 @@
 
 		<div class="mt-2 flex flex-wrap items-start justify-between gap-4">
 			<div class="min-w-0">
-				<h1 class="font-serif text-3xl font-semibold tracking-tight">Library stats</h1>
+				<h1 class="font-heading text-3xl font-semibold tracking-tight">Library stats</h1>
 				<p class="mt-2 max-w-2xl text-sm leading-relaxed text-stone-500 dark:text-stone-400">
 					Aggregate counts and sizes from this browser, for support and performance work. No note
 					text, titles, tag names, link targets or attachment filenames are included. It scans the

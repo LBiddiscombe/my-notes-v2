@@ -18,7 +18,7 @@
 		>
 			<Icon size={23} strokeWidth={1.7} />
 		</div>
-		<h1 class="mt-5 font-serif text-3xl font-semibold tracking-tight">{title}</h1>
+		<h1 class="mt-5 font-heading text-3xl font-semibold tracking-tight">{title}</h1>
 		<p class="mt-3 text-sm leading-relaxed text-stone-500 dark:text-stone-400">{description}</p>
 		<a
 			href={resolve('/notes')}

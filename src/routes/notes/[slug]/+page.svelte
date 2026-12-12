@@ -30,7 +30,7 @@
 			>
 				<FileQuestion size={20} strokeWidth={1.7} />
 			</div>
-			<h1 class="mt-4 font-serif text-2xl font-semibold">Note not found</h1>
+			<h1 class="mt-4 font-heading text-2xl font-semibold">Note not found</h1>
 			<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
 				This note may have been deleted, or the link is out of date.
 			</p>

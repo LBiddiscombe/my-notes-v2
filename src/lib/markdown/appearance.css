@@ -43,7 +43,7 @@
 	--md-muted: #78716c;
 
 	padding-inline: 1.25rem;
-	font-family: var(--font-serif);
+	font-family: var(--font-body);
 	font-size: 1rem;
 	line-height: 1.75;
 	color: var(--md-text);
@@ -73,7 +73,7 @@
 .markdown-body h4,
 .markdown-body h5,
 .markdown-body h6 {
-	font-family: var(--font-sans);
+	font-family: var(--font-heading);
 	color: var(--md-heading);
 	margin-block-end: 0;
 }

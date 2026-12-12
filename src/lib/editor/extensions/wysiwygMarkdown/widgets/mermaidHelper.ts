@@ -81,7 +81,7 @@ function initialize(mermaid: Mermaid, appearance: Appearance) {
 		deterministicIds: false,
 		theme: 'neutral',
 		themeVariables: {
-			fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+			fontFamily: "'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif",
 			...(appearance === 'dark' ? DARK_THEME_VARIABLES : {})
 		}
 	});
