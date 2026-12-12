@@ -47,7 +47,7 @@
 	const syntax = $derived(readNote(markdown));
 	const title = $derived(syntax.title ?? 'Untitled Note');
 	const tags = $derived(syntax.tags);
-	const backlinks = $derived(getBacklinks(library.activeNotes, note));
+	const backlinks = $derived(getBacklinks(library.activeNotes, note, library.syntaxFor));
 	const statusLabel = $derived(
 		status === 'saving'
 			? 'Saving…'
