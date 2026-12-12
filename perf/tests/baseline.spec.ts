@@ -75,21 +75,41 @@ test('work profile baseline', async ({ page }) => {
 				const dialog = page.getByRole('dialog', { name: 'Search notes' });
 				await dialog.getByPlaceholder('Search all notes…').fill('chicken');
 				await expect(
-					dialog.locator('li button').filter({ hasText: 'Chicken' }).first()
+					dialog.locator('li button').filter({ hasText: 'Chicken Stock' }).first()
 				).toBeVisible();
 			},
 			{ cdp: true, run }
 		);
+
+		await page.keyboard.press('Escape');
 
 		await measure(
 			page,
 			session,
 			'search-warm',
 			async () => {
+				await openPalette(page);
+				const dialog = page.getByRole('dialog', { name: 'Search notes' });
+				await dialog.getByPlaceholder('Search all notes…').fill('dinner');
+				await expect(dialog.getByText('Weeknight Dinners').first()).toBeVisible();
+			},
+			{ cdp: true, run }
+		);
+
+		await page.keyboard.press('Escape');
+
+		// Typing at a human pace. One scan per keystroke versus one per pause is
+		// visible in the number of `search:run` samples and in script time.
+		await measure(
+			page,
+			session,
+			'search-typing',
+			async () => {
+				await openPalette(page);
 				const dialog = page.getByRole('dialog', { name: 'Search notes' });
 				const input = dialog.getByPlaceholder('Search all notes…');
-				await input.fill('');
-				await input.fill('dinner');
+				await input.click();
+				await page.keyboard.type('weeknight', { delay: 45 });
 				await expect(dialog.getByText('Weeknight Dinners').first()).toBeVisible();
 			},
 			{ cdp: true, run }
@@ -112,7 +132,7 @@ test('work profile baseline', async ({ page }) => {
 				const dialog = page.getByRole('dialog', { name: 'Search notes' });
 				await dialog.getByPlaceholder('Search all notes…').fill('chicken');
 				await expect(
-					dialog.locator('li button').filter({ hasText: 'Chicken' }).first()
+					dialog.locator('li button').filter({ hasText: 'Chicken Stock' }).first()
 				).toBeVisible();
 			},
 			{ cdp: true, run }

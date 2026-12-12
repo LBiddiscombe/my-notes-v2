@@ -67,6 +67,38 @@ Cold scenarios are unchanged by design: they navigate and act immediately, so
 the background pass has not finished. That is the worst case, and it stays in
 the matrix.
 
+The numbers above were measured before Fix 3. Single-shot searches now include
+the debounce, so they are not like-for-like with them.
+
+## Fix 3 — Search waits for a pause instead of scanning per keystroke
+
+The palette recomputed the whole-library scan on every input event. On the work
+library that is ~37 ms warm per keystroke, so a 9-character query blocked the
+main thread for ~340 ms spread over typing.
+
+`search-typing` types `weeknight` at 45 ms per key and waits for a result. The
+number of `search:run` samples shows how many scans ran.
+
+| Measure                                 |  Before |  After |
+| --------------------------------------- | ------: | -----: |
+| Scans for a 9-character query           |       9 |      1 |
+| `search:run` samples in `search-typing` |       9 |      1 |
+| `search-typing`, script time            |  556 ms |  57 ms |
+| `search-typing`, wall p50               | 1119 ms | 591 ms |
+
+Behaviour:
+
+- 120 ms trailing debounce. The previous results stay on screen while waiting,
+  so there is no flash of an empty list.
+- Enter flushes the pending query first, so it never opens or creates from stale
+  results. The "Create Page Note" row stays live on the raw query, so it appears
+  immediately.
+- Closing the palette cancels the pending scan.
+
+Single-shot scenario walls (`search-cold`, `search-warm`,
+`search-after-warmup`) now include the 120 ms debounce, because they fill and
+wait. Their `search:run` values are unchanged and remain the comparable number.
+
 ## Remaining candidates
 
 - Notes list still spends ~80 ms parsing its 184 Page Notes for excerpts.

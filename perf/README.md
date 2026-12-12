@@ -56,6 +56,7 @@ The app marks exist only in dev and only when the URL has `?perf=1`.
 - `search-cold` (from Settings, so Note Syntax is cold)
 - `search-warm`
 - `search-after-warmup` (first search after the background warm-up finishes)
+- `search-typing` (types a query at a human pace)
 - `tag-dominant` (`#weeknight`)
 - `tasks-today`
 - `journal-heavy`

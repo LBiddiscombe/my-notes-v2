@@ -21,8 +21,17 @@
 
 	type PaletteItem = { kind: 'note'; result: NoteSearchResult } | { kind: 'create'; title: string };
 
+	/**
+	 * A whole-library scan costs ~37ms on the work library, so only run it once
+	 * typing pauses. Enter flushes the pending query first.
+	 */
+	const SEARCH_DEBOUNCE_MS = 120;
+
 	let open = $state(false);
 	let query = $state('');
+	// The query the results were computed for. Keeping it separate from `query`
+	// lets keystrokes coalesce while the previous results stay on screen.
+	let searchedQuery = $state('');
 	let activeIndex = $state(0);
 	let creating = $state(false);
 	let inputEl = $state<HTMLInputElement>();
@@ -32,8 +41,9 @@
 	// Browsers re-evaluate hover under a still pointer shortly after a scroll.
 	// Keyboard navigation owns the selection for a moment so that cannot steal it.
 	let pointerGraceUntil = 0;
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
-	const results = $derived(searchNotes(library.activeNotes, query, [], library.syntaxFor));
+	const results = $derived(searchNotes(library.activeNotes, searchedQuery, [], library.syntaxFor));
 	const trimmedQuery = $derived(query.trim());
 
 	/** A typed title or slug that already names a Page Note opens it instead. */
@@ -102,13 +112,30 @@
 		if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
 		open = true;
 		query = '';
+		searchedQuery = '';
 		activeIndex = 0;
 		await tick();
 		inputEl?.focus();
 	}
 
 	function close() {
+		clearTimeout(searchTimer);
 		open = false;
+	}
+
+	/** Runs the pending search now, so Enter never acts on stale results. */
+	function flushSearch() {
+		if (query === searchedQuery) return;
+		clearTimeout(searchTimer);
+		searchedQuery = query;
+	}
+
+	function handleInput() {
+		activeIndex = 0;
+		clearTimeout(searchTimer);
+		searchTimer = setTimeout(() => {
+			searchedQuery = query;
+		}, SEARCH_DEBOUNCE_MS);
 	}
 
 	async function choose(index: number) {
@@ -167,6 +194,7 @@
 		}
 		if (event.key === 'Enter') {
 			event.preventDefault();
+			flushSearch();
 			void choose(active);
 		}
 	}
@@ -208,7 +236,7 @@
 				<input
 					bind:this={inputEl}
 					bind:value={query}
-					oninput={() => (activeIndex = 0)}
+					oninput={handleInput}
 					onkeydown={handleInputKeydown}
 					type="text"
 					placeholder="Search all notes…"

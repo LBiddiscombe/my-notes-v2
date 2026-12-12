@@ -108,7 +108,7 @@ test is added, use generous thresholds and a small profile.
 
 ## Results so far
 
-See `results.md` for the baseline, the two fixes, and what is left.
+See `results.md` for the baseline, the three fixes, and what is left.
 
 ## Deliverables
 
