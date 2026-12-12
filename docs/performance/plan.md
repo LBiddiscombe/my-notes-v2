@@ -9,9 +9,10 @@ production benchmark, a CI gate, or a user-facing feature.
   comparisons, not cross-device or production claims.
 - **Opt-in, dev-only instrumentation.** Marks are behind `?perf=1` and
   `import.meta.env.DEV`, so production pays nothing.
-- **Serial restore.** The work backup is restored once at the start of a run
-  through the real Settings → Backup & restore flow. Scenarios then reload or
-  navigate against that dataset.
+- **Serial restore, setup only.** The work backup is restored once at the start
+  of a run through the real Settings → Backup & restore flow so the scenarios
+  have data. Backup and restore are not measured; they are maintenance actions,
+  not daily interactions.
 - **Harness in git, results ignored.** `perf/` is checked in.
   `perf/results/` and traces are gitignored.
 
@@ -37,7 +38,6 @@ production benchmark, a CI gate, or a user-facing feature.
 
 | Scenario                | What to capture                                      |
 | ----------------------- | ---------------------------------------------------- |
-| Restore work backup     | prepare + apply time, long tasks                     |
 | Notes list              | boot/navigation time, long tasks, heap               |
 | Search, cold cache      | first search after a page that has not parsed Notes  |
 | Search, warm cache      | second search                                        |
@@ -47,15 +47,16 @@ production benchmark, a CI gate, or a user-facing feature.
 | Page Note, longest Note | editor ready                                         |
 | Hub Note Backlinks      | editor + Backlinks ready                             |
 | Typing + save           | keystroke latency, save complete, library resnapshot |
-| Backup export           | time to download, long tasks, ZIP size               |
+
+**Out of scope:** backup and restore. They are occasional maintenance actions,
+not daily interactions, and add noise for little value.
 
 Each scenario records:
 
 - wall-clock time
 - long-task count, total and maximum
 - opt-in app measures (`library:read`, `library:snapshot`, `search:run`,
-  `tasks:collect`, `tags:summarise`, `backlinks:scan`, `editor:save`,
-  `backup:create`, `restore:prepare`, `restore:apply`)
+  `tasks:collect`, `tags:summarise`, `backlinks:scan`, `editor:save`)
 - CDP `TaskDuration`, `ScriptDuration`, `LayoutDuration`,
   `RecalcStyleDuration` and `JSHeapUsedSize` where the page does not navigate
 
@@ -72,7 +73,6 @@ running in dev. Marks are added at the places that matter:
 - Tasks and Tags summaries
 - Backlinks scan
 - editor save
-- backup creation and restore prepare/apply
 
 The harness reads them with `performance.getEntriesByType('measure')`.
 
@@ -100,7 +100,6 @@ test is added, use generous thresholds and a small profile.
   every Note write.
 - `getBacklinks` re-parses every active Note on each call.
 - First search, Tasks and Tags parses every Note and fills the syntax cache.
-- `zipSync` / `unzipSync` run on the main thread.
 - The editor parses `readNote(markdown)` on every keystroke.
 - The Notes list renders all Page Notes with excerpts.
 - The Journal calendar and day rendering.

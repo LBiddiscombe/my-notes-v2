@@ -40,7 +40,10 @@
 	<title>My Notes</title>
 </svelte:head>
 
-<div class="app-shell flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible">
+<div
+	class="app-shell flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible"
+	data-library-ready={library.loading ? 'false' : 'true'}
+>
 	<aside
 		class="app-sidebar hidden w-72 shrink-0 border-r border-stone-200/80 md:block dark:border-stone-800/80 print:hidden"
 		aria-label="Navigation"

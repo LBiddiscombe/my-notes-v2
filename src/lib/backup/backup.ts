@@ -6,7 +6,6 @@ import { readNote } from '#lib/noteSyntax';
 import type { Attachment } from '#lib/types';
 import { todayISO } from '#lib/utils/date';
 import { downloadBlob } from '#lib/utils/download';
-import { perfEnd, perfStart } from '#lib/utils/perf';
 import { validateBackupManifest, type BackupManifest } from './manifest';
 
 export interface RestoreResult {
@@ -27,45 +26,39 @@ function backupFilename(prefix = 'my-notes-backup'): string {
 }
 
 export async function createBackupBlob(): Promise<Blob> {
-	const create = perfStart('backup:create');
+	const [notes, attachments, importBatches, settings] = await Promise.all([
+		db.notes.toArray(),
+		db.attachments.toArray(),
+		db.importBatches.toArray(),
+		db.settings.toArray()
+	]);
 
-	try {
-		const [notes, attachments, importBatches, settings] = await Promise.all([
-			db.notes.toArray(),
-			db.attachments.toArray(),
-			db.importBatches.toArray(),
-			db.settings.toArray()
-		]);
+	const manifest: BackupManifest = {
+		version: 1,
+		exportedAt: new Date().toISOString(),
+		notes,
+		attachments: attachments.map((attachment) => ({
+			id: attachment.id,
+			filename: attachment.filename,
+			mime: attachment.mime,
+			size: attachment.size,
+			hash: attachment.hash,
+			createdAt: attachment.createdAt
+		})),
+		importBatches,
+		settings
+	};
 
-		const manifest: BackupManifest = {
-			version: 1,
-			exportedAt: new Date().toISOString(),
-			notes,
-			attachments: attachments.map((attachment) => ({
-				id: attachment.id,
-				filename: attachment.filename,
-				mime: attachment.mime,
-				size: attachment.size,
-				hash: attachment.hash,
-				createdAt: attachment.createdAt
-			})),
-			importBatches,
-			settings
-		};
+	const files: Record<string, Uint8Array> = {
+		'database.json': strToU8(JSON.stringify(manifest, null, 2))
+	};
 
-		const files: Record<string, Uint8Array> = {
-			'database.json': strToU8(JSON.stringify(manifest, null, 2))
-		};
-
-		for (const attachment of attachments) {
-			files[formatAttachmentPath(attachment)] = new Uint8Array(await attachment.blob.arrayBuffer());
-		}
-
-		const zipped = zipSync(files, { level: 6 });
-		return new Blob([zipped], { type: 'application/zip' });
-	} finally {
-		perfEnd('backup:create', create);
+	for (const attachment of attachments) {
+		files[formatAttachmentPath(attachment)] = new Uint8Array(await attachment.blob.arrayBuffer());
 	}
+
+	const zipped = zipSync(files, { level: 6 });
+	return new Blob([zipped], { type: 'application/zip' });
 }
 
 export async function downloadBackup(prefix?: string): Promise<void> {
@@ -131,94 +124,74 @@ export async function downloadMarkdownExport(): Promise<void> {
 }
 
 export async function prepareRestore(file: File): Promise<PreparedRestore> {
-	const prepare = perfStart('restore:prepare');
+	const bytes = new Uint8Array(await file.arrayBuffer());
+	let unzipped: Record<string, Uint8Array>;
 
 	try {
-		const bytes = new Uint8Array(await file.arrayBuffer());
-		let unzipped: Record<string, Uint8Array>;
-
-		try {
-			unzipped = unzipSync(bytes);
-		} catch {
-			throw new Error('This file is not a valid backup ZIP.');
-		}
-
-		const databaseBytes = unzipped['database.json'];
-		if (!databaseBytes) {
-			throw new Error('The backup is missing database.json.');
-		}
-
-		let parsed: unknown;
-		try {
-			parsed = JSON.parse(strFromU8(databaseBytes));
-		} catch {
-			throw new Error('The backup database.json is not valid JSON.');
-		}
-
-		const manifest = validateBackupManifest(parsed);
-		const attachments: Attachment[] = [];
-
-		for (const record of manifest.attachments) {
-			const path = formatAttachmentPath(record);
-			const data = unzipped[path];
-			if (!data) {
-				throw new Error(`The backup is missing attachment "${record.filename}".`);
-			}
-			attachments.push({
-				...record,
-				blob: new Blob([data.buffer as ArrayBuffer], { type: record.mime })
-			});
-		}
-
-		return { manifest, attachments };
-	} finally {
-		perfEnd('restore:prepare', prepare);
+		unzipped = unzipSync(bytes);
+	} catch {
+		throw new Error('This file is not a valid backup ZIP.');
 	}
+
+	const databaseBytes = unzipped['database.json'];
+	if (!databaseBytes) {
+		throw new Error('The backup is missing database.json.');
+	}
+
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(strFromU8(databaseBytes));
+	} catch {
+		throw new Error('The backup database.json is not valid JSON.');
+	}
+
+	const manifest = validateBackupManifest(parsed);
+	const attachments: Attachment[] = [];
+
+	for (const record of manifest.attachments) {
+		const path = formatAttachmentPath(record);
+		const data = unzipped[path];
+		if (!data) {
+			throw new Error(`The backup is missing attachment "${record.filename}".`);
+		}
+		attachments.push({
+			...record,
+			blob: new Blob([data.buffer as ArrayBuffer], { type: record.mime })
+		});
+	}
+
+	return { manifest, attachments };
 }
 
 export async function applyRestore({
 	manifest,
 	attachments
 }: PreparedRestore): Promise<RestoreResult> {
-	const apply = perfStart('restore:apply');
+	await db.transaction('rw', db.notes, db.attachments, db.importBatches, db.settings, async () => {
+		await Promise.all([db.notes.clear(), db.attachments.clear(), db.importBatches.clear()]);
+		if (manifest.notes.length > 0) await db.notes.bulkAdd(manifest.notes);
+		if (attachments.length > 0) await db.attachments.bulkAdd(attachments);
+		if (manifest.importBatches.length > 0) await db.importBatches.bulkAdd(manifest.importBatches);
 
-	try {
-		await db.transaction(
-			'rw',
-			db.notes,
-			db.attachments,
-			db.importBatches,
-			db.settings,
-			async () => {
-				await Promise.all([db.notes.clear(), db.attachments.clear(), db.importBatches.clear()]);
-				if (manifest.notes.length > 0) await db.notes.bulkAdd(manifest.notes);
-				if (attachments.length > 0) await db.attachments.bulkAdd(attachments);
-				if (manifest.importBatches.length > 0)
-					await db.importBatches.bulkAdd(manifest.importBatches);
+		// Older backups have no settings; keep the current ones rather than wiping them.
+		if (Array.isArray(manifest.settings)) {
+			const localOnly = await db.settings
+				.filter((setting) => LOCAL_ONLY_SETTING_KEYS.has(setting.key))
+				.toArray();
+			const restoredSettings = manifest.settings.filter(
+				(setting) => !LOCAL_ONLY_SETTING_KEYS.has(setting.key)
+			);
+			await db.settings.clear();
+			const merged = [...localOnly, ...restoredSettings];
+			if (merged.length > 0) await db.settings.bulkPut(merged);
+		}
+	});
 
-				// Older backups have no settings; keep the current ones rather than wiping them.
-				if (Array.isArray(manifest.settings)) {
-					const localOnly = await db.settings
-						.filter((setting) => LOCAL_ONLY_SETTING_KEYS.has(setting.key))
-						.toArray();
-					const restoredSettings = manifest.settings.filter(
-						(setting) => !LOCAL_ONLY_SETTING_KEYS.has(setting.key)
-					);
-					await db.settings.clear();
-					const merged = [...localOnly, ...restoredSettings];
-					if (merged.length > 0) await db.settings.bulkPut(merged);
-				}
-			}
-		);
-
-		return {
-			notes: manifest.notes.length,
-			attachments: attachments.length,
-			batches: manifest.importBatches.length
-		};
-	} finally {
-		perfEnd('restore:apply', apply);
-	}
+	return {
+		notes: manifest.notes.length,
+		attachments: attachments.length,
+		batches: manifest.importBatches.length
+	};
 }
 
 export async function restoreBackup(file: File): Promise<RestoreResult> {

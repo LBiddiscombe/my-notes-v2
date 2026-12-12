@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,26 +33,21 @@ test('work profile baseline', async ({ page }) => {
 	await installPerfObserver(page);
 	const session = await createSession(page);
 
+	// Setup only: restore the dataset once so the read-only scenarios have data.
+	// Backup and restore are intentionally not measured; they are maintenance
+	// actions, not daily interactions.
 	await page.goto('/settings/backup?perf=1');
 	await expect(page.getByRole('heading', { name: 'Backup & restore' })).toBeVisible();
 
-	await measure(
-		page,
-		session,
-		'restore-work-backup',
-		async () => {
-			page.once('dialog', (dialog) => void dialog.accept());
-			const downloadPromise = page.waitForEvent('download');
-			await page.setInputFiles('#restore-backup', dataset.zipPath);
-			const download = await downloadPromise;
-			await download.path();
-			await download.delete();
-			await expect(
-				page.getByText(new RegExp(`Restored ${dataset.counts.notes} notes`)).first()
-			).toBeVisible({ timeout: 120_000 });
-		},
-		{ cdp: true }
-	);
+	page.once('dialog', (dialog) => void dialog.accept());
+	const restoreDownload = page.waitForEvent('download');
+	await page.setInputFiles('#restore-backup', dataset.zipPath);
+	const preRestoreBackup = await restoreDownload;
+	await preRestoreBackup.path();
+	await preRestoreBackup.delete();
+	await expect(
+		page.getByText(new RegExp(`Restored ${dataset.counts.notes} notes`)).first()
+	).toBeVisible({ timeout: 120_000 });
 
 	for (let run = 1; run <= runs; run += 1) {
 		await measure(
@@ -70,6 +64,7 @@ test('work profile baseline', async ({ page }) => {
 
 		await page.goto('/settings?perf=1');
 		await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+		await expect(page.locator('[data-library-ready="true"]')).toBeVisible();
 
 		await measure(
 			page,
@@ -79,7 +74,9 @@ test('work profile baseline', async ({ page }) => {
 				await openPalette(page);
 				const dialog = page.getByRole('dialog', { name: 'Search notes' });
 				await dialog.getByPlaceholder('Search all notes…').fill('chicken');
-				await expect(dialog.locator('ul li').first()).toBeVisible();
+				await expect(
+					dialog.locator('li button').filter({ hasText: 'Chicken' }).first()
+				).toBeVisible();
 			},
 			{ cdp: true, run }
 		);
@@ -93,7 +90,7 @@ test('work profile baseline', async ({ page }) => {
 				const input = dialog.getByPlaceholder('Search all notes…');
 				await input.fill('');
 				await input.fill('dinner');
-				await expect(dialog.locator('ul li').first()).toBeVisible();
+				await expect(dialog.getByText('Weeknight Dinners').first()).toBeVisible();
 			},
 			{ cdp: true, run }
 		);
@@ -158,26 +155,6 @@ test('work profile baseline', async ({ page }) => {
 			{ cdp: false, run }
 		);
 	}
-
-	await page.goto('/settings/backup?perf=1');
-	await expect(page.getByRole('heading', { name: 'Backup & restore' })).toBeVisible();
-
-	const backupDetail: Record<string, number | string> = {};
-	await measure(
-		page,
-		session,
-		'backup-export',
-		async () => {
-			const downloadPromise = page.waitForEvent('download');
-			await page.getByRole('button', { name: 'Download backup' }).click();
-			const download = await downloadPromise;
-			const downloadPath = await download.path();
-			const size = downloadPath ? fs.statSync(downloadPath).size : 0;
-			await download.delete();
-			backupDetail.zipBytes = size;
-		},
-		{ cdp: true, detail: backupDetail }
-	);
 
 	await page.goto(`/notes/${dataset.longestPage.slug}?perf=1`);
 	await expect(page.locator('.cm-content')).toBeVisible();

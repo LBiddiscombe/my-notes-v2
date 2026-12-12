@@ -30,7 +30,8 @@ The harness:
 1. Starts the Vite dev server on port 4174.
 2. Opens Chromium at 1440×900.
 3. Restores `datasets/work-20261212/v2-backup.zip` once through the real
-   Settings → Backup & restore flow.
+   Settings → Backup & restore flow. This is setup only, not a measured
+   scenario.
 4. Runs the scenarios against that dataset.
 5. Writes results to `perf/results/<timestamp>/`.
 
@@ -42,8 +43,7 @@ Override the dataset with `PERF_DATASET=/path/to/backup.zip`.
 - **Long tasks** via a `PerformanceObserver` installed before load.
 - **Opt-in app measures** from `src/lib/utils/perf.ts`:
   `library:read`, `library:snapshot`, `search:run`, `tasks:collect`,
-  `tags:summarise`, `backlinks:scan`, `editor:save`, `backup:create`,
-  `restore:prepare`, `restore:apply`.
+  `tags:summarise`, `backlinks:scan`, `editor:save`.
 - **CDP deltas** where the page does not navigate: `TaskDuration`,
   `ScriptDuration`, `LayoutDuration`, `RecalcStyleDuration`, plus
   `JSHeapUsedSize`.
@@ -52,7 +52,6 @@ The app marks exist only in dev and only when the URL has `?perf=1`.
 
 ## Scenarios
 
-- `restore-work-backup`
 - `notes-list`
 - `search-cold` (from Settings, so Note Syntax is cold)
 - `search-warm`
@@ -61,8 +60,10 @@ The app marks exist only in dev and only when the URL has `?perf=1`.
 - `journal-heavy`
 - `note-longest`
 - `backlinks-hub`
-- `backup-export`
 - `typing-save`
+
+Backup and restore are deliberately excluded. They are maintenance actions,
+not daily interactions.
 
 The dataset reader picks the longest Page Note, the heaviest Journal day and
 the most-linked hub Note directly from the backup manifest.
@@ -82,8 +83,8 @@ written reports only if they are small and worth keeping.
 
 - The harness runs the dev server, not a production build. It is for local
   before/after comparisons on one machine.
-- The restore scenario downloads the automatic pre-restore backup; the harness
-  deletes it after the run.
+- Dataset setup still downloads the automatic pre-restore backup; the harness
+  deletes it after the restore. That restore is not timed or reported.
 - The `typing-save` scenario mutates the longest Note. It runs once, after the
   read-only scenarios.
 - Tasks-view numbers drift if the dataset's `today` no longer matches the
