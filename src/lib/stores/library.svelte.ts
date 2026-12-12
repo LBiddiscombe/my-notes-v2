@@ -3,7 +3,7 @@ import { liveQuery } from 'dexie';
 import { db } from '#lib/db/db';
 import { readNote, type NoteSyntax } from '#lib/noteSyntax';
 import type { Note } from '#lib/types';
-import { perfEnd, perfStart } from '#lib/utils/perf';
+import { perfEnd, perfMark, perfStart } from '#lib/utils/perf';
 import {
 	activeNotesOf,
 	bookmarksOf,
@@ -18,10 +18,12 @@ import {
 const state = $state<{
 	notes: Note[];
 	loading: boolean;
+	warm: boolean;
 	error?: string;
 }>({
 	notes: [],
-	loading: true
+	loading: true,
+	warm: false
 });
 
 let started = false;
@@ -51,12 +53,63 @@ function syntaxFor(note: Note): NoteSyntax {
 	return syntax;
 }
 
+/**
+ * Parses the library in the background, a few milliseconds at a time, so the
+ * first search, Tags page or Tasks view does not pay the whole cost at once.
+ * Idle callbacks yield to typing and navigation, and each slice stays well
+ * under one frame budget.
+ */
+const WARM_SLICE_MS = 6;
+
+let warmGeneration = 0;
+
+function scheduleWarm(notes: Note[]): void {
+	if (!browser) return;
+
+	const generation = ++warmGeneration;
+	let index = 0;
+
+	const step = (deadline?: IdleDeadline) => {
+		if (generation !== warmGeneration) return;
+
+		const until =
+			performance.now() + Math.min(deadline?.timeRemaining() ?? WARM_SLICE_MS, WARM_SLICE_MS);
+
+		while (index < notes.length && performance.now() < until) {
+			syntaxFor(notes[index]);
+			index += 1;
+		}
+
+		if (index >= notes.length) {
+			state.warm = true;
+			perfMark('library:warm');
+			return;
+		}
+
+		requestIdleStep(step);
+	};
+
+	requestIdleStep(step);
+}
+
+function requestIdleStep(step: (deadline?: IdleDeadline) => void): void {
+	if (typeof window.requestIdleCallback === 'function') {
+		window.requestIdleCallback(step);
+		return;
+	}
+
+	setTimeout(() => step(), 0);
+}
+
 export const library = {
 	get notes() {
 		return state.notes;
 	},
 	get loading() {
 		return state.loading;
+	},
+	get warm() {
+		return state.warm;
 	},
 	get error() {
 		return state.error;
@@ -108,8 +161,10 @@ export function startLibrary(): void {
 			const snapshot = perfStart('library:snapshot');
 			state.notes = [...notes].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
 			state.loading = false;
+			state.warm = false;
 			state.error = undefined;
 			pruneSyntaxCache(state.notes);
+			scheduleWarm(state.notes);
 			perfEnd('library:snapshot', snapshot);
 		},
 		error: (error) => {

@@ -97,6 +97,29 @@ test('work profile baseline', async ({ page }) => {
 
 		await page.keyboard.press('Escape');
 
+		// Steady state: after the background warm-up has finished, the first
+		// search in a fresh session should be as fast as a repeat search.
+		await page.goto('/settings?perf=1');
+		await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+		await expect(page.locator('[data-library-warm="true"]')).toBeVisible({ timeout: 30_000 });
+
+		await measure(
+			page,
+			session,
+			'search-after-warmup',
+			async () => {
+				await openPalette(page);
+				const dialog = page.getByRole('dialog', { name: 'Search notes' });
+				await dialog.getByPlaceholder('Search all notes…').fill('chicken');
+				await expect(
+					dialog.locator('li button').filter({ hasText: 'Chicken' }).first()
+				).toBeVisible();
+			},
+			{ cdp: true, run }
+		);
+
+		await page.keyboard.press('Escape');
+
 		await measure(
 			page,
 			session,

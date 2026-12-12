@@ -55,6 +55,7 @@ The app marks exist only in dev and only when the URL has `?perf=1`.
 - `notes-list`
 - `search-cold` (from Settings, so Note Syntax is cold)
 - `search-warm`
+- `search-after-warmup` (first search after the background warm-up finishes)
 - `tag-dominant` (`#weeknight`)
 - `tasks-today`
 - `journal-heavy`
@@ -83,6 +84,8 @@ written reports only if they are small and worth keeping.
 
 - The harness runs the dev server, not a production build. It is for local
   before/after comparisons on one machine.
+- Every fresh page load in dev has a ~180ms boot task (module evaluation and
+  hydration). It is a floor under the navigation scenarios and not app work.
 - Dataset setup still downloads the automatic pre-restore backup; the harness
   deletes it after the restore. That restore is not timed or reported.
 - The `typing-save` scenario mutates the longest Note. It runs once, after the

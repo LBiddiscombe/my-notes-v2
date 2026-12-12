@@ -43,6 +43,7 @@
 <div
 	class="app-shell flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible"
 	data-library-ready={library.loading ? 'false' : 'true'}
+	data-library-warm={import.meta.env.DEV ? (library.warm ? 'true' : 'false') : undefined}
 >
 	<aside
 		class="app-sidebar hidden w-72 shrink-0 border-r border-stone-200/80 md:block dark:border-stone-800/80 print:hidden"

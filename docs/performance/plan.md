@@ -98,11 +98,17 @@ test is added, use generous thresholds and a small profile.
 
 - `liveQuery(() => db.notes.toArray())` re-reads and sorts the whole library on
   every Note write.
-- `getBacklinks` re-parses every active Note on each call.
-- First search, Tasks and Tags parses every Note and fills the syntax cache.
+- ~~`getBacklinks` re-parses every active Note on each call.~~ Fixed: skipped by
+  a path prefilter and shared cache.
+- ~~First search, Tasks and Tags parses every Note and fills the syntax cache.~~
+  Mitigated: the cache is warmed in idle slices after the snapshot.
 - The editor parses `readNote(markdown)` on every keystroke.
 - The Notes list renders all Page Notes with excerpts.
 - The Journal calendar and day rendering.
+
+## Results so far
+
+See `results.md` for the baseline, the two fixes, and what is left.
 
 ## Deliverables
 
@@ -110,4 +116,5 @@ test is added, use generous thresholds and a small profile.
 - `perf/results/<timestamp>/metrics.json` and `summary.md` (ignored).
 - A short baseline report with environment, p50/p95, long tasks and heap.
 - A ranked findings list with evidence and proposed fixes.
-- No production behaviour changes beyond opt-in, dev-only marks.
+- Instrumentation stays opt-in and dev-only; production changes are deliberate
+  fixes with before/after numbers.
