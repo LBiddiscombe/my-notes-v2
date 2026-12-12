@@ -15,6 +15,9 @@ node_modules
 .DS_Store
 Thumbs.db
 
+# Local experiment data (synthetic libraries, stats reports)
+/datasets/
+
 # Env
 .env
 .env.*
