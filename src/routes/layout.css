@@ -26,11 +26,11 @@
 	--list-max-width: 56rem;
 }
 
-/* On very wide displays the pane can afford a column twice as wide; laptops and
-   ordinary desktop monitors keep the original measure. */
+/* On very wide displays the pane can afford a wider writing column and list
+   area; laptops and ordinary desktop monitors keep the original measure. */
 @media (min-width: 128rem) {
 	:root {
-		--content-max-width: 104rem;
+		--content-max-width: 80rem;
 		--list-max-width: 104rem;
 	}
 }
