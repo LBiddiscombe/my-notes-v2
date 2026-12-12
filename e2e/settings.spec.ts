@@ -28,6 +28,7 @@ test('fresh install shows storage status, no backup and the reminder', async ({ 
 	await expect(page.getByText(/persistent|best effort|does not expose/).first()).toBeVisible();
 	await expect(page.getByText('No full backup yet.')).toBeVisible();
 	await expect(page.getByText(/There has been no full backup/)).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Open stats' })).toBeVisible();
 
 	await page.goto('/notes');
 	await expect(page.getByRole('link', { name: 'Back up your notes' })).toBeVisible();
@@ -56,4 +57,13 @@ test('a stale backup shows the reminder and a new backup clears it', async ({ pa
 
 	await page.goto('/notes');
 	await expect(page.getByRole('link', { name: 'Back up your notes' })).toHaveCount(0);
+});
+
+test('library stats reports aggregate counts without Note content', async ({ page }) => {
+	await page.goto('/settings/stats');
+	await expect(page.getByRole('heading', { name: 'Library stats' })).toBeVisible();
+	await expect(page.getByText('Note sizes')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Copy JSON' })).toBeEnabled();
+	await expect(page.getByText('Getting Started')).toHaveCount(0);
+	await expect(page.getByText('Kitchen Sink')).toHaveCount(0);
 });

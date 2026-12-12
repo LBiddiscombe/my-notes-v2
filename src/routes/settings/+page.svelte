@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { formatDistanceToNow } from 'date-fns';
 	import {
+		ChartBar,
 		DatabaseBackup,
 		Download,
 		FileUp,
@@ -346,6 +347,30 @@
 					</span>
 				</div>
 			{/if}
+		</section>
+
+		<section
+			class="mt-3 rounded-2xl border border-stone-200/80 bg-white/40 p-5 dark:border-stone-800 dark:bg-stone-900/20"
+		>
+			<div class="flex flex-wrap items-start justify-between gap-4">
+				<div class="min-w-0">
+					<div class="flex items-center gap-2 text-sm font-medium">
+						<ChartBar size={16} strokeWidth={1.7} class="text-stone-400" />
+						Library stats
+					</div>
+					<p class="mt-2 max-w-xl text-sm leading-relaxed text-stone-500 dark:text-stone-400">
+						Aggregate counts and sizes for support and performance work. Reports never include note
+						text, titles, tag names, link targets or attachment filenames.
+					</p>
+				</div>
+				<a
+					href={resolve('/settings/stats')}
+					class="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 px-3 py-2 text-xs font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+				>
+					<ChartBar size={14} strokeWidth={1.8} />
+					Open stats
+				</a>
+			</div>
 		</section>
 	</div>
 </div>
