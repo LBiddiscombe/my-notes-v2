@@ -129,7 +129,7 @@
 		</button>
 	</div>
 
-	<nav class="mt-4 px-2" aria-label="Main">
+	<nav class="sidebar-nav mt-4 min-h-0 flex-1 overflow-y-auto px-2" aria-label="Main">
 		<ul class="space-y-0.5">
 			{#each navItems as item (item.href)}
 				<li>

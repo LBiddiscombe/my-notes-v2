@@ -199,7 +199,7 @@
 	<div
 		class="sticky top-0 z-20 border-b border-stone-200/80 bg-stone-50/90 px-4 py-2 backdrop-blur dark:border-stone-800/80 dark:bg-stone-950/90 print:hidden"
 	>
-		<div class="mx-auto flex max-w-[52rem] items-center justify-between">
+		<div class="mx-auto flex max-w-[var(--content-max-width)] items-center justify-between">
 			<div class="flex items-center gap-2 text-sm font-semibold tracking-tight">
 				<CalendarDays size={16} strokeWidth={1.8} class="text-stone-400" />
 				Journal
@@ -214,7 +214,7 @@
 	</div>
 
 	{#if library.loading}
-		<div class="mx-auto max-w-[52rem] px-4 py-8 text-sm text-stone-400">Loading journal…</div>
+		<div class="mx-auto max-w-[var(--content-max-width)] px-4 py-8 text-sm text-stone-400">Loading journal…</div>
 	{:else}
 		<div class="pb-32 print:pb-0">
 			{#each days as date (date)}

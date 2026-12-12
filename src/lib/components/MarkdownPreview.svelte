@@ -161,7 +161,7 @@
 
 <div
 	bind:this={container}
-	class="markdown-body mx-auto max-w-[52rem] pb-8"
+	class="markdown-body mx-auto max-w-[var(--content-max-width)] pb-8"
 	onclick={handleClick}
 	role="presentation"
 >
@@ -180,7 +180,7 @@
 
 {#if repairError}
 	<p
-		class="mx-auto mt-2 max-w-[52rem] px-4 text-xs text-red-600 dark:text-red-300"
+		class="mx-auto mt-2 max-w-[var(--content-max-width)] px-4 text-xs text-red-600 dark:text-red-300"
 		aria-live="polite"
 	>
 		Could not replace the attachment: {repairError}

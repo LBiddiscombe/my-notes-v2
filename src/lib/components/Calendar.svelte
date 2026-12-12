@@ -80,7 +80,7 @@
 			<a
 				href={resolve('/journal/[date]', { date })}
 				onclick={() => onNavigate?.()}
-				class="relative grid h-7 place-items-center rounded-md text-[11px] transition {date ===
+				class="calendar-day relative grid h-7 place-items-center rounded-md text-[11px] transition {date ===
 				selectedDate
 					? 'bg-stone-900 font-semibold text-stone-50 dark:bg-stone-100 dark:text-stone-900'
 					: isToday(day)

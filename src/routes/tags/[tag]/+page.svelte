@@ -54,7 +54,7 @@
 </svelte:head>
 
 <div class="h-full overflow-y-auto">
-	<div class="mx-auto max-w-4xl px-5 py-8 sm:px-8 sm:py-10">
+	<div class="mx-auto max-w-[var(--list-max-width)] px-5 py-8 sm:px-8 sm:py-10">
 		<a
 			href={resolve('/tags')}
 			class="text-xs text-stone-400 transition hover:text-stone-700 dark:hover:text-stone-200"

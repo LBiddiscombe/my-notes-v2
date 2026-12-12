@@ -108,7 +108,7 @@
 </svelte:head>
 
 <div class="h-full overflow-y-auto">
-	<div class="mx-auto max-w-4xl px-5 py-8 sm:px-8 sm:py-10">
+	<div class="mx-auto max-w-[var(--list-max-width)] px-5 py-8 sm:px-8 sm:py-10">
 		<div>
 			<p class="text-[11px] font-semibold tracking-[0.16em] text-stone-400 uppercase">Library</p>
 			<h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight">Tags</h1>

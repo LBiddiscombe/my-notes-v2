@@ -17,6 +17,22 @@
 	--editor-selection: rgb(59 130 246 / 0.28);
 	--editor-border: #d6d3d1;
 	--editor-muted: #78716c;
+
+	/* The writing column: shared by the editor, journal and Read-only Render so
+	   switching surfaces never changes the line length. */
+	--content-max-width: 52rem;
+
+	/* Library lists (Notes, Tasks, Bookmarks, Tags, Trash) share one column. */
+	--list-max-width: 56rem;
+}
+
+/* On very wide displays the pane can afford a column twice as wide; laptops and
+   ordinary desktop monitors keep the original measure. */
+@media (min-width: 128rem) {
+	:root {
+		--content-max-width: 104rem;
+		--list-max-width: 104rem;
+	}
 }
 
 :root[data-theme='dark'] {
@@ -128,8 +144,28 @@ body {
 	contain-intrinsic-size: 366px;
 }
 
-/* On short laptop screens the calendar would squeeze the sidebar lists to nothing. */
-@media (max-height: 780px) {
+/* Short laptop screens tighten the sidebar spacing so the calendar still fits.
+   The navigation scrolls if it is ever squeezed rather than clipping content. */
+@media (max-height: 820px) {
+	.sidebar-nav {
+		margin-top: 0.75rem;
+	}
+
+	.sidebar-nav a {
+		padding-block: 0.375rem;
+	}
+
+	.sidebar-calendar > div {
+		margin-top: 0.5rem;
+	}
+
+	.sidebar-calendar .calendar-day {
+		height: 1.5rem;
+	}
+}
+
+/* Below this there is genuinely no room for the calendar. */
+@media (max-height: 640px) {
 	.sidebar-calendar {
 		display: none;
 	}

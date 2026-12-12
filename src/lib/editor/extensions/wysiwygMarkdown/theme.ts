@@ -21,7 +21,7 @@ export const theme = EditorView.theme({
 	},
 
 	'.cm-content': {
-		maxWidth: '52rem',
+		maxWidth: 'var(--content-max-width)',
 		width: '100%',
 		margin: '0 auto',
 		padding: '0 1rem 30vh'

@@ -231,7 +231,7 @@
 	class:journal-day-active={active}
 	class:journal-day-printing={printMarkdown !== null}
 >
-	<header class="mx-auto flex max-w-[52rem] items-start justify-between gap-3 px-4 pt-6 pb-2">
+	<header class="mx-auto flex max-w-[var(--content-max-width)] items-start justify-between gap-3 px-4 pt-6 pb-2">
 		<div class="flex min-w-0 flex-wrap items-center gap-2">
 			<button type="button" class="min-w-0 text-left" onclick={() => onactivate()}>
 				<p class="text-[10px] font-semibold tracking-[0.16em] text-stone-400 uppercase">
@@ -336,7 +336,7 @@
 			<MarkdownPreview markdown={note.markdown} onchange={handlePreviewChange} />
 		</div>
 	{:else}
-		<div class="journal-day-body mx-auto max-w-[52rem] px-4 pb-8">
+		<div class="journal-day-body mx-auto max-w-[var(--content-max-width)] px-4 pb-8">
 			<button
 				type="button"
 				class="min-h-64 w-full rounded-lg border border-dashed border-stone-200 px-3 text-left text-sm text-stone-400 transition hover:border-stone-300 hover:bg-stone-100/50 hover:text-stone-600 dark:border-stone-800 dark:hover:border-stone-700 dark:hover:bg-stone-900/60 dark:hover:text-stone-300"

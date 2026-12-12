@@ -233,7 +233,7 @@
 	<header
 		class="shrink-0 border-b border-stone-200/80 bg-white/60 px-4 py-2.5 backdrop-blur sm:px-6 dark:border-stone-800/80 dark:bg-stone-950/60 print:hidden"
 	>
-		<div class="mx-auto flex max-w-[52rem] items-center justify-between gap-4">
+		<div class="mx-auto flex max-w-[var(--content-max-width)] items-center justify-between gap-4">
 			<div class="min-w-0">
 				<nav class="flex min-w-0 items-center gap-1.5 text-[11px] text-stone-400">
 					<a
@@ -334,7 +334,7 @@
 			class="shrink-0 border-t border-stone-200/80 bg-white/50 px-4 py-3 dark:border-stone-800/80 dark:bg-stone-950/40 print:hidden"
 			aria-label="Backlinks"
 		>
-			<div class="mx-auto max-w-[52rem]">
+			<div class="mx-auto max-w-[var(--content-max-width)]">
 				<h2 class="text-[10px] font-semibold tracking-[0.16em] text-stone-400 uppercase">
 					Backlinks
 					<span class="ml-1 font-normal tracking-normal normal-case">{backlinks.length}</span>
