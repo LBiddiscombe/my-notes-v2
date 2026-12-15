@@ -71,7 +71,7 @@
 			<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 				<a
 					{href}
-					class="text-sm leading-relaxed transition hover:underline hover:underline-offset-2 {task.checked
+					class="min-w-0 text-sm leading-relaxed wrap-anywhere transition hover:underline hover:underline-offset-2 {task.checked
 						? 'text-stone-400 line-through dark:text-stone-500'
 						: 'text-stone-800 dark:text-stone-100'}"
 				>

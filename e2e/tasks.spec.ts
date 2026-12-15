@@ -317,6 +317,33 @@ test('@ on a task line adds a Due Date, including a custom date', async ({ page 
 	expect(markdown?.trimEnd()).toMatch(/@due\(2026-12-20\)$/);
 });
 
+test('long unbroken task text wraps inside its task row', async ({ page }) => {
+	const longUrl = `https://example.com/${'a'.repeat(220)}`;
+	await addJournalTasks(page, todayISO(), `- [ ] ${longUrl}`);
+	await page.goto('/tasks');
+
+	const row = page.locator('main li').filter({ hasText: 'https://example.com' });
+	await expect(row).toBeVisible();
+	const metrics = await row.evaluate((element) => {
+		const link = [...element.querySelectorAll('a')].find((candidate) =>
+			candidate.textContent?.includes('https://example.com')
+		);
+		if (!link) return null;
+		const rowRect = element.getBoundingClientRect();
+		const linkRect = link.getBoundingClientRect();
+		return {
+			overflow: element.scrollWidth > element.clientWidth,
+			withinRow: linkRect.right <= rowRect.right,
+			wrapped: linkRect.height > 28
+		};
+	});
+
+	expect(metrics).not.toBeNull();
+	expect(metrics!.overflow).toBe(false);
+	expect(metrics!.withinRow).toBe(true);
+	expect(metrics!.wrapped).toBe(true);
+});
+
 test('@ outside a task line no longer opens the Internal Link picker', async ({ page }) => {
 	await page.goto('/notes');
 	await page.getByRole('button', { name: 'New Note' }).first().click();
