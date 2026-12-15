@@ -51,8 +51,32 @@
 		}
 	}
 
+	function wrapTaskContent(root: HTMLElement) {
+		for (const item of root.querySelectorAll<HTMLLIElement>('li')) {
+			const checkbox = item.querySelector<HTMLInputElement>(':scope > input[type="checkbox"]');
+			if (!checkbox) continue;
+
+			// Keep the text (and inline chips) in one grid column beside the
+			// checkbox, leaving nested lists as their own grid rows.
+			const content = document.createElement('span');
+			content.className = 'md-task-content';
+			let node = checkbox.nextSibling;
+			while (node) {
+				const next = node.nextSibling;
+				if (node instanceof Element && (node.tagName === 'UL' || node.tagName === 'OL')) {
+					node = next;
+					continue;
+				}
+				content.append(node);
+				node = next;
+			}
+			checkbox.after(content);
+		}
+	}
+
 	function decorate(source: string) {
 		if (!container) return;
+		wrapTaskContent(container);
 
 		for (const codeBlock of container.querySelectorAll<HTMLElement>(
 			'pre > code.language-mermaid'

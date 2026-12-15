@@ -189,6 +189,40 @@ test('alt-arrow moves list subtrees among siblings and renumbers', async ({ page
 	);
 });
 
+test('Tab nests an ordered list item one level and Shift-Tab dedents it', async ({ page }) => {
+	await setup(page, '1. one\n2. two\n3. three');
+	await page.locator('.cm-line').filter({ hasText: '2. two' }).click();
+	await page.keyboard.press('Tab');
+	await page.waitForTimeout(650);
+	expect(await savedMarkdown(page)).toBe('1. one\n   1. two\n2. three');
+
+	await page.keyboard.press('Shift+Tab');
+	await page.waitForTimeout(650);
+	expect(await savedMarkdown(page)).toBe('1. one\n2. two\n3. three');
+});
+
+test('ordered list text indents one 26px step per nesting level', async ({ page }) => {
+	await page.setViewportSize({ width: 900, height: 900 });
+	await setup(page, '1. one\n   1. two\n      1. three\n         1. four');
+	const xs: number[] = [];
+	for (let index = 0; index < 4; index += 1) {
+		xs.push(
+			await page
+				.locator('.cm-line')
+				.nth(index)
+				.evaluate((element) => {
+					const spans = [...element.querySelectorAll('span.font-body')];
+					const last = spans[spans.length - 1]?.getBoundingClientRect();
+					return last ? Math.round(last.x) : 0;
+				})
+		);
+	}
+
+	for (let index = 1; index < xs.length; index += 1) {
+		expect(Math.abs(xs[index] - xs[index - 1] - 26)).toBeLessThanOrEqual(1);
+	}
+});
+
 test('read-only render uses hierarchical ordered-list counters', async ({ page }) => {
 	const yesterday = shiftDate(todayISO(), -1);
 	await page.goto('/journal');
@@ -206,11 +240,13 @@ test('read-only render uses hierarchical ordered-list counters', async ({ page }
 		return {
 			listStyle: getComputedStyle(ol).listStyleType,
 			content: before.content,
-			position: before.position
+			position: before.position,
+			right: before.right
 		};
 	});
 	expect(styles).not.toBeNull();
 	expect(styles!.listStyle).toBe('none');
 	expect(styles!.content).toContain('counters(ordered-list-item');
 	expect(styles!.position).toBe('absolute');
+	expect(styles!.right).not.toBe('auto');
 });

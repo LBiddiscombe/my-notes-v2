@@ -210,6 +210,11 @@ const highlighting: MarkedExtension = {
 			const className = language ? ` class="language-${escapeHtml(language)}"` : '';
 			const body = code.highlighted ?? (token.escaped ? token.text : escapeHtml(token.text));
 			return `<pre><code${className}>${body}</code></pre>\n`;
+		},
+		checkbox(token: Tokens.Checkbox) {
+			// Keep the gap via CSS margin so there is no soft wrap opportunity
+			// between the checkbox and a long unbroken first word.
+			return `<input ${token.checked ? 'checked="" ' : ''}disabled="" type="checkbox">`;
 		}
 	}
 };

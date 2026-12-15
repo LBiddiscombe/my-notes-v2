@@ -123,6 +123,32 @@ body {
 
 .cm-line .cm-ordered {
 	margin-left: 0.75rem;
+	margin-right: 0.25rem;
+	color: var(--editor-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.cm-line .cm-ordered-widget {
+	display: inline-block;
+	width: var(--cm-list-label-width);
+	white-space: nowrap;
+	text-indent: 0;
+}
+
+/* Inline chips are inline-blocks, so they must not inherit the line's hanging
+   text-indent. */
+.cm-line .md-task-date {
+	text-indent: 0;
+}
+
+/* Let long unbroken task text start beside the checkbox instead of moving the
+   whole word to the next line. */
+.cm-editor .cm-line {
+	overflow-wrap: anywhere;
+}
+
+.cm-line .cm-break-token {
+	word-break: break-all;
 }
 
 /* Editor links are editable text; the hand only appears while Cmd/Ctrl is held. */

@@ -61,6 +61,43 @@ test('the windowed journal has one live editor and read-only neighbours', async 
 	);
 });
 
+test('wrapped nested list text hangs under the first line content', async ({ page }) => {
+	await page.setViewportSize({ width: 800, height: 900 });
+	await page.goto('/journal');
+	const editor = page.locator('.cm-content');
+	await expect(editor).toBeVisible();
+	await editor.click();
+	const long =
+		'This is a very long nested list description that should wrap onto several lines so the continuation text aligns under the content.';
+	await page.keyboard.insertText(
+		[`1. First ${long}`, '2. Second', '3. Third', '4. Fourth', `   1. Child ${long}`].join('\n')
+	);
+	await page.waitForTimeout(200);
+
+	const line = page.locator('.cm-line').filter({ hasText: 'Child' });
+	const rows = await line.evaluate((element) => {
+		const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+		const byLine = new Map<number, number>();
+		let node = walker.nextNode();
+		while (node) {
+			if (/Child/.test(node.textContent ?? '')) {
+				const range = document.createRange();
+				range.selectNodeContents(node);
+				for (const rect of [...range.getClientRects()]) {
+					if (rect.width < 2) continue;
+					const y = Math.round(rect.y);
+					byLine.set(y, Math.min(byLine.get(y) ?? Infinity, Math.round(rect.x)));
+				}
+			}
+			node = walker.nextNode();
+		}
+		return [...byLine.entries()].sort((a, b) => a[0] - b[0]).map(([, x]) => x);
+	});
+
+	expect(rows.length).toBeGreaterThan(1);
+	for (const x of rows.slice(1)) expect(Math.abs(x - rows[0])).toBeLessThanOrEqual(1);
+});
+
 test('clicking a later day keeps the clicked content in place', async ({ page }) => {
 	const today = todayISO();
 	const later = shiftDate(today, 3);

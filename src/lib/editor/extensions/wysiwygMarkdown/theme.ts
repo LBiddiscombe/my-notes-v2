@@ -114,10 +114,13 @@ export const theme = EditorView.theme({
 		}
 	},
 
-	// Match the read-only list step (26px per level), subtracting the source
-	// indentation already rendered before the marker.
-	'.cm-line.cm-list-depth': {
-		paddingLeft: 'calc(0.25rem + var(--cm-list-depth) * 1.625em - var(--cm-list-indent) * 0.278em)'
+	// Match the read-only list step (26px per level). Wrapped lines hang under
+	// the text after the marker; a negative text indent keeps the first line's
+	// raw indentation and marker at the existing edge.
+	'.cm-line.cm-list-line': {
+		paddingLeft:
+			'var(--cm-list-pad, calc(0.25rem + var(--cm-list-depth) * 1.625em + var(--cm-list-hang)))',
+		textIndent: 'calc(var(--cm-list-indent) * -0.278em - var(--cm-list-hang))'
 	},
 
 	// Rendered block HTML keeps normal whitespace; CodeMirror's break-spaces

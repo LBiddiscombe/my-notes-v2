@@ -22,6 +22,7 @@ const hiddenMark = Decoration.mark({ class: 'sr-only' });
 const strike = Decoration.mark({ class: 'line-through' });
 const bullet = Decoration.mark({ class: 'cm-bullet' });
 const ordered = Decoration.mark({ class: 'cm-ordered' });
+const breakToken = Decoration.mark({ class: 'cm-break-token' });
 const highlight = Decoration.mark({ class: 'md-mark' });
 
 function normalizeLinkLabel(label: string): string {
@@ -144,24 +145,62 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 				return false;
 			}
 
-			// ── Bullet / ordered list marks ───────────────────────────────
+			// ── List line hanging indent ──────────────────────────────────
+			// Wrapped lines start at the content edge after the marker, while the
+			// first line keeps its raw indentation and marker at the existing edge.
 			if (name === 'ListMark') {
 				const depth = listDepth(node.node);
-				if (depth > 0) {
-					const lineStart = state.doc.lineAt(node.from).from;
-					const leading = state.doc.sliceString(lineStart, node.from);
-					const indent = [...leading].reduce(
-						(sum, char) => sum + (char === '\t' ? 4 : char === ' ' ? 1 : 0),
-						0
-					);
+				const lineStart = state.doc.lineAt(node.from).from;
+				const leading = state.doc.sliceString(lineStart, node.from);
+				const indent = [...leading].reduce(
+					(sum, char) => sum + (char === '\t' ? 4 : char === ' ' ? 1 : 0),
+					0
+				);
+				const item = node.node.parent;
+				const ordered = node.matchContext(['OrderedList', 'ListItem']);
+				const task = item?.getChild('Task') != null;
 
+				let hang = 'calc(2.125rem - 0.333em)';
+				let labelWidth: string | undefined;
+
+				if (ordered) {
+					const info = orderedListMarkInfo(node.node, state.sliceDoc(node.from, node.to));
+					if (info) {
+						// Match the tabular figure widths used by the read-only markers.
+						const digits = (info.label.match(/\d/g) ?? []).length;
+						const other = info.label.length - digits;
+						labelWidth = `${(digits * 0.633 + other * 0.211).toFixed(3)}em`;
+						hang = `calc(1.25rem + ${labelWidth})`;
+					}
+				} else if (task) {
+					hang = '2rem';
+				}
+
+				const style = [
+					`--cm-list-depth:${depth}`,
+					`--cm-list-indent:${indent}`,
+					`--cm-list-hang:${hang}`,
+					...(labelWidth
+						? [
+								`--cm-list-label-width:${labelWidth}`,
+								`--cm-list-pad:calc(0.25rem + ${((depth + 1) * 1.625).toFixed(3)}em)`
+							]
+						: [])
+				].join(';');
+
+				widgets.push(
+					Decoration.line({
+						attributes: { class: 'cm-list-line', style }
+					}).range(lineStart)
+				);
+
+				// Long unbroken tokens in a list item need break-all so they
+				// start beside the marker instead of moving to the next line.
+				const line = state.doc.lineAt(node.from);
+				const longToken = /\S{32,}/g;
+				for (let match = longToken.exec(line.text); match; match = longToken.exec(line.text)) {
 					widgets.push(
-						Decoration.line({
-							attributes: {
-								class: 'cm-list-depth',
-								style: `--cm-list-depth:${depth};--cm-list-indent:${indent}`
-							}
-						}).range(lineStart)
+						breakToken.range(line.from + match.index, line.from + match.index + match[0].length)
 					);
 				}
 			}

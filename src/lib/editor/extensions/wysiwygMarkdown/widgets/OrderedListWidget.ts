@@ -12,7 +12,7 @@ export class OrderedListWidget extends WidgetType {
 
 	toDOM(): HTMLElement {
 		const marker = document.createElement('span');
-		marker.className = 'cm-ordered';
+		marker.className = 'cm-ordered cm-ordered-widget';
 		marker.textContent = this.label;
 		return marker;
 	}

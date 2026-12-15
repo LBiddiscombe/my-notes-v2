@@ -47,7 +47,7 @@
 	font-size: 1rem;
 	line-height: 1.75;
 	color: var(--md-text);
-	overflow-wrap: break-word;
+	overflow-wrap: anywhere;
 }
 
 :root[data-theme='dark'] .markdown-body {
@@ -173,10 +173,8 @@
 
 .markdown-body ol > li::before {
 	position: absolute;
-	left: -1.625em;
-	width: 1.625em;
+	right: calc(100% + 0.25rem);
 	color: var(--md-muted);
-	text-align: right;
 	white-space: pre;
 	font-variant-numeric: tabular-nums;
 	content: counters(ordered-list-item, '.') '. ';
@@ -199,9 +197,28 @@
 	color: var(--md-muted);
 }
 
-/* Task items render a checkbox in place of the bullet, as the editor does. */
+/* Task items render a checkbox in place of the bullet, as the editor does.
+   Grid keeps the text beside the checkbox and lets long unbroken words wrap
+   inside the remaining column. */
 .markdown-body li:has(> input[type='checkbox']) {
+	display: grid;
+	grid-template-columns: 2rem minmax(0, 1fr);
+	align-items: baseline;
 	list-style: none;
+}
+
+.markdown-body li:has(> input[type='checkbox']) > input {
+	grid-column: 1;
+}
+
+.markdown-body li:has(> input[type='checkbox']) > .md-task-content {
+	grid-column: 2;
+	min-width: 0;
+}
+
+.markdown-body li:has(> input[type='checkbox']) > ul,
+.markdown-body li:has(> input[type='checkbox']) > ol {
+	grid-column: 1 / -1;
 }
 
 /* The outer task list needs no marker gutter; nested task lists keep their step. */
@@ -214,7 +231,7 @@
 	width: 1rem;
 	height: 1rem;
 	margin-left: 0.5rem;
-	margin-right: 0.25rem;
+	margin-right: 0.5rem;
 	border-radius: 0.25rem;
 	vertical-align: baseline;
 }

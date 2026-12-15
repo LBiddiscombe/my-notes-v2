@@ -1,5 +1,10 @@
 import type { KeyBinding } from '@codemirror/view';
-import { EditorSelection, type EditorState, type StateCommand } from '@codemirror/state';
+import {
+	EditorSelection,
+	countColumn,
+	type EditorState,
+	type StateCommand
+} from '@codemirror/state';
 import { syntaxTree } from '@codemirror/language';
 import type { SyntaxNode } from '@lezer/common';
 import { readNote, setTaskCompletedDate, toggleTask } from '#lib/noteSyntax';
@@ -241,10 +246,87 @@ const moveListItem = (direction: -1 | 1): StateCommand => {
 const moveListItemUp = moveListItem(-1);
 const moveListItemDown = moveListItem(1);
 
+function leadingWhitespace(text: string): string {
+	return /^[ \t]*/.exec(text)?.[0] ?? '';
+}
+
+function replaceLineIndent(line: ReturnType<EditorState['doc']['lineAt']>, columns: number) {
+	const leading = leadingWhitespace(line.text);
+	return {
+		from: line.from,
+		to: line.from + leading.length,
+		insert: ' '.repeat(columns)
+	};
+}
+
+const indentListItem: StateCommand = ({ state, dispatch }) => {
+	if (state.readOnly) return false;
+	if (state.selection.ranges.length !== 1 || !state.selection.main.empty) return false;
+
+	const range = state.selection.main;
+	const line = state.doc.lineAt(range.from);
+	const item = listItemAt(state, range.from);
+	if (!item || state.doc.lineAt(item.from).from !== line.from) return false;
+
+	const previous = item.prevSibling;
+	if (!previous || previous.name !== 'ListItem') return true;
+
+	const previousLine = state.doc.lineAt(previous.from);
+	const marker = previous.getChild('ListMark');
+	if (!marker) return false;
+
+	const markerEnd = marker.to - previousLine.from;
+	const gap = leadingWhitespace(previousLine.text.slice(markerEnd));
+	const targetColumns = countColumn(
+		previousLine.text.slice(0, markerEnd + gap.length),
+		state.tabSize
+	);
+	const currentColumns = countColumn(leadingWhitespace(line.text), state.tabSize);
+	if (targetColumns <= currentColumns) return true;
+
+	dispatch(
+		state.update({
+			changes: replaceLineIndent(line, targetColumns),
+			userEvent: 'input.indent',
+			scrollIntoView: true
+		})
+	);
+	return true;
+};
+
+const dedentListItem: StateCommand = ({ state, dispatch }) => {
+	if (state.readOnly) return false;
+	if (state.selection.ranges.length !== 1 || !state.selection.main.empty) return false;
+
+	const range = state.selection.main;
+	const line = state.doc.lineAt(range.from);
+	const item = listItemAt(state, range.from);
+	if (!item || state.doc.lineAt(item.from).from !== line.from) return false;
+
+	const parentItem = item.parent?.parent;
+	if (!parentItem || parentItem.name !== 'ListItem') return false;
+
+	const parentLine = state.doc.lineAt(parentItem.from);
+	const targetColumns = countColumn(leadingWhitespace(parentLine.text), state.tabSize);
+	const currentColumns = countColumn(leadingWhitespace(line.text), state.tabSize);
+	if (targetColumns >= currentColumns) return true;
+
+	dispatch(
+		state.update({
+			changes: replaceLineIndent(line, targetColumns),
+			userEvent: 'delete.dedent',
+			scrollIntoView: true
+		})
+	);
+	return true;
+};
+
 export const wysiwygKeymap: readonly KeyBinding[] = [
 	{ key: 'Mod-a', run: selectFencedCode },
 	{ key: 'Alt-ArrowUp', run: moveListItemUp },
 	{ key: 'Alt-ArrowDown', run: moveListItemDown },
+	{ key: 'Tab', run: indentListItem },
+	{ key: 'Shift-Tab', run: dedentListItem },
 	{ key: 'Mod-Enter', run: cycleListType },
 	{ key: 'Mod-b', run: cycleTextEmphasis }
 ];
