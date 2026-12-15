@@ -12,6 +12,7 @@ A local-first, browser-based note-taking app: WYSIWYG Markdown notes, a date-ord
 - [`docs/NOTE-SYNTAX-PLAN.md`](./docs/NOTE-SYNTAX-PLAN.md) — the planned migration to one Markdown read/write model.
 - [`docs/MARKDOWN-RENDERING-CHECKLIST.md`](./docs/MARKDOWN-RENDERING-CHECKLIST.md) — the feature-by-feature rendering review.
 - [`docs/RENDERING-PARITY-PLAN.md`](./docs/RENDERING-PARITY-PLAN.md) — how the editor and Read-only Render share one Rendering Contract.
+- [`docs/LIST-BEHAVIOUR.md`](./docs/LIST-BEHAVIOUR.md) — expected list numbering, indentation, reordering and wrapping behaviour, with review quirks for a future test suite.
 - [`docs/adr/`](./docs/adr) — the hard-to-reverse decisions:
   - Markdown canonical + CodeMirror editor.
   - Windowed journal with one live editor.
