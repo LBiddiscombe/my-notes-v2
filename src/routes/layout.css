@@ -70,6 +70,13 @@ body {
 	background: var(--editor-selection);
 }
 
+/* CodeMirror's unfocused selection is opaque grey, which hides the text under
+   the raised selection layer (e.g. while the context menu is open). Keep the
+   same tint whether the editor is focused or not. */
+.cm-editor .cm-selectionBackground {
+	background-color: var(--editor-selection) !important;
+}
+
 /* Code lines paint an opaque background over CodeMirror's selection layer.
    Raise the layer so selections stay visible inside code blocks. */
 .cm-editor .cm-selectionLayer {

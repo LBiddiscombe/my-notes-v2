@@ -96,10 +96,6 @@ export const theme = EditorView.theme({
 		}
 	},
 
-	'&.cm-focused .cm-selectionBackground, ::selection': {
-		backgroundColor: 'var(--editor-selection) !important'
-	},
-
 	'.cm-cursor': {
 		borderLeftColor: 'currentColor'
 	},
