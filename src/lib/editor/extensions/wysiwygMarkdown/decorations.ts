@@ -11,8 +11,10 @@ import {
 	TaskMarkerWidget,
 	LinkWidget,
 	SubSupWidget,
-	CopyCodeWidget
+	CopyCodeWidget,
+	OrderedListWidget
 } from './widgets';
+import { orderedListMarkInfo } from './orderedLists';
 
 // Decoration constants — created once, reused on every pass
 const hidden = Decoration.replace({});
@@ -176,13 +178,19 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 				widgets.push(bullet.range(node.from, node.to));
 			}
 
-			if (
-				name === 'ListMark' &&
-				node.matchContext(['OrderedList', 'ListItem']) &&
-				cursor.from !== node.from &&
-				cursor.from !== node.from + 1
-			) {
-				widgets.push(ordered.range(node.from, node.to));
+			if (name === 'ListMark' && node.matchContext(['OrderedList', 'ListItem'])) {
+				const info = orderedListMarkInfo(node.node, state.sliceDoc(node.from, node.to));
+				if (info) {
+					if (cursor.from >= node.from && cursor.from <= node.to) {
+						widgets.push(ordered.range(node.from, node.to));
+					} else {
+						widgets.push(
+							Decoration.replace({
+								widget: new OrderedListWidget(info.label)
+							}).range(node.from, node.to)
+						);
+					}
+				}
 			}
 
 			// ── Task list: hide the raw list mark when cursor is elsewhere ─

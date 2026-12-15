@@ -11,6 +11,7 @@ import { noteLinkCompletions } from './noteLinks';
 import { dueDateCompletions } from './dueDates';
 import { Mark, TaskDate } from './lezerExtensions';
 import { code } from './codePlugin';
+import { orderedListNumbering } from './orderedLists';
 import { theme, wysiwygStyle } from './theme';
 
 const collapsedLineClick = EditorView.domEventHandlers({
@@ -38,6 +39,7 @@ export function wysiwygMarkdown() {
 		theme,
 		drawSelection(),
 		code(),
+		orderedListNumbering,
 		collapsedLineClick,
 		syntaxHighlighting(wysiwygStyle),
 		wysiwygDecorations(),

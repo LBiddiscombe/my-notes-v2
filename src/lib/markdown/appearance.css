@@ -159,8 +159,27 @@
 	list-style: disc;
 }
 
+/* Ordered lists show hierarchical labels derived from nesting depth, so a
+   nested list under item 4 reads 4.1, 4.1.1 and so on. */
 .markdown-body ol {
-	list-style: decimal;
+	list-style: none;
+	counter-reset: ordered-list-item;
+}
+
+.markdown-body ol > li {
+	counter-increment: ordered-list-item;
+	position: relative;
+}
+
+.markdown-body ol > li::before {
+	position: absolute;
+	left: -1.625em;
+	width: 1.625em;
+	color: var(--md-muted);
+	text-align: right;
+	white-space: pre;
+	font-variant-numeric: tabular-nums;
+	content: counters(ordered-list-item, '.') '. ';
 }
 
 .markdown-body li {

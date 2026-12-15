@@ -166,8 +166,85 @@ const selectFencedCode: StateCommand = ({ state, dispatch }) => {
 	return true;
 };
 
+function listItemAt(state: EditorState, pos: number): SyntaxNode | null {
+	const tree = syntaxTree(state);
+	const candidates: SyntaxNode[] = [];
+
+	for (const side of [-1, 1] as const) {
+		let node: SyntaxNode | null = tree.resolveInner(pos, side);
+		while (node && node.name !== 'ListItem') node = node.parent;
+		if (node) candidates.push(node);
+	}
+
+	let best: SyntaxNode | null = null;
+	let bestSpan = Infinity;
+	for (const item of candidates) {
+		const startLine = state.doc.lineAt(item.from);
+		const endLine = state.doc.lineAt(item.to);
+		if (pos < startLine.from || pos > endLine.to) continue;
+		const span = endLine.to - startLine.from;
+		if (span < bestSpan) {
+			best = item;
+			bestSpan = span;
+		}
+	}
+
+	return best;
+}
+
+const moveListItem = (direction: -1 | 1): StateCommand => {
+	return ({ state, dispatch }) => {
+		if (state.readOnly) return false;
+		if (state.selection.ranges.length !== 1) return false;
+
+		const range = state.selection.main;
+		const item = listItemAt(state, range.head);
+		if (!item) return false;
+
+		const blockFrom = state.doc.lineAt(item.from).from;
+		const blockTo = state.doc.lineAt(item.to).to;
+		if (range.from < blockFrom || range.to > blockTo) return false;
+
+		const sibling = direction < 0 ? item.prevSibling : item.nextSibling;
+		if (!sibling || sibling.name !== 'ListItem') return true;
+
+		const siblingFrom = state.doc.lineAt(sibling.from).from;
+		const siblingTo = state.doc.lineAt(sibling.to).to;
+		const itemText = state.doc.sliceString(blockFrom, blockTo);
+		const siblingText = state.doc.sliceString(siblingFrom, siblingTo);
+
+		let changes: { from: number; to: number; insert: string };
+		let delta: number;
+
+		if (direction < 0) {
+			const gap = state.doc.sliceString(siblingTo, blockFrom);
+			changes = { from: siblingFrom, to: blockTo, insert: itemText + gap + siblingText };
+			delta = siblingFrom - blockFrom;
+		} else {
+			const gap = state.doc.sliceString(blockTo, siblingFrom);
+			changes = { from: blockFrom, to: siblingTo, insert: siblingText + gap + itemText };
+			delta = siblingText.length + gap.length;
+		}
+
+		dispatch(
+			state.update({
+				changes,
+				selection: EditorSelection.single(range.anchor + delta, range.head + delta),
+				scrollIntoView: true,
+				userEvent: 'move.line'
+			})
+		);
+		return true;
+	};
+};
+
+const moveListItemUp = moveListItem(-1);
+const moveListItemDown = moveListItem(1);
+
 export const wysiwygKeymap: readonly KeyBinding[] = [
 	{ key: 'Mod-a', run: selectFencedCode },
+	{ key: 'Alt-ArrowUp', run: moveListItemUp },
+	{ key: 'Alt-ArrowDown', run: moveListItemDown },
 	{ key: 'Mod-Enter', run: cycleListType },
 	{ key: 'Mod-b', run: cycleTextEmphasis }
 ];
