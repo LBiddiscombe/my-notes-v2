@@ -69,7 +69,7 @@ export const cycleListType: StateCommand = ({ state, dispatch }) => {
 const cycleTextEmphasis: StateCommand = ({ state, dispatch }) => {
 	if (state.readOnly) return false;
 
-	const emphasisMarkers = ['', '*', '**', '***'];
+	const emphasisMarkers = ['', '**', '*', '***'];
 
 	const transaction = state.changeByRange(({ from, to }) => {
 		if (from === to) return { range: EditorSelection.range(from, to) };
