@@ -81,6 +81,7 @@ body {
    Raise the layer so selections stay visible inside code blocks. */
 .cm-editor .cm-selectionLayer {
 	z-index: 1 !important;
+	pointer-events: none;
 }
 
 /* CodeMirror needs the host to have a real height. */

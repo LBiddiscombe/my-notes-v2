@@ -1,5 +1,7 @@
 import type { KeyBinding } from '@codemirror/view';
-import { EditorSelection, type StateCommand } from '@codemirror/state';
+import { EditorSelection, type EditorState, type StateCommand } from '@codemirror/state';
+import { syntaxTree } from '@codemirror/language';
+import type { SyntaxNode } from '@lezer/common';
 import { readNote, setTaskCompletedDate, toggleTask } from '#lib/noteSyntax';
 
 export const cycleListType: StateCommand = ({ state, dispatch }) => {
@@ -105,7 +107,67 @@ const cycleTextEmphasis: StateCommand = ({ state, dispatch }) => {
 	return true;
 };
 
+function fencedCodeAt(state: EditorState, pos: number): SyntaxNode | null {
+	const find = (at: number, side: -1 | 1) => {
+		let node: SyntaxNode | null = syntaxTree(state).resolveInner(at, side);
+		while (node && node.name !== 'FencedCode') node = node.parent;
+		return node;
+	};
+
+	const atPos = find(pos, 1);
+	if (atPos) return atPos;
+
+	// The cursor at the very end of a closing fence resolves outside the node.
+	if (pos === 0) return null;
+	const before = find(pos - 1, -1);
+	return before?.to === pos ? before : null;
+}
+
+const selectFencedCode: StateCommand = ({ state, dispatch }) => {
+	const range = state.selection.main;
+	if (state.selection.ranges.length !== 1) return false;
+
+	const fenced = fencedCodeAt(state, range.from);
+	if (!fenced || range.to > fenced.to) return false;
+
+	const openLine = state.doc.lineAt(fenced.from);
+	const contentFrom =
+		openLine.number < state.doc.lines ? state.doc.line(openLine.number + 1).from : openLine.to;
+
+	let closeFrom: number | null = null;
+	for (let child = fenced.firstChild; child; child = child.nextSibling) {
+		if (child.name === 'CodeMark' && child.from > fenced.from) closeFrom = child.from;
+	}
+	const closeLine = closeFrom === null ? null : state.doc.lineAt(closeFrom);
+	const contentTo =
+		closeLine && closeLine.number > openLine.number + 1
+			? state.doc.line(closeLine.number - 1).to
+			: closeFrom === null
+				? fenced.to
+				: contentFrom;
+
+	// An empty fenced block has no inner range to select first.
+	const content = contentFrom < contentTo ? { from: contentFrom, to: contentTo } : null;
+
+	if (content && range.from === content.from && range.to === content.to) {
+		dispatch(state.update({ selection: EditorSelection.single(fenced.from, fenced.to) }));
+		return true;
+	}
+
+	if (range.from === fenced.from && range.to === fenced.to) {
+		dispatch(state.update({ selection: EditorSelection.single(0, state.doc.length) }));
+		return true;
+	}
+
+	if (range.from === 0 && range.to === state.doc.length) return true;
+
+	const target = content ?? { from: fenced.from, to: fenced.to };
+	dispatch(state.update({ selection: EditorSelection.single(target.from, target.to) }));
+	return true;
+};
+
 export const wysiwygKeymap: readonly KeyBinding[] = [
+	{ key: 'Mod-a', run: selectFencedCode },
 	{ key: 'Mod-Enter', run: cycleListType },
 	{ key: 'Mod-b', run: cycleTextEmphasis }
 ];
