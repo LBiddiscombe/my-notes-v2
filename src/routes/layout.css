@@ -208,6 +208,12 @@ body {
 	line-height: 0;
 }
 
+/* A chosen percentage is the target width even when it upscales the image
+   beyond its natural size. Actual size keeps the intrinsic width. */
+.attachment-render[data-width] .attachment-image img {
+	width: 100%;
+}
+
 .attachment-render[data-width='10'] .attachment-image {
 	width: 10%;
 }

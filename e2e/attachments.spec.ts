@@ -180,14 +180,19 @@ test('image presentation presets persist in the page note editor', async ({ page
 	await page.waitForTimeout(300);
 	const widths = await renderWrapper.evaluate((render) => {
 		const image = render.querySelector('.attachment-image');
-		if (!image) return null;
+		const img = image?.querySelector('img');
+		if (!image || !img) return null;
 		return {
 			render: render.getBoundingClientRect().width,
-			image: image.getBoundingClientRect().width
+			image: image.getBoundingClientRect().width,
+			img: img.getBoundingClientRect().width,
+			natural: img.naturalWidth
 		};
 	});
 	expect(widths).not.toBeNull();
 	expect(widths!.image / widths!.render).toBeCloseTo(0.5, 1);
+	expect(widths!.img).toBeCloseTo(widths!.image, 0);
+	expect(widths!.img).toBeGreaterThan(widths!.natural);
 
 	await page.waitForTimeout(900);
 	const saved = await page.evaluate(async () => {
