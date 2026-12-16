@@ -2,7 +2,9 @@
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { EditorState } from '@codemirror/state';
 	import { EditorView, placeholder as cmPlaceholder } from '@codemirror/view';
+	import WhiteboardDialog from '#lib/components/WhiteboardDialog.svelte';
 	import { attachmentPath, saveAttachment } from '#lib/db/attachments';
+	import { attachmentId } from '#lib/attachments/path';
 	import { extensions } from '#lib/editor/extensions';
 	import { theme } from '#lib/editor/extensions/wysiwygMarkdown/theme';
 	import {
@@ -47,8 +49,13 @@
 	let attachHandler: ((event: Event) => void) | undefined;
 	let dueHandler: ((event: Event) => void) | undefined;
 	let repairHandler: ((event: Event) => void) | undefined;
+	let whiteboardHandler: ((event: Event) => void) | undefined;
+	let openWhiteboardHandler: ((event: Event) => void) | undefined;
 	let pendingRepairPath: string | null = null;
 
+	let whiteboardState = $state<
+		{ mode: 'new'; at: number } | { mode: 'existing'; attachmentId: string } | null
+	>(null);
 	let dueRange = $state<{ from: number; to: number } | null>(null);
 	let dueDate = $state('');
 	let dueInput = $state<HTMLInputElement | undefined>(undefined);
@@ -130,6 +137,19 @@
 
 	export function pickFiles(accept = '*/*') {
 		openFilePicker(accept);
+	}
+
+	function insertWhiteboard(path: string, at: number) {
+		if (!view) return;
+		const result = insertAttachment(view.state.doc.toString(), at, {
+			path,
+			kind: 'image',
+			label: 'Whiteboard'
+		});
+		const inserted = result.changes[0]?.insert ?? '';
+		const anchor = Math.min(at + inserted.length, view.state.doc.length);
+		view.dispatch({ changes: result.changes, selection: { anchor } });
+		view.focus();
 	}
 
 	function openDuePicker(range: { from: number; to: number }) {
@@ -314,6 +334,22 @@
 			if (path) openFilePicker('*/*', path);
 		};
 		host.addEventListener('my-notes:repair-attachment', repairHandler);
+
+		whiteboardHandler = (event) => {
+			const at = (event as CustomEvent<{ at?: number }>).detail?.at;
+			whiteboardState = {
+				mode: 'new',
+				at: at ?? view?.state.selection.main.head ?? 0
+			};
+		};
+		host.addEventListener('my-notes:whiteboard', whiteboardHandler);
+
+		openWhiteboardHandler = (event) => {
+			const path = (event as CustomEvent<{ path?: string }>).detail?.path;
+			const id = path ? attachmentId(path) : undefined;
+			if (id) whiteboardState = { mode: 'existing', attachmentId: id };
+		};
+		host.addEventListener('my-notes:open-whiteboard', openWhiteboardHandler);
 	});
 
 	onDestroy(() => {
@@ -321,6 +357,10 @@
 		if (attachHandler) host.removeEventListener('my-notes:attach', attachHandler);
 		if (dueHandler) host.removeEventListener('my-notes:due-date', dueHandler);
 		if (repairHandler) host.removeEventListener('my-notes:repair-attachment', repairHandler);
+		if (whiteboardHandler) host.removeEventListener('my-notes:whiteboard', whiteboardHandler);
+		if (openWhiteboardHandler) {
+			host.removeEventListener('my-notes:open-whiteboard', openWhiteboardHandler);
+		}
 		view?.destroy();
 	});
 
@@ -352,6 +392,24 @@
 	onchange={handleFileInput}
 />
 <div class={autoHeight ? 'cm-auto-height' : 'h-full'} bind:this={host}></div>
+
+{#if whiteboardState}
+	{#if whiteboardState.mode === 'new'}
+		<WhiteboardDialog
+			mode="new"
+			onclose={() => (whiteboardState = null)}
+			oninsert={(path: string) => {
+				if (whiteboardState?.mode === 'new') insertWhiteboard(path, whiteboardState.at);
+			}}
+		/>
+	{:else}
+		<WhiteboardDialog
+			mode="existing"
+			attachmentId={whiteboardState.attachmentId}
+			onclose={() => (whiteboardState = null)}
+		/>
+	{/if}
+{/if}
 
 {#if dueRange}
 	<div

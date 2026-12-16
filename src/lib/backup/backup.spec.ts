@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
 import { db } from '#lib/db/db';
-import { restoreBackup } from './backup';
+import { createBackupBlob, restoreBackup } from './backup';
 import { validateBackupManifest } from './manifest';
 
 function baseManifest(overrides: Record<string, unknown> = {}) {
@@ -45,12 +45,14 @@ function asFile(bytes: Uint8Array): File {
 beforeEach(async () => {
 	await db.notes.clear();
 	await db.attachments.clear();
+	await db.whiteboards.clear();
 	await db.importBatches.clear();
 });
 
 afterEach(async () => {
 	await db.notes.clear();
 	await db.attachments.clear();
+	await db.whiteboards.clear();
 	await db.importBatches.clear();
 });
 
@@ -134,7 +136,7 @@ describe('restore validation', () => {
 	it('restores a valid backup', async () => {
 		const result = await restoreBackup(asFile(zipFor(baseManifest())));
 
-		expect(result).toEqual({ notes: 1, attachments: 0, batches: 0 });
+		expect(result).toEqual({ notes: 1, attachments: 0, whiteboards: 0, batches: 0 });
 		const note = await db.notes.get(1);
 		expect(note?.slug).toBe('backup-note');
 		expect(note?.createdAt).toBeInstanceOf(Date);
@@ -179,6 +181,54 @@ describe('restore validation', () => {
 
 		expect(await db.notes.count()).toBe(1);
 		expect((await db.notes.get(99))?.slug).toBe('existing');
+	});
+
+	it('round-trips Whiteboard Sources in a full backup', async () => {
+		const blob = new Blob(['preview'], { type: 'image/png' });
+		await db.attachments.add({
+			id: 'board-1',
+			filename: 'whiteboard.png',
+			mime: 'image/png',
+			size: blob.size,
+			hash: 'hash',
+			blob,
+			createdAt: new Date('2026-01-01T12:00:00.000Z')
+		});
+		const source = { document: { store: { shape: { id: 'shape', typeName: 'shape' } } } };
+		await db.whiteboards.put({
+			attachmentId: 'board-1',
+			provider: 'quickdraw',
+			version: 1,
+			source,
+			updatedAt: new Date('2026-01-02T12:00:00.000Z')
+		});
+
+		const backup = await createBackupBlob();
+		const result = await restoreBackup(asFile(new Uint8Array(await backup.arrayBuffer())));
+
+		expect(result.whiteboards).toBe(1);
+		const stored = await db.whiteboards.get('board-1');
+		expect(stored?.provider).toBe('quickdraw');
+		expect(stored?.version).toBe(1);
+		expect(stored?.source).toEqual(source);
+		expect(stored?.updatedAt).toBeInstanceOf(Date);
+	});
+
+	it('drops Whiteboard Sources whose preview Attachment is missing from a backup', async () => {
+		const manifest = baseManifest({
+			whiteboards: [
+				{
+					attachmentId: 'missing-board',
+					provider: 'quickdraw',
+					version: 1,
+					updatedAt: '2026-01-02T12:00:00.000Z'
+				}
+			]
+		});
+
+		const result = await restoreBackup(asFile(zipFor(manifest)));
+		expect(result.whiteboards).toBe(0);
+		expect(await db.whiteboards.count()).toBe(0);
 	});
 
 	it('rejects a backup that is missing an attachment file', async () => {

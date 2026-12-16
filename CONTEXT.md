@@ -76,6 +76,16 @@ _Avoid_: asset, file, upload, image blob
 The stable `attachments/<id>/<filename>` path a Note uses to point at an Attachment.
 _Avoid_: file path, asset URL, attachment link
 
+### Whiteboards
+
+**Whiteboard**:
+A diagram authored in an embedded whiteboard editor and shown in Notes through an image preview. Opening the preview edits the Whiteboard.
+_Avoid_: canvas, board, drawing, sketch
+
+**Whiteboard Source**:
+The saved editable content of a Whiteboard that can regenerate its image preview.
+_Avoid_: canvas data, board JSON, document
+
 ### Tasks
 
 **Task**:

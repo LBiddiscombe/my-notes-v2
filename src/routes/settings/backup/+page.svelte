@@ -70,7 +70,11 @@
 			await downloadBackup('my-notes-pre-restore');
 			const result = await applyRestore(prepared);
 			restored = { notes: result.notes, attachments: result.attachments };
-			showNotice(`Restored ${result.notes} notes and ${result.attachments} attachments`);
+			showNotice(
+				result.whiteboards > 0
+					? `Restored ${result.notes} notes, ${result.attachments} attachments and ${result.whiteboards} whiteboards`
+					: `Restored ${result.notes} notes and ${result.attachments} attachments`
+			);
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : String(cause);
 		} finally {

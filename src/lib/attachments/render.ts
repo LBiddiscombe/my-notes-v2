@@ -1,4 +1,6 @@
 import { getAttachmentByPath, resolveAttachmentUrl } from '#lib/db/attachments';
+import { getWhiteboard } from '#lib/db/whiteboards';
+import { attachmentId } from '#lib/attachments/path';
 import { createAttachmentFileCard, createBrokenAttachmentCard } from '#lib/utils/attachmentCards';
 import { isInlineImageMime } from '#lib/utils/attachmentTypes';
 import type { ImageAlignment, ImagePresentation } from '#lib/utils/imagePresentation';
@@ -23,6 +25,28 @@ export interface RenderAttachmentOptions {
 	presentation?: ImagePresentation;
 	onReplace?: (path: string) => void;
 	onPresentation?: (presentation: ImagePresentation) => void;
+	onOpenWhiteboard?: (path: string) => void;
+}
+
+interface RegisteredAttachmentRender {
+	path: string;
+	options: RenderAttachmentOptions;
+}
+
+const attachmentRenders = new Map<HTMLElement, RegisteredAttachmentRender>();
+const hydrationTokens = new WeakMap<HTMLElement, number>();
+
+/** Re-resolves previews for one Attachment after its content changes. */
+export function refreshAttachmentRenders(id: string): void {
+	for (const [wrapper, render] of attachmentRenders) {
+		if (!wrapper.isConnected) {
+			attachmentRenders.delete(wrapper);
+			continue;
+		}
+		if (attachmentId(render.path) === id) {
+			void hydrateAttachment(wrapper, render.path, render.options);
+		}
+	}
 }
 
 function resolvePresentation(options: RenderAttachmentOptions): ImagePresentation {
@@ -41,6 +65,7 @@ export function renderAttachment(path: string, options: RenderAttachmentOptions)
 	const wrapper = document.createElement('span');
 	wrapper.className = 'attachment-render';
 	if (options.kind === 'image') applyImagePresentation(wrapper, resolvePresentation(options));
+	attachmentRenders.set(wrapper, { path, options });
 
 	void hydrateAttachment(wrapper, path, options);
 	return wrapper;
@@ -51,7 +76,12 @@ async function hydrateAttachment(
 	path: string,
 	options: RenderAttachmentOptions
 ): Promise<void> {
+	const token = (hydrationTokens.get(wrapper) ?? 0) + 1;
+	hydrationTokens.set(wrapper, token);
+	const isCurrent = () => hydrationTokens.get(wrapper) === token;
+
 	const attachment = await getAttachmentByPath(path);
+	if (!isCurrent()) return;
 
 	if (!attachment) {
 		showBroken(wrapper, path, options.kind, options.onReplace);
@@ -64,7 +94,16 @@ async function hydrateAttachment(
 			return;
 		}
 
-		await showImage(wrapper, path, options);
+		const whiteboard = options.onOpenWhiteboard ? await getWhiteboard(attachment.id) : undefined;
+		if (!isCurrent()) return;
+
+		await showImage(
+			wrapper,
+			path,
+			options,
+			whiteboard && options.onOpenWhiteboard ? () => options.onOpenWhiteboard?.(path) : undefined,
+			isCurrent
+		);
 		return;
 	}
 
@@ -74,7 +113,9 @@ async function hydrateAttachment(
 async function showImage(
 	wrapper: HTMLElement,
 	path: string,
-	options: RenderAttachmentOptions
+	options: RenderAttachmentOptions,
+	onOpen?: () => void,
+	isCurrent: () => boolean = () => true
 ): Promise<void> {
 	const imageWrapper = document.createElement('span');
 	imageWrapper.className = 'attachment-image group relative inline-block max-w-full';
@@ -87,6 +128,16 @@ async function showImage(
 	}
 	if (options.height !== undefined && options.height > 0) {
 		image.setAttribute('height', String(options.height));
+	}
+
+	if (onOpen) {
+		imageWrapper.classList.add('cursor-pointer');
+		image.title = 'Edit whiteboard';
+		image.addEventListener('click', (event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			onOpen();
+		});
 	}
 
 	imageWrapper.append(image);
@@ -105,6 +156,7 @@ async function showImage(
 	}
 
 	const url = await resolveAttachmentUrl(path);
+	if (!isCurrent()) return;
 	if (url) {
 		image.src = url;
 		return;

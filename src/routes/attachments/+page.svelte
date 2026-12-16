@@ -4,6 +4,7 @@
 	import { CalendarDays, FileText, Paperclip, Search, TriangleAlert, X } from '@lucide/svelte';
 	import AttachmentDetailDialog from '#lib/components/AttachmentDetailDialog.svelte';
 	import AttachmentImage from '#lib/components/AttachmentImage.svelte';
+	import WhiteboardDialog from '#lib/components/WhiteboardDialog.svelte';
 	import { formatAttachmentPath } from '#lib/attachments/reference';
 	import { formatFileSize } from '#lib/db/attachments';
 	import { attachmentsStore, startAttachments } from '#lib/stores/attachments.svelte';
@@ -32,6 +33,7 @@
 	let sharedOnly = $state(false);
 	let sort = $state<AttachmentSort>('recent');
 	let selectedId = $state<string | null>(null);
+	let editingWhiteboardId = $state<string | null>(null);
 
 	onMount(() => startAttachments());
 
@@ -409,5 +411,17 @@
 </div>
 
 {#if selectedEntry}
-	<AttachmentDetailDialog entry={selectedEntry} onclose={() => (selectedId = null)} />
+	<AttachmentDetailDialog
+		entry={selectedEntry}
+		onclose={() => (selectedId = null)}
+		oneditwhiteboard={(id: string) => (editingWhiteboardId = id)}
+	/>
+{/if}
+
+{#if editingWhiteboardId}
+	<WhiteboardDialog
+		mode="existing"
+		attachmentId={editingWhiteboardId}
+		onclose={() => (editingWhiteboardId = null)}
+	/>
 {/if}

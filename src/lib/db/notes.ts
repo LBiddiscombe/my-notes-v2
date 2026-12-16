@@ -247,7 +247,7 @@ export async function restoreNote(id: number): Promise<Note | undefined> {
  * Trashed Notes still count as references until they are purged themselves.
  */
 export async function permanentlyDeleteNote(id: number): Promise<number> {
-	return db.transaction('rw', db.notes, db.attachments, async () => {
+	return db.transaction('rw', db.notes, db.attachments, db.whiteboards, async () => {
 		await db.notes.delete(id);
 		return cleanupOrphanAttachments();
 	});
@@ -260,7 +260,7 @@ export interface PurgeResult {
 
 /** Permanently removes every Note in Trash. */
 export async function emptyTrash(): Promise<PurgeResult> {
-	return db.transaction('rw', db.notes, db.attachments, async () => {
+	return db.transaction('rw', db.notes, db.attachments, db.whiteboards, async () => {
 		const trashed = await db.notes.filter((note) => Boolean(note.deletedAt)).toArray();
 		const ids = trashed.flatMap((note) => (note.id === undefined ? [] : [note.id]));
 		if (ids.length > 0) await db.notes.bulkDelete(ids);
@@ -276,7 +276,7 @@ export async function purgeExpiredTrash(
 ): Promise<PurgeResult> {
 	const cutoff = now.getTime() - days * DAY_MS;
 
-	return db.transaction('rw', db.notes, db.attachments, async () => {
+	return db.transaction('rw', db.notes, db.attachments, db.whiteboards, async () => {
 		const expired = await db.notes
 			.filter((note) => note.deletedAt !== undefined && note.deletedAt.getTime() <= cutoff)
 			.toArray();

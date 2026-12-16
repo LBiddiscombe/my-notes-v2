@@ -9,6 +9,7 @@
 		ExternalLink,
 		FileText,
 		Loader2,
+		Pencil,
 		RefreshCw,
 		Trash2,
 		X
@@ -23,6 +24,7 @@
 		resolveAttachmentUrl,
 		sanitizeFilename
 	} from '#lib/db/attachments';
+	import { getWhiteboard } from '#lib/db/whiteboards';
 	import { library } from '#lib/stores/library.svelte';
 	import { showNotice } from '#lib/stores/notice.svelte';
 	import {
@@ -38,9 +40,10 @@
 	interface Props {
 		entry: AttachmentEntry;
 		onclose: () => void;
+		oneditwhiteboard?: (attachmentId: string) => void;
 	}
 
-	let { entry, onclose }: Props = $props();
+	let { entry, onclose, oneditwhiteboard }: Props = $props();
 
 	interface PendingReplacement {
 		file: File;
@@ -58,6 +61,7 @@
 	let confirmDelete = $state(false);
 	let dragging = $state(false);
 	let busy = $state<'replace' | 'delete' | null>(null);
+	let hasWhiteboard = $state(false);
 
 	const attachment = $derived(entry.attachment);
 	const image = $derived(isAttachmentImage(attachment));
@@ -73,6 +77,25 @@
 			? 'This attachment is not used by any Note.'
 			: `Updates this attachment in ${totalUsed} ${totalUsed === 1 ? 'note' : 'notes'}${entry.trashedNotes.length > 0 ? ' (including Trash)' : ''}.`
 	);
+
+	$effect(() => {
+		const id = attachment.id;
+		const hash = attachment.hash;
+		let cancelled = false;
+
+		void hash;
+		void getWhiteboard(id)
+			.then((record) => {
+				if (!cancelled) hasWhiteboard = Boolean(record);
+			})
+			.catch(() => {
+				if (!cancelled) hasWhiteboard = false;
+			});
+
+		return () => {
+			cancelled = true;
+		};
+	});
 
 	$effect(() => {
 		const path = formatAttachmentPath(attachment);
@@ -414,6 +437,13 @@
 								</dd>
 							</div>
 						</dl>
+						{#if hasWhiteboard}
+							<p
+								class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+							>
+								Replacing this image permanently removes its editable Whiteboard Source.
+							</p>
+						{/if}
 						<p class="mt-2 text-xs text-stone-500 dark:text-stone-400">{usageDescription}</p>
 						<div class="mt-3 flex justify-end gap-2">
 							<button
@@ -470,6 +500,16 @@
 					</div>
 				{:else}
 					<div class="grid grid-cols-2 gap-2">
+						{#if hasWhiteboard && oneditwhiteboard}
+							<button
+								type="button"
+								class="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
+								onclick={() => oneditwhiteboard?.(attachment.id)}
+							>
+								<Pencil size={15} strokeWidth={1.8} />
+								Edit whiteboard
+							</button>
+						{/if}
 						<button
 							type="button"
 							class="inline-flex items-center justify-center gap-2 rounded-xl bg-stone-900 px-3 py-2.5 text-sm font-medium text-stone-50 transition hover:bg-stone-700 disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300"

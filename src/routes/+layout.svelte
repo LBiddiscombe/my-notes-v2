@@ -13,6 +13,7 @@
 	import { startInstallPrompt } from '#lib/stores/install.svelte';
 	import { seedIfEmpty } from '#lib/db/seed';
 	import { purgeExpiredTrash } from '#lib/db/notes';
+	import { cleanupOrphanWhiteboardSources } from '#lib/db/whiteboards';
 	import { ensurePersistentStorageRequested } from '#lib/utils/storage';
 
 	let { children }: LayoutProps = $props();
@@ -30,6 +31,11 @@
 			await purgeExpiredTrash();
 		} catch (error) {
 			console.error('Unable to purge expired Trash', error);
+		}
+		try {
+			await cleanupOrphanWhiteboardSources();
+		} catch (error) {
+			console.error('Unable to clean up orphan Whiteboard Sources', error);
 		}
 		void ensurePersistentStorageRequested();
 		startLibrary();

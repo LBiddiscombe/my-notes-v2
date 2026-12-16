@@ -79,6 +79,17 @@ export function wysiwygCompletions(context: CompletionContext) {
 			displayLabel: 'Mermaid diagram',
 			detail: '```mermaid'
 		}),
+		{
+			label: '/whiteboard',
+			displayLabel: 'Whiteboard (experimental)',
+			detail: 'Draw a diagram',
+			apply: (view, _completion, from, to) => {
+				view.dispatch({ changes: { from, to }, selection: { anchor: from } });
+				view.dom.dispatchEvent(
+					new CustomEvent('my-notes:whiteboard', { bubbles: true, detail: { at: from } })
+				);
+			}
+		},
 		snippetCompletion('| ${Col1} | ${Col2} |\n| - | - |\n| ${row1} | ${row2} |\n', {
 			label: '/table 2',
 			displayLabel: 'Table, 2 columns',

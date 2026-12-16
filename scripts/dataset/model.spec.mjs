@@ -84,6 +84,7 @@ describe('synthetic dataset factory', () => {
 		expect(result).toEqual({
 			notes: smokeProfile.notes.pages + smokeProfile.notes.journals,
 			attachments: smokeProfile.attachments.count,
+			whiteboards: 0,
 			batches: 1
 		});
 

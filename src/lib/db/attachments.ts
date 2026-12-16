@@ -77,6 +77,33 @@ export async function saveAttachment(blob: Blob, filename: string): Promise<Atta
 	return attachment;
 }
 
+/**
+ * Stores a Whiteboard preview under a preallocated id. Unlike saveAttachment it
+ * never deduplicates by content hash, because the id is also the source key.
+ */
+export async function saveWhiteboardAttachment(
+	id: string,
+	blob: Blob,
+	filename = 'whiteboard.png'
+): Promise<Attachment> {
+	if (await db.attachments.get(id)) {
+		throw new Error('An attachment with this id already exists.');
+	}
+
+	const attachment: Attachment = {
+		id,
+		filename: sanitizeFilename(filename),
+		mime: normalizeAttachmentMime(blob.type, filename),
+		size: blob.size,
+		hash: await hashBlob(blob),
+		blob,
+		createdAt: new Date()
+	};
+
+	await db.attachments.add(attachment);
+	return attachment;
+}
+
 const attachmentUrlCache = new Map<string, { hash: string; url: string }>();
 
 function invalidateAttachmentUrl(id: string): void {
@@ -117,21 +144,26 @@ export function formatFileSize(bytes: number): string {
 
 /** Deletes attachments that no remaining Note references. */
 export async function cleanupOrphanAttachments(): Promise<number> {
-	const [notes, attachments] = await Promise.all([db.notes.toArray(), db.attachments.toArray()]);
-	const referenced = new Set<string>();
+	const orphans = await db.transaction('rw', db.notes, db.attachments, db.whiteboards, async () => {
+		const [notes, attachments] = await Promise.all([db.notes.toArray(), db.attachments.toArray()]);
+		const referenced = new Set<string>();
 
-	for (const note of notes) {
-		for (const id of findReferencedAttachmentIds(note.markdown)) {
-			referenced.add(id);
+		for (const note of notes) {
+			for (const id of findReferencedAttachmentIds(note.markdown)) {
+				referenced.add(id);
+			}
 		}
-	}
 
-	const orphans = attachments.filter((attachment) => !referenced.has(attachment.id));
-	if (orphans.length > 0) {
-		await db.attachments.bulkDelete(orphans.map((attachment) => attachment.id));
-		for (const orphan of orphans) invalidateAttachmentUrl(orphan.id);
-	}
+		const removed = attachments.filter((attachment) => !referenced.has(attachment.id));
+		if (removed.length > 0) {
+			const ids = removed.map((attachment) => attachment.id);
+			await db.attachments.bulkDelete(ids);
+			await db.whiteboards.bulkDelete(ids);
+		}
+		return removed;
+	});
 
+	for (const orphan of orphans) invalidateAttachmentUrl(orphan.id);
 	return orphans.length;
 }
 
@@ -150,11 +182,12 @@ export interface ReplaceAttachmentResult {
 export async function replaceAttachmentContent(
 	id: string,
 	blob: Blob,
-	filename: string
+	filename: string,
+	options: { keepWhiteboardSource?: boolean } = {}
 ): Promise<ReplaceAttachmentResult> {
 	const hash = await hashBlob(blob);
 
-	return db.transaction('rw', db.notes, db.attachments, async () => {
+	return db.transaction('rw', db.notes, db.attachments, db.whiteboards, async () => {
 		const existing = await db.attachments.get(id);
 		if (!existing) throw new Error('This attachment is no longer stored.');
 
@@ -187,6 +220,7 @@ export async function replaceAttachmentContent(
 
 		await db.attachments.put(next);
 		if (changed.length > 0) await db.notes.bulkPut(changed);
+		if (!options.keepWhiteboardSource) await db.whiteboards.delete(id);
 
 		return {
 			attachment: next,
@@ -199,7 +233,7 @@ export async function replaceAttachmentContent(
 
 /** Permanently removes a stored Attachment only when no Note references it. */
 export async function deleteUnreferencedAttachment(id: string): Promise<Attachment | undefined> {
-	const deleted = await db.transaction('rw', db.notes, db.attachments, async () => {
+	const deleted = await db.transaction('rw', db.notes, db.attachments, db.whiteboards, async () => {
 		const existing = await db.attachments.get(id);
 		if (!existing) return undefined;
 
@@ -210,6 +244,7 @@ export async function deleteUnreferencedAttachment(id: string): Promise<Attachme
 		}
 
 		await db.attachments.delete(id);
+		await db.whiteboards.delete(id);
 		return existing;
 	});
 

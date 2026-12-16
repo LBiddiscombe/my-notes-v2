@@ -1,7 +1,13 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Attachment, Note } from '#lib/types';
-import { deleteUnreferencedAttachment, hashBlob, replaceAttachmentContent } from './attachments';
+import {
+	cleanupOrphanAttachments,
+	deleteUnreferencedAttachment,
+	hashBlob,
+	replaceAttachmentContent,
+	saveWhiteboardAttachment
+} from './attachments';
 import { db } from './db';
 
 function makeNote(overrides: Partial<Note> = {}): Note {
@@ -36,11 +42,13 @@ async function makeAttachment(
 beforeEach(async () => {
 	await db.notes.clear();
 	await db.attachments.clear();
+	await db.whiteboards.clear();
 });
 
 afterEach(async () => {
 	await db.notes.clear();
 	await db.attachments.clear();
+	await db.whiteboards.clear();
 });
 
 describe('replacing Attachment content', () => {
@@ -220,5 +228,80 @@ describe('deleting unused Attachments', () => {
 
 	it('returns undefined when the Attachment is already gone', async () => {
 		expect(await deleteUnreferencedAttachment('missing')).toBeUndefined();
+	});
+});
+
+describe('Whiteboard Attachment lifecycle', () => {
+	it('stores Whiteboard previews without content-hash deduplication', async () => {
+		const blob = new Blob(['identical preview'], { type: 'image/png' });
+
+		const first = await saveWhiteboardAttachment('whiteboard-1', blob);
+		const second = await saveWhiteboardAttachment('whiteboard-2', blob);
+
+		expect(first.hash).toBe(second.hash);
+		expect(first.id).toBe('whiteboard-1');
+		expect(second.id).toBe('whiteboard-2');
+		expect(await db.attachments.count()).toBe(2);
+	});
+
+	it('removes the Whiteboard Source on a manual replacement but preserves it for preview updates', async () => {
+		const attachment = await makeAttachment('board', 'old preview', {
+			filename: 'whiteboard.png'
+		});
+		await db.attachments.add(attachment);
+		const source = { document: { store: {} } };
+		await db.whiteboards.put({
+			attachmentId: 'board',
+			provider: 'quickdraw',
+			version: 1,
+			source,
+			updatedAt: new Date(2026, 0, 1)
+		});
+
+		await replaceAttachmentContent(
+			'board',
+			new Blob(['generated preview'], { type: 'image/png' }),
+			'whiteboard.png',
+			{ keepWhiteboardSource: true }
+		);
+		expect(await db.whiteboards.get('board')).toBeDefined();
+
+		await replaceAttachmentContent(
+			'board',
+			new Blob(['manual replacement'], { type: 'image/png' }),
+			'other.png'
+		);
+		expect(await db.whiteboards.get('board')).toBeUndefined();
+	});
+
+	it('cascades deletion of unused and orphaned Attachments to their Whiteboard Sources', async () => {
+		await db.attachments.add(
+			await makeAttachment('unused', 'unused', { filename: 'whiteboard.png' })
+		);
+		await db.attachments.add(
+			await makeAttachment('orphan', 'orphan', { filename: 'whiteboard.png' })
+		);
+		await db.whiteboards.bulkPut([
+			{
+				attachmentId: 'unused',
+				provider: 'quickdraw',
+				version: 1,
+				source: {},
+				updatedAt: new Date()
+			},
+			{
+				attachmentId: 'orphan',
+				provider: 'quickdraw',
+				version: 1,
+				source: {},
+				updatedAt: new Date()
+			}
+		]);
+
+		await deleteUnreferencedAttachment('unused');
+		expect(await db.whiteboards.get('unused')).toBeUndefined();
+
+		expect(await cleanupOrphanAttachments()).toBe(1);
+		expect(await db.whiteboards.get('orphan')).toBeUndefined();
 	});
 });

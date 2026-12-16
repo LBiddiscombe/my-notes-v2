@@ -1,11 +1,19 @@
 import type { Attachment, ImportBatch, Note, Setting } from '#lib/types';
 import { isValidJournalDate, toDate } from '#lib/utils/date';
 
+export interface WhiteboardManifestEntry {
+	attachmentId: string;
+	provider: string;
+	version: number;
+	updatedAt: Date;
+}
+
 export interface BackupManifest {
 	version: 1;
 	exportedAt: string;
 	notes: Note[];
 	attachments: Array<Omit<Attachment, 'blob'>>;
+	whiteboards?: WhiteboardManifestEntry[];
 	importBatches: ImportBatch[];
 	settings?: Setting[];
 }
@@ -163,6 +171,33 @@ function validateBatch(value: unknown, index: number): ImportBatch {
 	};
 }
 
+function validateWhiteboardEntry(value: unknown, index: number): WhiteboardManifestEntry {
+	if (!isRecord(value)) malformed(`whiteboard ${index + 1} is not an object`);
+
+	const attachmentId = requireString(
+		value.attachmentId,
+		`whiteboard ${index + 1} attachment id`
+	).trim();
+	if (!attachmentId || attachmentId.includes('/') || attachmentId.includes('\\')) {
+		malformed(`whiteboard ${index + 1} has an invalid attachment id`);
+	}
+
+	const provider = requireString(value.provider, `whiteboard ${index + 1} provider`).trim();
+	if (!provider) malformed(`whiteboard ${index + 1} has no provider`);
+
+	const version = value.version;
+	if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+		malformed(`whiteboard ${index + 1} version must be a positive whole number`);
+	}
+
+	return {
+		attachmentId,
+		provider,
+		version,
+		updatedAt: requireDate(value.updatedAt, `whiteboard ${index + 1} updated date`)
+	};
+}
+
 function validateSettings(value: unknown): Setting[] {
 	if (!Array.isArray(value)) malformed('"settings" must be a list');
 
@@ -200,6 +235,9 @@ export function validateBackupManifest(input: unknown): BackupManifest {
 	}
 	if (input.importBatches !== undefined && !Array.isArray(input.importBatches)) {
 		malformed('"importBatches" must be a list');
+	}
+	if (input.whiteboards !== undefined && !Array.isArray(input.whiteboards)) {
+		malformed('"whiteboards" must be a list');
 	}
 
 	const notes = input.notes.map(validateNote);
@@ -242,11 +280,24 @@ export function validateBackupManifest(input: unknown): BackupManifest {
 		batchIds.add(batch.id);
 	}
 
+	const whiteboards =
+		input.whiteboards === undefined ? undefined : input.whiteboards.map(validateWhiteboardEntry);
+	if (whiteboards) {
+		const whiteboardIds = new Set<string>();
+		for (const whiteboard of whiteboards) {
+			if (whiteboardIds.has(whiteboard.attachmentId)) {
+				malformed(`more than one whiteboard uses the attachment id "${whiteboard.attachmentId}"`);
+			}
+			whiteboardIds.add(whiteboard.attachmentId);
+		}
+	}
+
 	return {
 		version: 1,
 		exportedAt: typeof input.exportedAt === 'string' ? input.exportedAt : '',
 		notes,
 		attachments,
+		whiteboards,
 		importBatches,
 		settings: input.settings === undefined ? undefined : validateSettings(input.settings)
 	};

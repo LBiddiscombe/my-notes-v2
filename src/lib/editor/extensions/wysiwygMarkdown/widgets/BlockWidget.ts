@@ -83,7 +83,12 @@ export class BlockWidget extends WidgetType {
 									}))
 								});
 							}
-						: undefined
+						: undefined,
+					onOpenWhiteboard: (path) => {
+						containerElement.dispatchEvent(
+							new CustomEvent('my-notes:open-whiteboard', { bubbles: true, detail: { path } })
+						);
+					}
 				});
 
 				image.replaceWith(rendered);
