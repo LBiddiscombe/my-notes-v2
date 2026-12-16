@@ -74,19 +74,25 @@
 
 <div class="flex h-full flex-col bg-stone-100/80 dark:bg-stone-900/80">
 	<header class="flex items-center gap-2.5 px-4 pt-4 pb-3">
-		<div
-			class="grid h-9 w-9 place-items-center rounded-xl bg-stone-900 text-stone-50 shadow-sm dark:bg-stone-100 dark:text-stone-900"
+		<a
+			href={resolve('/')}
+			onclick={closeAfterNavigate}
+			class="flex min-w-0 items-center gap-2.5 rounded-xl transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500"
 		>
-			<BookOpen size={17} strokeWidth={1.9} />
-		</div>
-		<div class="min-w-0">
-			<p class="truncate text-sm font-semibold tracking-tight">My Notes</p>
-			<p
-				class="text-[10px] font-medium tracking-[0.18em] text-stone-400 uppercase dark:text-stone-500"
+			<div
+				class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-stone-900 text-stone-50 shadow-sm dark:bg-stone-100 dark:text-stone-900"
 			>
-				local-first
-			</p>
-		</div>
+				<BookOpen size={17} strokeWidth={1.9} />
+			</div>
+			<div class="min-w-0">
+				<p class="truncate text-sm font-semibold tracking-tight">My Notes</p>
+				<p
+					class="text-[10px] font-medium tracking-[0.18em] text-stone-400 uppercase dark:text-stone-500"
+				>
+					local-first
+				</p>
+			</div>
+		</a>
 		{#if onNavigate}
 			<button
 				type="button"
