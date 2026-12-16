@@ -6,6 +6,7 @@
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import CommandPalette from '#lib/components/CommandPalette.svelte';
+	import ShortcutsPanel from '#lib/components/ShortcutsPanel.svelte';
 	import { openSearchPalette } from '#lib/utils/searchPalette';
 	import { library, startLibrary } from '#lib/stores/library.svelte';
 	import { startSettings } from '#lib/stores/settings.svelte';
@@ -110,3 +111,5 @@
 <Notice />
 
 <CommandPalette onNavigate={() => (mobileOpen = false)} />
+
+<ShortcutsPanel />

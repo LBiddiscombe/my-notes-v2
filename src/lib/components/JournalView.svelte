@@ -214,7 +214,9 @@
 	</div>
 
 	{#if library.loading}
-		<div class="mx-auto max-w-[var(--content-max-width)] px-4 py-8 text-sm text-stone-400">Loading journal…</div>
+		<div class="mx-auto max-w-[var(--content-max-width)] px-4 py-8 text-sm text-stone-400">
+			Loading journal…
+		</div>
 	{:else}
 		<div class="pb-32 print:pb-0">
 			{#each days as date (date)}

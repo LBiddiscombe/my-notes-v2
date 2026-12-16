@@ -8,6 +8,7 @@
 		Download,
 		FileUp,
 		HardDrive,
+		Keyboard,
 		Loader2,
 		Monitor,
 		Moon,
@@ -21,6 +22,8 @@
 	import { setThemePreference, settingsState } from '#lib/stores/settings.svelte';
 	import type { ThemePreference } from '#lib/types';
 	import { BACKUP_REMINDER_DAYS, isBackupStale } from '#lib/utils/backupStatus';
+	import { detectPlatform, modifierLabel } from '#lib/utils/shortcuts';
+	import { openShortcutsPanel } from '#lib/utils/shortcutsPanel';
 	import {
 		formatBytes,
 		getStorageStatus,
@@ -40,6 +43,7 @@
 	let installing = $state(false);
 	let installError = $state('');
 
+	const modifier = modifierLabel(detectPlatform());
 	const needsBackup = $derived(!settingsState.loading && isBackupStale(settingsState.lastBackupAt));
 
 	onMount(() => {
@@ -199,6 +203,31 @@
 			{#if installError}
 				<p class="mt-2 text-xs text-red-600 dark:text-red-300">{installError}</p>
 			{/if}
+		</section>
+
+		<section
+			class="mt-3 rounded-2xl border border-stone-200 bg-white/70 p-5 dark:border-stone-800 dark:bg-stone-900/40"
+		>
+			<div class="flex flex-wrap items-center justify-between gap-4">
+				<div class="min-w-0">
+					<div class="flex items-center gap-2 text-sm font-medium">
+						<Keyboard size={16} strokeWidth={1.7} class="text-stone-400" />
+						Keyboard shortcuts
+					</div>
+					<p class="mt-2 max-w-xl text-sm leading-relaxed text-stone-500 dark:text-stone-400">
+						Browse app and editor shortcuts. Hold {modifier} while working to peek at them, or open this
+						list any time.
+					</p>
+				</div>
+				<button
+					type="button"
+					class="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 px-3 py-2 text-xs font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+					onclick={() => openShortcutsPanel()}
+				>
+					<Keyboard size={14} strokeWidth={1.8} />
+					View shortcuts
+				</button>
+			</div>
 		</section>
 
 		<div class="mt-3 grid gap-3 sm:grid-cols-2">

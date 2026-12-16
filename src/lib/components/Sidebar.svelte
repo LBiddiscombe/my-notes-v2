@@ -6,6 +6,7 @@
 		CalendarDays,
 		CheckSquare,
 		FileText,
+		Keyboard,
 		Plus,
 		Search,
 		Settings,
@@ -19,6 +20,8 @@
 	import { settingsState } from '#lib/stores/settings.svelte';
 	import { isBackupStale } from '#lib/utils/backupStatus';
 	import { openSearchPalette } from '#lib/utils/searchPalette';
+	import { detectPlatform, formatKeyCombo } from '#lib/utils/shortcuts';
+	import { openShortcutsPanel } from '#lib/utils/shortcutsPanel';
 	import NewNoteDialog from '#lib/components/NewNoteDialog.svelte';
 	import Calendar from '#lib/components/Calendar.svelte';
 
@@ -39,6 +42,7 @@
 		{ title: 'Trash', href: '/trash' as const, icon: Trash2 }
 	];
 
+	const searchShortcutLabel = formatKeyCombo(['Mod', 'K'], detectPlatform());
 	const needsBackup = $derived(!settingsState.loading && isBackupStale(settingsState.lastBackupAt));
 	const journalDates = $derived(library.journalNotes.map((note) => note.journalDate as string));
 
@@ -53,6 +57,11 @@
 	function openSearch() {
 		onNavigate?.();
 		openSearchPalette();
+	}
+
+	function openShortcuts() {
+		onNavigate?.();
+		openShortcutsPanel();
 	}
 
 	function handleShortcut(event: KeyboardEvent) {
@@ -93,16 +102,27 @@
 				</p>
 			</div>
 		</a>
-		{#if onNavigate}
+		<div class="ml-auto flex items-center gap-1">
 			<button
 				type="button"
-				class="ml-auto rounded-lg p-2 text-stone-400 transition hover:bg-stone-200/60 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
-				onclick={onNavigate}
-				aria-label="Close menu"
+				class="rounded-lg p-2 text-stone-400 transition hover:bg-stone-200/60 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+				onclick={openShortcuts}
+				aria-label="Keyboard shortcuts"
+				title="Keyboard shortcuts"
 			>
-				<X size={18} strokeWidth={1.8} />
+				<Keyboard size={17} strokeWidth={1.8} />
 			</button>
-		{/if}
+			{#if onNavigate}
+				<button
+					type="button"
+					class="rounded-lg p-2 text-stone-400 transition hover:bg-stone-200/60 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+					onclick={onNavigate}
+					aria-label="Close menu"
+				>
+					<X size={18} strokeWidth={1.8} />
+				</button>
+			{/if}
+		</div>
 	</header>
 
 	<div class="space-y-2 px-3">
@@ -119,9 +139,9 @@
 			/>
 			<span class="truncate">Search notes…</span>
 			<kbd
-				class="ml-auto rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-sans text-[10px] text-stone-400 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-500"
+				class="ml-auto rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-sans text-[10px] whitespace-nowrap text-stone-400 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-500"
 			>
-				⌘K
+				{searchShortcutLabel}
 			</kbd>
 		</button>
 
