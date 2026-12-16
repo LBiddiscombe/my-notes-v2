@@ -13,6 +13,7 @@ import {
 	groupUpcomingTasks,
 	isCarriedOver,
 	isOverdue,
+	mergeCoolingTasks,
 	type Task
 } from './tasks';
 
@@ -250,5 +251,75 @@ describe('task filters', () => {
 			'Six days ago',
 			'Seven days ago'
 		]);
+	});
+});
+
+describe('mergeCoolingTasks', () => {
+	it('pins a cooling task in its original section position using its live state', () => {
+		const live = [task({ key: 'a', text: 'A' }), task({ key: 'c', text: 'C' })];
+		const byKey = new Map([
+			['a', live[0]],
+			['b', task({ key: 'b', text: 'B', checked: true, completedDate: '2026-12-16' })],
+			['c', live[1]]
+		]);
+
+		const entries = mergeCoolingTasks(
+			live,
+			'due-today',
+			[{ key: 'b', section: 'due-today', after: 'a', seq: 1 }],
+			byKey
+		);
+
+		expect(entries.map((entry) => entry.task.key)).toEqual(['a', 'b', 'c']);
+		expect(entries[1]).toMatchObject({ cooling: true, task: { checked: true } });
+	});
+
+	it('orders chained cooling rows after their anchor keys', () => {
+		const byKey = new Map([
+			['a', task({ key: 'a', text: 'A', checked: true })],
+			['b', task({ key: 'b', text: 'B', checked: true })],
+			['c', task({ key: 'c', text: 'C', checked: true })]
+		]);
+
+		const entries = mergeCoolingTasks(
+			[],
+			'section',
+			[
+				{ key: 'c', section: 'section', after: 'b', seq: 1 },
+				{ key: 'a', section: 'section', after: null, seq: 2 },
+				{ key: 'b', section: 'section', after: 'a', seq: 3 }
+			],
+			byKey
+		);
+
+		expect(entries.map((entry) => entry.task.key)).toEqual(['a', 'b', 'c']);
+	});
+
+	it('suppresses the live copy of a task cooling in another section and ignores missing rows', () => {
+		const live = [task({ key: 'a', text: 'A' }), task({ key: 'c', text: 'C' })];
+		const byKey = new Map([
+			['a', live[0]],
+			['c', live[1]]
+		]);
+
+		const entries = mergeCoolingTasks(
+			live,
+			'due-today',
+			[
+				{ key: 'a', section: 'other', after: null, seq: 1 },
+				{ key: 'gone', section: 'due-today', after: null, seq: 2 }
+			],
+			byKey
+		);
+
+		expect(entries.map((entry) => entry.task.key)).toEqual(['c']);
+		expect(
+			mergeCoolingTasks(
+				live,
+				'other',
+				[{ key: 'a', section: 'other', after: null, seq: 1 }],
+				byKey
+			).map((entry) => entry.task.key)
+		).toEqual(['a', 'c']);
 	});
 });

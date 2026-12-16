@@ -20,12 +20,19 @@
 		getTaskTags,
 		groupTasksForToday,
 		groupUpcomingTasks,
+		mergeCoolingTasks,
+		TASK_COOL_OFF_MS,
 		type CompletedRange,
+		type CoolingPlacement,
 		type Task,
-		type UpcomingTaskGroup
+		type TaskEntry
 	} from '#lib/utils/tasks';
 
 	type TaskFilter = 'today' | 'upcoming' | 'no-date' | 'completed';
+
+	interface CoolingEntry extends CoolingPlacement {
+		timer: ReturnType<typeof setTimeout>;
+	}
 
 	const tabs: Array<{ id: TaskFilter; label: string }> = [
 		{ id: 'today', label: 'Today' },
@@ -48,8 +55,11 @@
 	let completedRange = $state<CompletedRange>('any');
 	let busyKey = $state<string | null>(null);
 	let showAddTask = $state(false);
+	let cooling = $state<CoolingEntry[]>([]);
+	let coolingSeq = 0;
 
 	const allTasks = $derived(library.tasks);
+	const tasksByKey = $derived(new Map(allTasks.map((task) => [task.key, task])));
 	const tagOptions = $derived([...new Set([...getTaskTags(allTasks), ...activeTags])].sort());
 	const filteredTasks = $derived(filterTasksByTags(allTasks, activeTags));
 	const todayGroups = $derived(
@@ -60,6 +70,20 @@
 	);
 	const noDateTasks = $derived(getNoDateTasks(filteredTasks));
 	const completedTasks = $derived(getCompletedTasks(filteredTasks, completedRange, today));
+	const upcomingTasksByDate = $derived(
+		new Map(upcomingGroups.map((group) => [group.date, group.tasks]))
+	);
+	const upcomingDates = $derived.by(() => {
+		const dates = upcomingGroups.map((group) => group.date);
+		for (const entry of cooling) {
+			if (!tasksByKey.has(entry.key)) continue;
+			if (!entry.section.startsWith('upcoming:')) continue;
+			const date = entry.section.slice('upcoming:'.length);
+			if (!dates.includes(date)) dates.push(date);
+		}
+		return dates.sort((a, b) => a.localeCompare(b));
+	});
+	const hasVisibleCooling = $derived(cooling.some((entry) => tasksByKey.has(entry.key)));
 
 	const todayCount = $derived(
 		todayGroups.overdue.length +
@@ -82,44 +106,117 @@
 	const openCount = $derived(filteredTasks.filter((task) => !task.checked).length);
 	const completedTotal = $derived(filteredTasks.filter((task) => task.checked).length);
 	const isEmpty = $derived(
-		filter === 'today'
-			? todayVisibleCount === 0
-			: filter === 'upcoming'
-				? upcomingCount === 0
-				: filter === 'no-date'
-					? noDateTasks.length === 0
-					: completedTasks.length === 0
+		hasVisibleCooling
+			? false
+			: filter === 'today'
+				? todayVisibleCount === 0
+				: filter === 'upcoming'
+					? upcomingCount === 0
+					: filter === 'no-date'
+						? noDateTasks.length === 0
+						: completedTasks.length === 0
 	);
 
+	function selectFilter(next: TaskFilter) {
+		clearCooling();
+		filter = next;
+	}
+
+	function toggleShowCompleted() {
+		clearCooling();
+		showCompleted = !showCompleted;
+	}
+
+	function selectCompletedRange(range: CompletedRange) {
+		clearCooling();
+		completedRange = range;
+	}
+
 	function toggleTag(tag: string) {
+		clearCooling();
 		activeTags = activeTags.includes(tag)
 			? activeTags.filter((item) => item !== tag)
 			: [...activeTags, tag];
 	}
 
-	async function updateTask(task: Task, change: (markdown: string) => string) {
-		if (task.note.id === undefined || busyKey !== null) return;
+	function clearTags() {
+		clearCooling();
+		activeTags = [];
+	}
+
+	function removeCooling(key: string) {
+		const entry = cooling.find((candidate) => candidate.key === key);
+		if (!entry) return;
+		clearTimeout(entry.timer);
+		cooling = cooling.filter((candidate) => candidate.key !== key);
+	}
+
+	function clearCooling() {
+		for (const entry of cooling) clearTimeout(entry.timer);
+		cooling = [];
+	}
+
+	function startCooling(key: string, section: string, after: string | null) {
+		const seq = ++coolingSeq;
+		const timer = setTimeout(() => removeCooling(key), TASK_COOL_OFF_MS);
+		cooling = [...cooling, { key, section, after, seq, timer }];
+	}
+
+	$effect(() => {
+		const stale = cooling.filter((entry) => !tasksByKey.has(entry.key));
+		if (stale.length === 0) return;
+		for (const entry of stale) clearTimeout(entry.timer);
+		cooling = cooling.filter((entry) => tasksByKey.has(entry.key));
+	});
+
+	$effect(() => {
+		return () => {
+			for (const entry of cooling) clearTimeout(entry.timer);
+		};
+	});
+
+	function entriesFor(section: string, tasks: Task[]): TaskEntry[] {
+		return mergeCoolingTasks(tasks, section, cooling, tasksByKey);
+	}
+
+	function toggleAt(entries: TaskEntry[], index: number, section: string, task: Task) {
+		const after = index > 0 ? entries[index - 1].task.key : null;
+		return toggleTask(task, section, after);
+	}
+
+	async function updateTask(task: Task, change: (markdown: string) => string): Promise<boolean> {
+		if (task.note.id === undefined || busyKey !== null) return false;
 
 		busyKey = task.key;
 		try {
 			await saveNoteMarkdown(task.note.id, change(task.note.markdown));
+			return true;
 		} catch (cause) {
 			showNotice(cause instanceof Error ? cause.message : String(cause));
+			return false;
 		} finally {
 			busyKey = null;
 		}
 	}
 
-	function toggleTask(task: Task) {
-		return updateTask(task, (markdown) => toggleTaskEdit(markdown, task.taskIndex).markdown);
+	async function toggleTask(task: Task, section: string, after: string | null) {
+		const change = (markdown: string) => toggleTaskEdit(markdown, task.taskIndex).markdown;
+		if (cooling.some((entry) => entry.key === task.key)) {
+			if (await updateTask(task, change)) removeCooling(task.key);
+			return;
+		}
+
+		if (await updateTask(task, change)) {
+			startCooling(task.key, section, after);
+		}
 	}
 
-	function setDue(task: Task, date: string | null) {
-		return updateTask(task, (markdown) => setTaskDueDate(markdown, task.taskIndex, date).markdown);
+	async function setDue(task: Task, date: string | null): Promise<void> {
+		await updateTask(task, (markdown) => setTaskDueDate(markdown, task.taskIndex, date).markdown);
 	}
 
-	function setCompleted(task: Task, date: string | null) {
-		return updateTask(
+	async function setCompleted(task: Task, date: string | null): Promise<void> {
+		await updateTask(
 			task,
 			(markdown) => setTaskCompletedDate(markdown, task.taskIndex, date).markdown
 		);
@@ -144,8 +241,9 @@
 	}
 </script>
 
-{#snippet taskSection(title: string, tasks: Task[], tone: 'danger' | 'neutral')}
-	{#if tasks.length > 0}
+{#snippet taskSection(section: string, title: string, tasks: Task[], tone: 'danger' | 'neutral')}
+	{@const entries = entriesFor(section, tasks)}
+	{#if entries.length > 0}
 		<section class="mt-7 first:mt-0">
 			<div class="flex items-baseline justify-between gap-3">
 				<h2
@@ -160,12 +258,13 @@
 				</span>
 			</div>
 			<ul class="mt-3 space-y-2">
-				{#each tasks as item (item.key)}
+				{#each entries as entry, index (entry.task.key)}
 					<TaskRow
-						task={item}
+						task={entry.task}
 						{today}
-						busy={busyKey === item.key}
-						ontoggle={toggleTask}
+						busy={busyKey === entry.task.key}
+						cooling={entry.cooling}
+						ontoggle={(task: Task) => toggleAt(entries, index, section, task)}
 						ondue={setDue}
 						oncompleted={setCompleted}
 						onreschedule={reschedule}
@@ -174,6 +273,24 @@
 			</ul>
 		</section>
 	{/if}
+{/snippet}
+
+{#snippet flatTaskList(section: string, tasks: Task[])}
+	{@const entries = entriesFor(section, tasks)}
+	<ul class="space-y-2">
+		{#each entries as entry, index (entry.task.key)}
+			<TaskRow
+				task={entry.task}
+				{today}
+				busy={busyKey === entry.task.key}
+				cooling={entry.cooling}
+				ontoggle={(task: Task) => toggleAt(entries, index, section, task)}
+				ondue={setDue}
+				oncompleted={setCompleted}
+				onreschedule={reschedule}
+			/>
+		{/each}
+	</ul>
 {/snippet}
 
 <svelte:head>
@@ -221,7 +338,7 @@
 						tab.id
 							? 'border-stone-900 text-stone-900 dark:border-stone-100 dark:text-stone-100'
 							: 'border-transparent text-stone-400 hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-300'}"
-						onclick={() => (filter = tab.id)}
+						onclick={() => selectFilter(tab.id)}
 					>
 						{tab.label}
 						<span
@@ -243,7 +360,7 @@
 						class="rounded-full border px-2.5 py-1 text-[11px] font-medium transition {showCompleted
 							? 'border-stone-900 bg-stone-900 text-stone-50 dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900'
 							: 'border-stone-200 text-stone-500 hover:bg-stone-100 dark:border-stone-800 dark:text-stone-400 dark:hover:bg-stone-900'}"
-						onclick={() => (showCompleted = !showCompleted)}
+						onclick={toggleShowCompleted}
 					>
 						{showCompleted ? 'Hide completed' : 'Show completed'}
 					</button>
@@ -259,7 +376,7 @@
 					0
 						? 'bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-900'
 						: 'border border-stone-200 text-stone-500 hover:bg-stone-100 dark:border-stone-800 dark:text-stone-400 dark:hover:bg-stone-900'}"
-					onclick={() => (activeTags = [])}
+					onclick={clearTags}
 				>
 					All tags
 				</button>
@@ -293,7 +410,7 @@
 						range.id
 							? 'bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-900'
 							: 'border border-stone-200 text-stone-500 hover:bg-stone-100 dark:border-stone-800 dark:text-stone-400 dark:hover:bg-stone-900'}"
-						onclick={() => (completedRange = range.id)}
+						onclick={() => selectCompletedRange(range.id)}
 					>
 						{range.label}
 					</button>
@@ -339,11 +456,11 @@
 					{/if}
 				</div>
 			{:else if filter === 'today'}
-				{@render taskSection('Overdue', todayGroups.overdue, 'danger')}
-				{@render taskSection('Due today', todayGroups.dueToday, 'neutral')}
-				{@render taskSection('Planned today', todayGroups.plannedToday, 'neutral')}
-				{@render taskSection('Carried over', todayGroups.carriedOver, 'neutral')}
-				{#if upcomingGroups.length > 0}
+				{@render taskSection('overdue', 'Overdue', todayGroups.overdue, 'danger')}
+				{@render taskSection('due-today', 'Due today', todayGroups.dueToday, 'neutral')}
+				{@render taskSection('planned-today', 'Planned today', todayGroups.plannedToday, 'neutral')}
+				{@render taskSection('carried-over', 'Carried over', todayGroups.carriedOver, 'neutral')}
+				{#if upcomingDates.length > 0}
 					<div
 						class="mt-8 flex items-baseline justify-between gap-3 border-t border-stone-200 pt-6 dark:border-stone-800"
 					>
@@ -353,48 +470,29 @@
 						<button
 							type="button"
 							class="text-[11px] font-medium text-stone-500 underline-offset-2 transition hover:underline dark:text-stone-400"
-							onclick={() => (filter = 'upcoming')}
+							onclick={() => selectFilter('upcoming')}
 						>
 							View all
 						</button>
 					</div>
-					{#each upcomingGroups as group (group.date)}
-						{@render upcomingGroup(group)}
+					{#each upcomingDates as date (date)}
+						{@render upcomingGroup(date)}
 					{/each}
 				{/if}
-				{@render taskSection('Completed today', todayGroups.completedToday, 'neutral')}
+				{@render taskSection(
+					'completed-today',
+					'Completed today',
+					todayGroups.completedToday,
+					'neutral'
+				)}
 			{:else if filter === 'upcoming'}
-				{#each upcomingGroups as group (group.date)}
-					{@render upcomingGroup(group)}
+				{#each upcomingDates as date (date)}
+					{@render upcomingGroup(date)}
 				{/each}
 			{:else if filter === 'no-date'}
-				<ul class="space-y-2">
-					{#each noDateTasks as item (item.key)}
-						<TaskRow
-							task={item}
-							{today}
-							busy={busyKey === item.key}
-							ontoggle={toggleTask}
-							ondue={setDue}
-							oncompleted={setCompleted}
-							onreschedule={reschedule}
-						/>
-					{/each}
-				</ul>
+				{@render flatTaskList('no-date', noDateTasks)}
 			{:else}
-				<ul class="space-y-2">
-					{#each completedTasks as item (item.key)}
-						<TaskRow
-							task={item}
-							{today}
-							busy={busyKey === item.key}
-							ontoggle={toggleTask}
-							ondue={setDue}
-							oncompleted={setCompleted}
-							onreschedule={reschedule}
-						/>
-					{/each}
-				</ul>
+				{@render flatTaskList('completed', completedTasks)}
 			{/if}
 		</div>
 	</div>
@@ -404,28 +502,34 @@
 	<AddTaskDialog onclose={() => (showAddTask = false)} />
 {/if}
 
-{#snippet upcomingGroup(group: UpcomingTaskGroup)}
-	<section class="mt-7 first:mt-0">
-		<div class="flex items-baseline justify-between gap-3">
-			<h2 class="text-[11px] font-semibold tracking-[0.16em] text-stone-400 uppercase">
-				{formatJournalDate(group.date)}
-			</h2>
-			<span class="text-[11px] text-stone-400 dark:text-stone-500">
-				{sectionCountLabel(group.tasks.length)}
-			</span>
-		</div>
-		<ul class="mt-3 space-y-2">
-			{#each group.tasks as item (item.key)}
-				<TaskRow
-					task={item}
-					{today}
-					busy={busyKey === item.key}
-					ontoggle={toggleTask}
-					ondue={setDue}
-					oncompleted={setCompleted}
-					onreschedule={reschedule}
-				/>
-			{/each}
-		</ul>
-	</section>
+{#snippet upcomingGroup(date: string)}
+	{@const tasks = upcomingTasksByDate.get(date) ?? []}
+	{@const section = `upcoming:${date}`}
+	{@const entries = entriesFor(section, tasks)}
+	{#if entries.length > 0}
+		<section class="mt-7 first:mt-0">
+			<div class="flex items-baseline justify-between gap-3">
+				<h2 class="text-[11px] font-semibold tracking-[0.16em] text-stone-400 uppercase">
+					{formatJournalDate(date)}
+				</h2>
+				<span class="text-[11px] text-stone-400 dark:text-stone-500">
+					{sectionCountLabel(tasks.length)}
+				</span>
+			</div>
+			<ul class="mt-3 space-y-2">
+				{#each entries as entry, index (entry.task.key)}
+					<TaskRow
+						task={entry.task}
+						{today}
+						busy={busyKey === entry.task.key}
+						cooling={entry.cooling}
+						ontoggle={(task: Task) => toggleAt(entries, index, section, task)}
+						ondue={setDue}
+						oncompleted={setCompleted}
+						onreschedule={reschedule}
+					/>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 {/snippet}

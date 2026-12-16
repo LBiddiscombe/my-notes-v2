@@ -8,6 +8,7 @@
 		task,
 		today,
 		busy = false,
+		cooling = false,
 		ontoggle,
 		ondue,
 		oncompleted,
@@ -16,6 +17,7 @@
 		task: Task;
 		today: string;
 		busy?: boolean;
+		cooling?: boolean;
 		ontoggle: (task: Task) => void;
 		ondue: (task: Task, date: string | null) => void | Promise<void>;
 		oncompleted: (task: Task, date: string | null) => void | Promise<void>;
@@ -24,6 +26,10 @@
 
 	let editing = $state(false);
 	let moveDate = $state('');
+
+	$effect(() => {
+		if (cooling) editing = false;
+	});
 
 	const shortDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
 
@@ -55,6 +61,7 @@
 </script>
 
 <li
+	data-cooling={cooling ? 'true' : undefined}
 	class="rounded-2xl border border-stone-200/90 bg-white/70 px-4 py-3 transition hover:border-stone-300 dark:border-stone-800 dark:bg-stone-900/50 dark:hover:border-stone-700"
 >
 	<div class="flex items-start gap-3">
@@ -69,14 +76,24 @@
 
 		<div class="min-w-0 flex-1">
 			<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-				<a
-					{href}
-					class="min-w-0 text-sm leading-relaxed wrap-anywhere transition hover:underline hover:underline-offset-2 {task.checked
-						? 'text-stone-400 line-through dark:text-stone-500'
-						: 'text-stone-800 dark:text-stone-100'}"
-				>
-					{task.text || 'Empty task'}
-				</a>
+				{#if cooling}
+					<span
+						class="min-w-0 text-sm leading-relaxed wrap-anywhere {task.checked
+							? 'text-stone-400 line-through dark:text-stone-500'
+							: 'text-stone-800 dark:text-stone-100'}"
+					>
+						{task.text || 'Empty task'}
+					</span>
+				{:else}
+					<a
+						{href}
+						class="min-w-0 text-sm leading-relaxed wrap-anywhere transition hover:underline hover:underline-offset-2 {task.checked
+							? 'text-stone-400 line-through dark:text-stone-500'
+							: 'text-stone-800 dark:text-stone-100'}"
+					>
+						{task.text || 'Empty task'}
+					</a>
+				{/if}
 
 				{#if task.plannedDay}
 					<span
@@ -105,7 +122,7 @@
 					</span>
 				{/if}
 
-				{#if carried}
+				{#if carried && !cooling}
 					<button
 						type="button"
 						class="text-[10px] font-medium text-amber-700 underline-offset-2 transition hover:underline dark:text-amber-300"
@@ -119,17 +136,28 @@
 			<div
 				class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-400 dark:text-stone-500"
 			>
-				<a
-					{href}
-					class="inline-flex min-w-0 items-center gap-1 transition hover:text-stone-600 dark:hover:text-stone-300"
-				>
-					{#if task.note.kind === 'journal'}
-						<CalendarDays size={12} strokeWidth={1.8} class="shrink-0" />
-					{:else}
-						<FileText size={12} strokeWidth={1.8} class="shrink-0" />
-					{/if}
-					<span class="truncate">{title}</span>
-				</a>
+				{#if cooling}
+					<span class="inline-flex min-w-0 items-center gap-1 text-stone-400 dark:text-stone-500">
+						{#if task.note.kind === 'journal'}
+							<CalendarDays size={12} strokeWidth={1.8} class="shrink-0" />
+						{:else}
+							<FileText size={12} strokeWidth={1.8} class="shrink-0" />
+						{/if}
+						<span class="truncate">{title}</span>
+					</span>
+				{:else}
+					<a
+						{href}
+						class="inline-flex min-w-0 items-center gap-1 transition hover:text-stone-600 dark:hover:text-stone-300"
+					>
+						{#if task.note.kind === 'journal'}
+							<CalendarDays size={12} strokeWidth={1.8} class="shrink-0" />
+						{:else}
+							<FileText size={12} strokeWidth={1.8} class="shrink-0" />
+						{/if}
+						<span class="truncate">{title}</span>
+					</a>
+				{/if}
 
 				{#each task.tags.slice(0, 3) as tag (tag)}
 					<span>#{tag}</span>
@@ -140,19 +168,21 @@
 			</div>
 		</div>
 
-		<button
-			type="button"
-			class="-mr-1 shrink-0 rounded-md p-2 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-40 dark:hover:bg-stone-800 dark:hover:text-stone-200"
-			aria-label={`Edit dates for “${task.text || 'task'}”`}
-			aria-expanded={editing}
-			disabled={busy}
-			onclick={() => (editing = !editing)}
-		>
-			<CalendarClock size={15} strokeWidth={1.8} />
-		</button>
+		{#if !cooling}
+			<button
+				type="button"
+				class="-mr-1 shrink-0 rounded-md p-2 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-40 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+				aria-label={`Edit dates for “${task.text || 'task'}”`}
+				aria-expanded={editing}
+				disabled={busy}
+				onclick={() => (editing = !editing)}
+			>
+				<CalendarClock size={15} strokeWidth={1.8} />
+			</button>
+		{/if}
 	</div>
 
-	{#if editing}
+	{#if editing && !cooling}
 		<div
 			class="mt-3 rounded-xl border border-stone-200 bg-stone-50/80 p-3 sm:pl-10 dark:border-stone-800 dark:bg-stone-950/60"
 		>

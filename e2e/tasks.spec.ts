@@ -192,12 +192,83 @@ test('toggling a task from the view writes the Markdown', async ({ page }) => {
 	await main.getByRole('checkbox', { name: /Due today item/ }).check();
 	await page.waitForTimeout(700);
 
-	await expect(main.getByText('Due today item')).toHaveCount(0);
+	await expect(
+		main.locator('li[data-cooling="true"]').filter({ hasText: 'Due today item' })
+	).toBeVisible();
 	await main.getByRole('button', { name: /^Completed/ }).click();
 	await expect(main.getByText('Due today item')).toBeVisible();
 
 	const markdown = await readJournalMarkdown(page, today);
 	expect(markdown).toMatch(/- \[x\] Due today item .*@completed\(/);
+});
+
+test('a checked task strikes through in place during the cool-off, with live counts', async ({
+	page
+}) => {
+	const { today } = await seedTasks(page);
+	await page.goto('/tasks');
+	const main = page.locator('main');
+	const row = () => main.locator('li').filter({ hasText: 'Due today item' });
+	const title = () => row().getByText('Due today item', { exact: true });
+
+	await expect(main.getByRole('checkbox', { name: /Due today item/ })).toBeVisible();
+	const summary = main.getByText(/\d+ open tasks? · \d+ completed/);
+	const beforeMatch = (await summary.textContent())!.match(/(\d+) open tasks · (\d+) completed/)!;
+	const open = Number(beforeMatch[1]);
+	const completed = Number(beforeMatch[2]);
+	await main.getByRole('checkbox', { name: /Due today item/ }).check();
+
+	await expect
+		.poll(async () => (await readJournalMarkdown(page, today)) ?? '')
+		.toContain('- [x] Due today item');
+	await expect(summary).toHaveText(`${open - 1} open tasks · ${completed + 1} completed`);
+	await expect(row()).toHaveAttribute('data-cooling', 'true');
+	await expect(row().getByRole('checkbox')).toBeChecked();
+	await expect(title()).toHaveClass(/line-through/);
+
+	// Unticking during the cool-off cancels it and restores the live row unstruck.
+	await row().getByRole('checkbox').uncheck();
+	await expect(row()).not.toHaveAttribute('data-cooling', /.*/);
+	await expect(row().getByRole('checkbox')).not.toBeChecked();
+	await expect(title()).not.toHaveClass(/line-through/);
+	await expect(summary).toHaveText(`${open} open tasks · ${completed} completed`);
+
+	// Checking again runs a fresh cool-off, after which the row disappears.
+	await row().getByRole('checkbox').check();
+	await expect(row()).toHaveAttribute('data-cooling', 'true');
+	await expect(row()).toHaveCount(1, { timeout: 2000 });
+	await expect(row()).toHaveCount(0, { timeout: 7000 });
+});
+
+test('unticking in Completed lingers unstruck, and re-checking cancels the cool-off', async ({
+	page
+}) => {
+	await seedTasks(page);
+	await page.goto('/tasks');
+	const main = page.locator('main');
+	await main.getByRole('button', { name: /^Completed/ }).click();
+
+	const row = () => main.locator('li').filter({ hasText: 'Done recently' });
+	const title = () => row().getByText('Done recently', { exact: true });
+	await expect(title()).toHaveClass(/line-through/);
+
+	await row().getByRole('checkbox').uncheck();
+	await expect(row()).toHaveAttribute('data-cooling', 'true');
+	await expect(row().getByRole('checkbox')).not.toBeChecked();
+	await expect(title()).not.toHaveClass(/line-through/);
+
+	// Re-checking during the cool-off cancels it and restores the live Completed row.
+	await row().getByRole('checkbox').check();
+	await expect(row()).not.toHaveAttribute('data-cooling', /.*/);
+	await expect(row().getByRole('checkbox')).toBeChecked();
+	await expect(title()).toHaveClass(/line-through/);
+
+	// Unticking again then switching tabs clears the cooling row immediately.
+	await row().getByRole('checkbox').uncheck();
+	await expect(row()).toHaveAttribute('data-cooling', 'true');
+	await main.getByRole('button', { name: /^Today/ }).click();
+	await main.getByRole('button', { name: /^Completed/ }).click();
+	await expect(row()).toHaveCount(0);
 });
 
 test('Show completed reveals tasks completed today', async ({ page }) => {
@@ -208,8 +279,12 @@ test('Show completed reveals tasks completed today', async ({ page }) => {
 	await main.getByRole('checkbox', { name: /Carried over item/ }).check();
 	await main.getByRole('checkbox', { name: /Due today item/ }).check();
 	await page.waitForTimeout(700);
-	await expect(main.getByText('Carried over item')).toHaveCount(0);
-	await expect(main.getByText('Due today item')).toHaveCount(0);
+	await expect(
+		main.locator('li[data-cooling="true"]').filter({ hasText: 'Carried over item' })
+	).toBeVisible();
+	await expect(
+		main.locator('li[data-cooling="true"]').filter({ hasText: 'Due today item' })
+	).toBeVisible();
 
 	await main.getByRole('button', { name: 'Show completed' }).click();
 

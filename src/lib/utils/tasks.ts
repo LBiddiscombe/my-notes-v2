@@ -33,6 +33,82 @@ export interface Task extends ParsedTask {
 export type TaskBucket = 'today' | 'upcoming' | 'no-date' | 'completed';
 export type CompletedRange = 'any' | '7' | '30';
 
+/** How long a toggled row lingers on screen after its new state removes it from the view. */
+export const TASK_COOL_OFF_MS = 5000;
+
+/** Where a cooling task row was pinned when it was toggled. */
+export interface CoolingPlacement {
+	key: string;
+	section: string;
+	/** Key of the row shown immediately above it, or null for the top of the section. */
+	after: string | null;
+	seq: number;
+}
+
+export interface TaskEntry {
+	task: Task;
+	cooling: boolean;
+}
+
+/**
+ * Merges live section tasks with cooling rows pinned to their pre-toggle
+ * positions. A task renders once: as its pinned row while cooling, otherwise
+ * in its live position.
+ */
+export function mergeCoolingTasks(
+	liveTasks: Task[],
+	section: string,
+	cooling: readonly CoolingPlacement[],
+	byKey: ReadonlyMap<string, Task>
+): TaskEntry[] {
+	const coolingKeys = new Set(cooling.map((entry) => entry.key));
+	const liveEntries = liveTasks
+		.filter((task) => !coolingKeys.has(task.key))
+		.map((task) => ({ task, cooling: false }));
+	const ghosts = cooling
+		.filter((entry) => entry.section === section && byKey.has(entry.key))
+		.sort((a, b) => a.seq - b.seq);
+
+	if (ghosts.length === 0) return liveEntries;
+
+	const nodes = new Map<string, { entry: TaskEntry; children: string[] }>();
+	for (const entry of liveEntries) {
+		nodes.set(entry.task.key, { entry, children: [] });
+	}
+	for (const ghost of ghosts) {
+		const task = byKey.get(ghost.key);
+		if (!task) continue;
+		nodes.set(ghost.key, { entry: { task, cooling: true }, children: [] });
+	}
+
+	const roots: string[] = [];
+	for (const ghost of ghosts) {
+		const anchor =
+			ghost.after !== null && ghost.after !== ghost.key && nodes.has(ghost.after)
+				? ghost.after
+				: null;
+		if (anchor === null) roots.push(ghost.key);
+		else nodes.get(anchor)!.children.push(ghost.key);
+	}
+
+	const ordered: TaskEntry[] = [];
+	const emitted = new Set<string>();
+	const emit = (key: string) => {
+		if (emitted.has(key)) return;
+		const node = nodes.get(key);
+		if (!node) return;
+		emitted.add(key);
+		ordered.push(node.entry);
+		for (const child of node.children) emit(child);
+	};
+
+	for (const key of roots) emit(key);
+	for (const entry of liveEntries) emit(entry.task.key);
+	for (const ghost of ghosts) emit(ghost.key);
+
+	return ordered;
+}
+
 export interface TodayTaskGroups {
 	overdue: Task[];
 	dueToday: Task[];
