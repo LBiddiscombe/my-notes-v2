@@ -5,7 +5,7 @@ import {
 	type EditorState,
 	type StateCommand
 } from '@codemirror/state';
-import { syntaxTree } from '@codemirror/language';
+import { getIndentUnit, indentString, indentUnit, syntaxTree } from '@codemirror/language';
 import type { SyntaxNode } from '@lezer/common';
 import { readNote, setTaskCompletedDate, toggleTask } from '#lib/noteSyntax';
 
@@ -250,7 +250,9 @@ function leadingWhitespace(text: string): string {
 	return /^[ \t]*/.exec(text)?.[0] ?? '';
 }
 
-function replaceLineIndent(line: ReturnType<EditorState['doc']['lineAt']>, columns: number) {
+type DocLine = ReturnType<EditorState['doc']['lineAt']>;
+
+function replaceLineIndent(line: DocLine, columns: number) {
 	const leading = leadingWhitespace(line.text);
 	return {
 		from: line.from,
@@ -259,67 +261,185 @@ function replaceLineIndent(line: ReturnType<EditorState['doc']['lineAt']>, colum
 	};
 }
 
-const indentListItem: StateCommand = ({ state, dispatch }) => {
-	if (state.readOnly) return false;
-	if (state.selection.ranges.length !== 1 || !state.selection.main.empty) return false;
+/** Finds the list item whose marker starts on this line, independent of caret position. */
+function listItemMarkerOnLine(state: EditorState, line: DocLine): SyntaxNode | null {
+	let item: SyntaxNode | null = null;
 
-	const range = state.selection.main;
-	const line = state.doc.lineAt(range.from);
-	const item = listItemAt(state, range.from);
-	if (!item || state.doc.lineAt(item.from).from !== line.from) return false;
+	syntaxTree(state).iterate({
+		from: line.from,
+		to: line.to,
+		enter(node) {
+			if (item || node.name !== 'ListMark') return;
 
-	const previous = item.prevSibling;
-	if (!previous || previous.name !== 'ListItem') return true;
+			const parent = node.node.parent;
+			const list = parent?.parent;
+			if (
+				parent?.name === 'ListItem' &&
+				(list?.name === 'BulletList' || list?.name === 'OrderedList') &&
+				state.doc.lineAt(node.from).from === line.from
+			) {
+				item = parent;
+				return false;
+			}
+		}
+	});
 
-	const previousLine = state.doc.lineAt(previous.from);
-	const marker = previous.getChild('ListMark');
-	if (!marker) return false;
+	return item;
+}
 
-	const markerEnd = marker.to - previousLine.from;
-	const gap = leadingWhitespace(previousLine.text.slice(markerEnd));
-	const targetColumns = countColumn(
-		previousLine.text.slice(0, markerEnd + gap.length),
-		state.tabSize
-	);
+/** Continuation lines belong to a list item even though they have no marker on the line. */
+function listItemContainingLine(state: EditorState, line: DocLine): SyntaxNode | null {
+	let node: SyntaxNode | null = syntaxTree(state).resolveInner(line.from, 1);
+	while (node && node.name !== 'ListItem') node = node.parent;
+	if (!node) return null;
+	return line.from >= node.from && line.from <= node.to ? node : null;
+}
+
+function selectedLines(state: EditorState): DocLine[] {
+	const lines = new Map<number, DocLine>();
+
+	for (const range of state.selection.ranges) {
+		for (let pos = range.from; pos <= range.to;) {
+			const line = state.doc.lineAt(pos);
+			if (range.empty || range.to > line.from) lines.set(line.number, line);
+			if (line.to >= range.to) break;
+			pos = line.to + 1;
+		}
+	}
+
+	return [...lines.values()].sort((a, b) => a.number - b.number);
+}
+
+function structuralDelta(
+	state: EditorState,
+	item: SyntaxNode,
+	line: DocLine,
+	direction: 1 | -1
+): number {
 	const currentColumns = countColumn(leadingWhitespace(line.text), state.tabSize);
-	if (targetColumns <= currentColumns) return true;
 
-	dispatch(
-		state.update({
-			changes: replaceLineIndent(line, targetColumns),
-			userEvent: 'input.indent',
-			scrollIntoView: true
-		})
-	);
-	return true;
-};
+	if (direction > 0) {
+		const previous = item.prevSibling;
+		if (!previous || previous.name !== 'ListItem') return 0;
 
-const dedentListItem: StateCommand = ({ state, dispatch }) => {
-	if (state.readOnly) return false;
-	if (state.selection.ranges.length !== 1 || !state.selection.main.empty) return false;
+		const marker = previous.getChild('ListMark');
+		if (!marker) return 0;
 
-	const range = state.selection.main;
-	const line = state.doc.lineAt(range.from);
-	const item = listItemAt(state, range.from);
-	if (!item || state.doc.lineAt(item.from).from !== line.from) return false;
+		const previousLine = state.doc.lineAt(previous.from);
+		const markerEnd = marker.to - previousLine.from;
+		const gap = leadingWhitespace(previousLine.text.slice(markerEnd));
+		const targetColumns = countColumn(
+			previousLine.text.slice(0, markerEnd + gap.length),
+			state.tabSize
+		);
+		return Math.max(0, targetColumns - currentColumns);
+	}
 
 	const parentItem = item.parent?.parent;
-	if (!parentItem || parentItem.name !== 'ListItem') return false;
+	if (!parentItem || parentItem.name !== 'ListItem') return 0;
 
 	const parentLine = state.doc.lineAt(parentItem.from);
 	const targetColumns = countColumn(leadingWhitespace(parentLine.text), state.tabSize);
-	const currentColumns = countColumn(leadingWhitespace(line.text), state.tabSize);
-	if (targetColumns >= currentColumns) return true;
+	return Math.min(0, targetColumns - currentColumns);
+}
 
-	dispatch(
-		state.update({
-			changes: replaceLineIndent(line, targetColumns),
-			userEvent: 'delete.dedent',
-			scrollIntoView: true
-		})
-	);
-	return true;
-};
+function defaultIndentChange(state: EditorState, line: DocLine, direction: 1 | -1) {
+	if (direction > 0) {
+		return { from: line.from, insert: state.facet(indentUnit) };
+	}
+
+	const space = leadingWhitespace(line.text);
+	if (!space) return null;
+
+	const columns = countColumn(space, state.tabSize);
+	const insert = indentString(state, Math.max(0, columns - getIndentUnit(state)));
+	let keep = 0;
+	while (
+		keep < space.length &&
+		keep < insert.length &&
+		space.charCodeAt(keep) === insert.charCodeAt(keep)
+	) {
+		keep++;
+	}
+	if (keep === space.length) return null;
+	return {
+		from: line.from + keep,
+		to: line.from + space.length,
+		insert: insert.slice(keep)
+	};
+}
+
+const adjustListIndent =
+	(direction: 1 | -1): StateCommand =>
+	({ state, dispatch }) => {
+		if (state.readOnly) return false;
+
+		const selected = selectedLines(state).map((line) => ({
+			line,
+			marker: listItemMarkerOnLine(state, line)
+		}));
+
+		let hasListLine = false;
+		for (const { line, marker } of selected) {
+			if (marker || listItemContainingLine(state, line)) hasListLine = true;
+		}
+		if (!hasListLine) return false;
+
+		const itemDeltas: { item: SyntaxNode; delta: number }[] = [];
+		for (const { line, marker } of selected) {
+			if (!marker) continue;
+			const delta = structuralDelta(state, marker, line, direction);
+			if (delta !== 0) itemDeltas.push({ item: marker, delta });
+		}
+
+		// Moving an item moves its whole subtree by the same delta so nested
+		// content keeps its relative indentation. Selected items add their own
+		// delta, which lets a selected parent and child both move one level.
+		const deltaByLine = new Map<number, number>();
+		for (const { item, delta } of itemDeltas) {
+			const first = state.doc.lineAt(item.from).number;
+			const last = state.doc.lineAt(Math.min(item.to, state.doc.length)).number;
+			for (let number = first; number <= last; number += 1) {
+				deltaByLine.set(number, (deltaByLine.get(number) ?? 0) + delta);
+			}
+		}
+
+		const changes: { from: number; to?: number; insert: string }[] = [];
+		for (const [number, delta] of deltaByLine) {
+			const line = state.doc.line(number);
+			if (!line.text.trim()) continue;
+
+			const currentColumns = countColumn(leadingWhitespace(line.text), state.tabSize);
+			const nextColumns = Math.max(0, currentColumns + delta);
+			if (nextColumns === currentColumns) continue;
+			changes.push(replaceLineIndent(line, nextColumns));
+		}
+
+		for (const { line, marker } of selected) {
+			if (marker || deltaByLine.has(line.number)) continue;
+			if (listItemContainingLine(state, line)) continue;
+
+			const change = defaultIndentChange(state, line, direction);
+			if (change) changes.push(change);
+		}
+
+		if (changes.length === 0) return true;
+
+		changes.sort((a, b) => a.from - b.from);
+		const changeSet = state.changes(changes);
+		dispatch(
+			state.update({
+				changes: changeSet,
+				selection: state.selection.map(changeSet, 1),
+				userEvent: direction > 0 ? 'input.indent' : 'delete.dedent',
+				scrollIntoView: true
+			})
+		);
+		return true;
+	};
+
+export const indentListItem = adjustListIndent(1);
+export const dedentListItem = adjustListIndent(-1);
 
 export const wysiwygKeymap: readonly KeyBinding[] = [
 	{ key: 'Mod-a', run: selectFencedCode },

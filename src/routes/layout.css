@@ -121,18 +121,18 @@ body {
 	content: '';
 }
 
+/* Raw markers and rendered labels share one fixed, right-aligned slot so
+   revealing the source does not shift the line's text column. */
 .cm-line .cm-ordered {
-	margin-left: 0.75rem;
-	margin-right: 0.25rem;
-	color: var(--editor-muted);
-	font-variant-numeric: tabular-nums;
-}
-
-.cm-line .cm-ordered-widget {
 	display: inline-block;
 	width: var(--cm-list-label-width);
+	margin-left: 0.75rem;
+	margin-right: 0.25rem;
+	text-align: right;
 	white-space: nowrap;
 	text-indent: 0;
+	color: var(--editor-muted);
+	font-variant-numeric: tabular-nums;
 }
 
 /* Inline chips are inline-blocks, so they must not inherit the line's hanging

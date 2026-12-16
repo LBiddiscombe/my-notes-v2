@@ -59,6 +59,13 @@ function listDepth(node: SyntaxNode): number {
 	return Math.max(0, depth - 1);
 }
 
+/** Raw marker syntax is shown only while a selection touches its characters. */
+function markerIsActive(state: EditorState, from: number, to: number): boolean {
+	return state.selection.ranges.some((range) =>
+		range.empty ? range.from >= from && range.from <= to : range.from <= to && range.to >= from
+	);
+}
+
 const tokenElement = new Set([
 	'InlineCode',
 	'Emphasis',
@@ -166,7 +173,9 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 				if (ordered) {
 					const info = orderedListMarkInfo(node.node, state.sliceDoc(node.from, node.to));
 					if (info) {
-						// Match the tabular figure widths used by the read-only markers.
+						// Marker labels are right-aligned in a fixed column per depth;
+						// the line's content column comes from --cm-list-pad, so a
+						// wider label grows leftward instead of moving the text.
 						const digits = (info.label.match(/\d/g) ?? []).length;
 						const other = info.label.length - digits;
 						labelWidth = `${(digits * 0.633 + other * 0.211).toFixed(3)}em`;
@@ -208,11 +217,7 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 			if (
 				name === 'ListMark' &&
 				node.matchContext(['BulletList', 'ListItem']) &&
-				cursor.from !== node.from &&
-				cursor.from !== node.from + 1 &&
-				// The first content position after "- " is still a marker edge,
-				// including a task's checkbox, so reveal the raw "-" there too.
-				cursor.from !== node.to + 1
+				!markerIsActive(state, node.from, node.to)
 			) {
 				widgets.push(bullet.range(node.from, node.to));
 			}
@@ -220,7 +225,7 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 			if (name === 'ListMark' && node.matchContext(['OrderedList', 'ListItem'])) {
 				const info = orderedListMarkInfo(node.node, state.sliceDoc(node.from, node.to));
 				if (info) {
-					if (cursor.from >= node.from && cursor.from <= node.to) {
+					if (markerIsActive(state, node.from, node.to)) {
 						widgets.push(ordered.range(node.from, node.to));
 					} else {
 						widgets.push(
