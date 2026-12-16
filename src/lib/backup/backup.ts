@@ -43,7 +43,8 @@ export async function createBackupBlob(): Promise<Blob> {
 			mime: attachment.mime,
 			size: attachment.size,
 			hash: attachment.hash,
-			createdAt: attachment.createdAt
+			createdAt: attachment.createdAt,
+			updatedAt: attachment.updatedAt
 		})),
 		importBatches,
 		settings

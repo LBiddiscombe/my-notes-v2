@@ -7,6 +7,7 @@
 		CheckSquare,
 		FileText,
 		Keyboard,
+		Paperclip,
 		Plus,
 		Search,
 		Settings,
@@ -39,6 +40,7 @@
 		{ title: 'Tasks', href: '/tasks' as const, icon: CheckSquare },
 		{ title: 'Tags', href: '/tags' as const, icon: Tags },
 		{ title: 'Bookmarks', href: '/bookmarks' as const, icon: Star },
+		{ title: 'Attachments', href: '/attachments' as const, icon: Paperclip },
 		{ title: 'Trash', href: '/trash' as const, icon: Trash2 }
 	];
 

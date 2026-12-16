@@ -116,7 +116,8 @@ function validateAttachment(value: unknown, index: number): Omit<Attachment, 'bl
 		mime: requireString(value.mime, `attachment ${index + 1} MIME type`),
 		size,
 		hash: requireString(value.hash, `attachment ${index + 1} hash`),
-		createdAt: requireDate(value.createdAt, `attachment ${index + 1} created date`)
+		createdAt: requireDate(value.createdAt, `attachment ${index + 1} created date`),
+		updatedAt: optionalDate(value.updatedAt, `attachment ${index + 1} updated date`)
 	};
 }
 

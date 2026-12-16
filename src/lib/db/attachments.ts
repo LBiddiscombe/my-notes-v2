@@ -3,6 +3,7 @@ import {
 	findReferencedAttachmentIds,
 	formatAttachmentPath
 } from '#lib/attachments/reference';
+import { replaceAttachmentReferences } from '#lib/noteSyntax';
 import { db } from './db';
 import type { Attachment } from '#lib/types';
 import { normalizeAttachmentMime } from '#lib/utils/attachmentTypes';
@@ -76,18 +77,29 @@ export async function saveAttachment(blob: Blob, filename: string): Promise<Atta
 	return attachment;
 }
 
-const attachmentUrlCache = new Map<string, string>();
+const attachmentUrlCache = new Map<string, { hash: string; url: string }>();
+
+function invalidateAttachmentUrl(id: string): void {
+	const cached = attachmentUrlCache.get(id);
+	if (!cached) return;
+	URL.revokeObjectURL(cached.url);
+	attachmentUrlCache.delete(id);
+}
 
 /** Resolves a stable attachments/<id>/<filename> path to a local Blob URL. */
 export async function resolveAttachmentUrl(path: string): Promise<string | undefined> {
-	const cached = attachmentUrlCache.get(path);
-	if (cached) return cached;
+	const id = attachmentId(path);
+	if (!id) return undefined;
 
-	const attachment = await getAttachmentByPath(path);
+	const attachment = await db.attachments.get(id);
 	if (!attachment) return undefined;
 
+	const cached = attachmentUrlCache.get(id);
+	if (cached?.hash === attachment.hash) return cached.url;
+	if (cached) URL.revokeObjectURL(cached.url);
+
 	const url = URL.createObjectURL(attachment.blob);
-	attachmentUrlCache.set(path, url);
+	attachmentUrlCache.set(id, { hash: attachment.hash, url });
 	return url;
 }
 
@@ -117,7 +129,90 @@ export async function cleanupOrphanAttachments(): Promise<number> {
 	const orphans = attachments.filter((attachment) => !referenced.has(attachment.id));
 	if (orphans.length > 0) {
 		await db.attachments.bulkDelete(orphans.map((attachment) => attachment.id));
+		for (const orphan of orphans) invalidateAttachmentUrl(orphan.id);
 	}
 
 	return orphans.length;
+}
+
+export interface ReplaceAttachmentResult {
+	attachment: Attachment;
+	previousFilename: string;
+	changedNotes: number;
+	sameContent: boolean;
+}
+
+/**
+ * Replaces an Attachment's stored content while keeping its id. When the
+ * filename changes, every reference to the id is rewritten to the new stable
+ * path across active and trashed Notes.
+ */
+export async function replaceAttachmentContent(
+	id: string,
+	blob: Blob,
+	filename: string
+): Promise<ReplaceAttachmentResult> {
+	const hash = await hashBlob(blob);
+
+	return db.transaction('rw', db.notes, db.attachments, async () => {
+		const existing = await db.attachments.get(id);
+		if (!existing) throw new Error('This attachment is no longer stored.');
+
+		if (existing.hash === hash) {
+			return {
+				attachment: existing,
+				previousFilename: existing.filename,
+				changedNotes: 0,
+				sameContent: true
+			};
+		}
+
+		const nextFilename = sanitizeFilename(filename || existing.filename);
+		const next: Attachment = {
+			...existing,
+			filename: nextFilename,
+			mime: normalizeAttachmentMime(blob.type, nextFilename),
+			size: blob.size,
+			hash,
+			blob,
+			updatedAt: new Date()
+		};
+		const newPath = formatAttachmentPath(next);
+		const notes = await db.notes.toArray();
+		const changed = notes.flatMap((note) => {
+			const result = replaceAttachmentReferences(note.markdown, id, newPath);
+			if (result.changes.length === 0) return [];
+			return [{ ...note, markdown: result.markdown, updatedAt: new Date() }];
+		});
+
+		await db.attachments.put(next);
+		if (changed.length > 0) await db.notes.bulkPut(changed);
+
+		return {
+			attachment: next,
+			previousFilename: existing.filename,
+			changedNotes: changed.length,
+			sameContent: false
+		};
+	});
+}
+
+/** Permanently removes a stored Attachment only when no Note references it. */
+export async function deleteUnreferencedAttachment(id: string): Promise<Attachment | undefined> {
+	const deleted = await db.transaction('rw', db.notes, db.attachments, async () => {
+		const existing = await db.attachments.get(id);
+		if (!existing) return undefined;
+
+		const notes = await db.notes.toArray();
+		const referenced = notes.some((note) => findReferencedAttachmentIds(note.markdown).has(id));
+		if (referenced) {
+			throw new Error('This attachment is used by a Note and cannot be deleted.');
+		}
+
+		await db.attachments.delete(id);
+		return existing;
+	});
+
+	if (deleted) invalidateAttachmentUrl(id);
+	return deleted;
 }

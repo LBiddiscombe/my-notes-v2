@@ -8,6 +8,7 @@ import {
 	removeTag,
 	renameTag,
 	replaceAttachmentPath,
+	replaceAttachmentReferences,
 	rewriteInternalLinks,
 	setAttachmentImagePresentation,
 	setTaskCompletedDate,
@@ -332,6 +333,30 @@ describe('Note Syntax edits', () => {
 				replaceAttachmentPath(reference, 'attachments/old/pic.png', 'attachments/new/pic.png')
 			)
 		).toBe('[file][ref]\n\n[ref]: attachments/new/pic.png');
+	});
+
+	it('rewrites every reference to an attachment id, including stale filenames', () => {
+		const markdown = [
+			'![alt](attachments/abc/old.png?w=50&a=center)',
+			'[file](attachments/abc/stale.png#frag)',
+			'<img src="attachments/abc/old.png" width="10">',
+			'',
+			'[ref]: attachments/abc/old.png',
+			'',
+			'![other](attachments/other/old.png)',
+			'`![ignored](attachments/abc/old.png)`'
+		].join('\n');
+		const rewritten = apply(
+			markdown,
+			replaceAttachmentReferences(markdown, 'abc', 'attachments/abc/new.pdf')
+		);
+
+		expect(rewritten).toContain('![alt](attachments/abc/new.pdf?w=50&a=center)');
+		expect(rewritten).toContain('[file](attachments/abc/new.pdf#frag)');
+		expect(rewritten).toContain('<img src="attachments/abc/new.pdf" width="10">');
+		expect(rewritten).toContain('[ref]: attachments/abc/new.pdf');
+		expect(rewritten).toContain('![other](attachments/other/old.png)');
+		expect(rewritten).toContain('`![ignored](attachments/abc/old.png)`');
 	});
 
 	it('persists image presentation in the attachment query', () => {

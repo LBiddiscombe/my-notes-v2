@@ -1,3 +1,4 @@
+import { attachmentId } from '#lib/attachments/path';
 import { isValidJournalDate, todayISO } from '#lib/utils/date';
 import type { ImagePresentation } from '#lib/utils/imagePresentation';
 import { imageUrlWithPresentation } from '#lib/utils/imagePresentation';
@@ -163,6 +164,41 @@ export function replaceAttachmentPath(
 		if (clean(reference.raw) !== oldPath) continue;
 		const suffix = reference.raw.slice(clean(reference.raw).length);
 		changes.push({ from: reference.from, to: reference.to, insert: `${newPath}${suffix}` });
+	}
+
+	return editResult(markdown, changes);
+}
+
+/** Rewrites every reference to an attachment id to a new stable path. */
+export function replaceAttachmentReferences(
+	markdown: string,
+	id: string,
+	newPath: string
+): EditResult {
+	if (!id || !newPath) return noop(markdown);
+
+	const structure = parseStructure(markdown);
+	const changes: TextChange[] = [];
+	const clean = (value: string) => value.split(/[?#]/)[0];
+	const matches = (href: string) => attachmentId(clean(href)) === id;
+	const rewrite = (raw: string, from: number, to: number) => {
+		if (!matches(raw)) return;
+		const suffix = raw.slice(clean(raw).length);
+		const insert = `${newPath}${suffix}`;
+		if (insert === raw) return;
+		changes.push({ from, to, insert });
+	};
+
+	for (const link of structure.links) {
+		rewrite(link.href, link.urlFrom, link.urlTo);
+	}
+
+	for (const definition of structure.definitionUrls) {
+		rewrite(definition.href, definition.from, definition.to);
+	}
+
+	for (const reference of htmlAttachmentReferences(markdown, structure.htmlRanges)) {
+		rewrite(reference.raw, reference.from, reference.to);
 	}
 
 	return editResult(markdown, changes);

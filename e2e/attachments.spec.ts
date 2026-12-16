@@ -412,3 +412,189 @@ test('non-image HTML blocks render sanitised in the editor and read-only render'
 	await expect(day.locator('.cm-content')).toContainText('<details>');
 	expect(dialogs).toBe(0);
 });
+
+test('attachments viewer groups usage, copies Markdown, replaces content and deletes unused files', async ({
+	page,
+	context
+}) => {
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	await page.goto('/attachments');
+	await expect(page.locator('h1')).toHaveText('Attachments');
+
+	const navLinks = await page.locator('aside nav a').allTextContents();
+	expect(navLinks.map((text) => text.trim())).toEqual([
+		'Journal',
+		'Notes',
+		'Tasks',
+		'Tags',
+		'Bookmarks',
+		'Attachments',
+		'Trash'
+	]);
+
+	const imagePath = await page.evaluate(
+		() =>
+			new Promise<string>((resolve, reject) => {
+				const request = indexedDB.open('my-notes-v2');
+				request.onerror = () => reject(request.error ?? new Error('Could not open database'));
+				request.onsuccess = () => {
+					const database = request.result;
+					const transaction = database.transaction('notes', 'readonly');
+					const getAll = transaction.objectStore('notes').getAll();
+					getAll.onsuccess = () => {
+						const kitchen = (getAll.result as Array<{ slug?: string; markdown: string }>).find(
+							(item) => item.slug === 'kitchen-sink'
+						);
+						database.close();
+						resolve(kitchen?.markdown.match(/!\[[^\]]*\]\((attachments\/[^)?#\s]+)/)?.[1] ?? '');
+					};
+				};
+			})
+	);
+	expect(imagePath).toMatch(/^attachments\/.+\/kitchen-sink\.svg$/);
+	const imageId = imagePath.split('/')[1];
+
+	await page.evaluate(
+		({ imagePath }) =>
+			new Promise<void>((resolve, reject) => {
+				const request = indexedDB.open('my-notes-v2');
+				request.onerror = () => reject(request.error ?? new Error('Could not open database'));
+				request.onsuccess = () => {
+					const database = request.result;
+					const transaction = database.transaction(['notes', 'attachments'], 'readwrite');
+					const notes = transaction.objectStore('notes');
+					const attachments = transaction.objectStore('attachments');
+					const now = new Date();
+					notes.add({
+						kind: 'page',
+						slug: 'attachment-copy',
+						markdown: `# Attachment Copy\n\n![Shared](${imagePath})`,
+						createdAt: now,
+						updatedAt: now
+					});
+					notes.add({
+						kind: 'page',
+						slug: 'missing-note',
+						markdown: '# Missing Note\n\n![Missing](attachments/missing-id/pic.png)',
+						createdAt: now,
+						updatedAt: now
+					});
+					const trashBlob = new Blob(['trash'], { type: 'text/plain' });
+					attachments.add({
+						id: 'trash-only-id',
+						filename: 'trash-only.txt',
+						mime: 'text/plain',
+						size: trashBlob.size,
+						hash: 'trash-only-hash',
+						blob: trashBlob,
+						createdAt: now
+					});
+					notes.add({
+						kind: 'page',
+						slug: 'trashed-attachment-note',
+						markdown: '# Trashed\n\n[Trash](attachments/trash-only-id/trash-only.txt)',
+						createdAt: now,
+						updatedAt: now,
+						deletedAt: now
+					});
+					transaction.oncomplete = () => {
+						database.close();
+						resolve();
+					};
+					transaction.onerror = () => {
+						database.close();
+						reject(transaction.error ?? new Error('Could not seed attachment fixtures'));
+					};
+				};
+			}),
+		{ imagePath }
+	);
+
+	await page.reload();
+	await expect(page.locator('h1')).toHaveText('Attachments');
+	await expect(page.getByText('Shared · used in 2 notes')).toBeVisible();
+	await expect(page.getByText('Only in Trash')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Missing references' })).toBeVisible();
+	await expect(page.getByText('attachments/missing-id/pic.png')).toBeVisible();
+
+	await page.evaluate(async () => {
+		const modulePath: string = '/src/lib/db/db.ts';
+		const { db } = (await import(/* @vite-ignore */ modulePath)) as {
+			db: {
+				attachments: {
+					add: (attachment: Record<string, unknown>) => Promise<string>;
+				};
+			};
+		};
+		const blob = new Blob(['orphan'], { type: 'text/plain' });
+		await db.attachments.add({
+			id: 'orphan-id',
+			filename: 'orphan.txt',
+			mime: 'text/plain',
+			size: blob.size,
+			hash: 'orphan-hash',
+			blob,
+			createdAt: new Date()
+		});
+	});
+	await expect(page.getByText('Unreferenced')).toBeVisible();
+
+	await page
+		.locator('main button[data-attachment-id]')
+		.filter({ hasText: 'kitchen-sink.svg' })
+		.click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.locator('h2')).toHaveText('kitchen-sink.svg');
+	await expect(dialog.getByText('Used in 2 notes')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Copy link' }).click();
+	await expect(dialog.getByRole('button', { name: /Copied/ })).toBeVisible();
+	const copied = await page.evaluate(() => navigator.clipboard.readText());
+	expect(copied).toContain(`![kitchen-sink](${imagePath})`);
+
+	const chooserPromise = page.waitForEvent('filechooser');
+	await dialog.getByRole('button', { name: 'Replace attachment' }).click();
+	const chooser = await chooserPromise;
+	await chooser.setFiles({ name: 'updated.png', mimeType: 'image/png', buffer: png });
+	await expect(dialog.getByRole('heading', { name: 'Replace attachment?' })).toBeVisible();
+	await expect(dialog.getByText('Updates this attachment in 2 notes.')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Replace attachment' }).click();
+	await expect(dialog.locator('h2')).toHaveText('updated.png');
+	await expect(page.getByText(/Replaced attachment .* 2 notes updated/)).toBeVisible();
+
+	const rewritten = await page.evaluate(
+		({ imageId }) =>
+			new Promise<{ updated: string[]; kitchenSink: string }>((resolve, reject) => {
+				const request = indexedDB.open('my-notes-v2');
+				request.onerror = () => reject(request.error ?? new Error('Could not open database'));
+				request.onsuccess = () => {
+					const database = request.result;
+					const transaction = database.transaction('notes', 'readonly');
+					const getAll = transaction.objectStore('notes').getAll();
+					getAll.onsuccess = () => {
+						const notes = getAll.result as Array<{ slug?: string; markdown: string }>;
+						database.close();
+						resolve({
+							kitchenSink: notes.find((note) => note.slug === 'kitchen-sink')?.markdown ?? '',
+							updated: notes
+								.filter((note) => note.markdown.includes(`attachments/${imageId}/updated.png`))
+								.map((note) => note.slug ?? '')
+						});
+					};
+				};
+			}),
+		{ imageId }
+	);
+	expect(rewritten.updated.sort()).toEqual(['attachment-copy', 'kitchen-sink']);
+	expect(rewritten.kitchenSink).toContain(`attachments/${imageId}/updated.png`);
+	expect(rewritten.kitchenSink).not.toContain('kitchen-sink.svg');
+
+	await dialog.getByRole('button', { name: 'Close' }).click();
+	await page.locator('main button[data-attachment-id]').filter({ hasText: 'orphan.txt' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Delete attachment' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Delete attachment' }).click();
+	await expect(page.getByText(/Deleted unused attachment .*orphan\.txt/)).toBeVisible();
+	await expect(
+		page.locator('main button[data-attachment-id]').filter({ hasText: 'orphan.txt' })
+	).toHaveCount(0);
+	await expect(page.getByText('Only in Trash')).toBeVisible();
+});

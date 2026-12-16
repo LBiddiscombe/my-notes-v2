@@ -78,6 +78,27 @@ describe('backup manifest validation', () => {
 		).toThrow('has no slug');
 	});
 
+	it('preserves optional attachment updated dates', () => {
+		const manifest = validateBackupManifest(
+			baseManifest({
+				attachments: [
+					{
+						id: 'attachment-1',
+						filename: 'report.pdf',
+						mime: 'application/pdf',
+						size: 10,
+						hash: 'abc',
+						createdAt: '2026-01-01T12:00:00.000Z',
+						updatedAt: '2026-01-03T12:00:00.000Z'
+					}
+				]
+			})
+		);
+
+		expect(manifest.attachments[0].createdAt).toBeInstanceOf(Date);
+		expect(manifest.attachments[0].updatedAt).toBeInstanceOf(Date);
+	});
+
 	it('rejects duplicate slugs and Journal Dates', () => {
 		const note = baseManifest().notes[0];
 		expect(() =>

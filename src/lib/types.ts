@@ -31,6 +31,8 @@ export interface Attachment {
 	hash: string;
 	blob: Blob;
 	createdAt: Date;
+	/** Set when the stored content is replaced after creation. */
+	updatedAt?: Date;
 }
 
 export interface ImportBatch {

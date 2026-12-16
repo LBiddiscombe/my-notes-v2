@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	attachmentFilename,
 	attachmentId,
+	attachmentMarkdownLink,
 	findReferencedAttachmentIds,
 	formatAttachmentPath,
 	isAttachmentPath,
@@ -67,5 +68,16 @@ describe('referenced attachment ids', () => {
 
 	it('returns no ids for ordinary Markdown', () => {
 		expect(findReferencedAttachmentIds('# Note\n\nNo files here.')).toEqual(new Set());
+	});
+});
+
+describe('attachment Markdown links', () => {
+	it('builds paste-ready Markdown for images and files', () => {
+		expect(attachmentMarkdownLink({ id: 'abc', filename: 'diagram.png', mime: 'image/png' })).toBe(
+			'![diagram](attachments/abc/diagram.png)'
+		);
+		expect(
+			attachmentMarkdownLink({ id: 'abc', filename: 'report.pdf', mime: 'application/pdf' })
+		).toBe('[report.pdf](attachments/abc/report.pdf)');
 	});
 });
