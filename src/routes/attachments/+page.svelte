@@ -319,7 +319,7 @@
 								{activeEntries.length === 1 ? 'attachment' : 'attachments'}
 							</span>
 						</div>
-						<div class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+						<div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
 							{#each activeEntries as entry (entry.attachment.id)}
 								{@render attachmentCard(entry)}
 							{/each}
@@ -341,7 +341,7 @@
 								{inactiveEntries.length === 1 ? 'attachment' : 'attachments'}
 							</span>
 						</div>
-						<div class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+						<div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
 							{#each inactiveEntries as entry (entry.attachment.id)}
 								{@render attachmentCard(entry)}
 							{/each}

@@ -316,7 +316,7 @@
 	ondrop={handleDrop}
 >
 	<div
-		class="relative max-h-[calc(100dvh-2rem)] w-full max-w-3xl overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl sm:p-6 dark:border-stone-800 dark:bg-stone-900"
+		class="relative max-h-[calc(100dvh-2rem)] w-full max-w-5xl overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl sm:p-6 dark:border-stone-800 dark:bg-stone-900"
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="attachment-detail-title"
@@ -371,7 +371,7 @@
 							alt={attachment.filename}
 							version={attachment.hash}
 							loading="eager"
-							class="max-h-72 w-auto max-w-full object-contain"
+							class="max-h-[28rem] w-auto max-w-full object-contain"
 						/>
 					{:else}
 						<div
