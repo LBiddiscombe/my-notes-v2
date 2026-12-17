@@ -115,7 +115,8 @@ export const shortcutSections: ShortcutSection[] = [
 		rows: [
 			row('Search notes', keys(['Mod', 'K'])),
 			row('New Note', keys(['Mod', 'N'])),
-			row('Cycle emphasis (plain → bold → italic → both)', keys(['Mod', 'B'])),
+			row('Bold', keys(['Mod', 'B'])),
+			row('Italic', keys(['Mod', 'I'])),
 			row('Cycle list type (bullet → task → done → bullet)', keys(['Mod', 'Enter'])),
 			row('Indent / outdent line or list item', keys(['Tab'], ['Shift', 'Tab'])),
 			row('Expand selection: code → code block → whole Note', keys(['Mod', 'A'])),

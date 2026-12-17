@@ -17,7 +17,8 @@ test('sidebar icon opens the pinned shortcut panel and restores focus on close',
 	await expect(dialog.getByText('App & writing')).toBeVisible();
 	await expect(dialog.getByText('Selection & multiple cursors')).toBeVisible();
 	await expect(dialog.getByText('Lines & history')).toBeVisible();
-	await expect(dialog.getByText('Cycle emphasis (plain → bold → italic → both)')).toBeVisible();
+	await expect(dialog.getByText('Bold', { exact: true })).toBeVisible();
+	await expect(dialog.getByText('Italic', { exact: true })).toBeVisible();
 
 	const close = dialog.getByRole('button', { name: 'Close shortcuts' });
 	await expect(close).toBeFocused();

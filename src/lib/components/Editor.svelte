@@ -2,10 +2,25 @@
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { EditorState } from '@codemirror/state';
 	import { EditorView, placeholder as cmPlaceholder } from '@codemirror/view';
+	import SelectionPopover from '#lib/components/SelectionPopover.svelte';
 	import WhiteboardDialog from '#lib/components/WhiteboardDialog.svelte';
 	import { attachmentPath, saveAttachment } from '#lib/db/attachments';
 	import { attachmentId } from '#lib/attachments/path';
 	import { extensions } from '#lib/editor/extensions';
+	import { copySelectionAsRichText } from '#lib/editor/selectionPopover/richCopy';
+	import {
+		getSelectionPopoverInfo,
+		setBulletList,
+		setNumberedList,
+		setTaskList,
+		toggleBold,
+		toggleHighlight,
+		toggleInlineCode,
+		toggleItalic,
+		type InlineFormat,
+		type ListType,
+		type SelectionPopoverInfo
+	} from '#lib/editor/selectionPopover/selectionCommands';
 	import { theme } from '#lib/editor/extensions/wysiwygMarkdown/theme';
 	import {
 		insertAttachment,
@@ -14,8 +29,10 @@
 		setTaskDueDate
 	} from '#lib/noteSyntax';
 	import { minimalChange } from '#lib/noteSyntax/changes';
+	import { showNotice } from '#lib/stores/notice.svelte';
 	import { isInlineImageMime } from '#lib/utils/attachmentTypes';
 	import { focusTrap } from '#lib/utils/focusTrap';
+	import type { StateCommand } from '@codemirror/state';
 
 	interface Props {
 		content: string;
@@ -59,6 +76,209 @@
 	let dueRange = $state<{ from: number; to: number } | null>(null);
 	let dueDate = $state('');
 	let dueInput = $state<HTMLInputElement | undefined>(undefined);
+
+	let popoverInfo = $state<SelectionPopoverInfo | null>(null);
+	let popoverPos = $state<{ left: number; top: number } | null>(null);
+	let popoverEl = $state<HTMLDivElement | undefined>();
+	let copying = $state(false);
+	let copied = $state(false);
+	let copyTimer: ReturnType<typeof setTimeout> | undefined;
+	let popoverTimer: ReturnType<typeof setTimeout> | undefined;
+	let suppressedSelection: string | null = null;
+	let copyRequest = 0;
+
+	const formatCommands: Record<InlineFormat, StateCommand> = {
+		bold: toggleBold,
+		italic: toggleItalic,
+		code: toggleInlineCode,
+		highlight: toggleHighlight
+	};
+
+	const listCommands: Record<ListType, StateCommand> = {
+		bullet: setBulletList,
+		numbered: setNumberedList,
+		task: setTaskList
+	};
+
+	function selectionSignature(state: {
+		doc: { length: number };
+		selection: { ranges: readonly { from: number; to: number }[] };
+	}): string {
+		const ranges = state.selection.ranges.map((range) => `${range.from}:${range.to}`).join('|');
+		return `${ranges}@${state.doc.length}`;
+	}
+
+	function clearCopyTimer() {
+		if (copyTimer) {
+			clearTimeout(copyTimer);
+			copyTimer = undefined;
+		}
+	}
+
+	function hidePopover(suppress = false) {
+		if (suppress && view) suppressedSelection = selectionSignature(view.state);
+		if (
+			popoverInfo === null &&
+			popoverPos === null &&
+			!copying &&
+			!copied &&
+			popoverTimer === undefined &&
+			copyTimer === undefined
+		) {
+			return;
+		}
+		if (popoverTimer) {
+			clearTimeout(popoverTimer);
+			popoverTimer = undefined;
+		}
+		copyRequest += 1;
+		clearCopyTimer();
+		copying = false;
+		copied = false;
+		popoverInfo = null;
+		popoverPos = null;
+	}
+
+	function selectionRect(editorView: EditorView) {
+		const ranges = editorView.state.selection.ranges.filter((range) => range.from !== range.to);
+		let left = Infinity;
+		let right = -Infinity;
+		let top = Infinity;
+		let bottom = -Infinity;
+
+		for (const range of ranges) {
+			const start = editorView.coordsAtPos(range.from, 1);
+			const end = editorView.coordsAtPos(range.to, -1);
+			if (!start || !end) continue;
+			left = Math.min(left, start.left, end.left);
+			right = Math.max(right, start.right, end.right);
+			top = Math.min(top, start.top, end.top);
+			bottom = Math.max(bottom, start.bottom, end.bottom);
+		}
+
+		if (!Number.isFinite(left) || !Number.isFinite(top)) return null;
+		return { left, right, top, bottom };
+	}
+
+	function positionPopover(editorView: EditorView) {
+		const rect = selectionRect(editorView);
+		if (!rect) {
+			hidePopover();
+			return;
+		}
+
+		const width = popoverEl?.offsetWidth ?? 340;
+		const height = popoverEl?.offsetHeight ?? 40;
+		const margin = 8;
+		const gap = 8;
+		const viewportWidth = window.innerWidth;
+		const viewportHeight = window.innerHeight;
+
+		let left = rect.left + (rect.right - rect.left) / 2 - width / 2;
+		left = Math.min(Math.max(left, margin), Math.max(margin, viewportWidth - width - margin));
+
+		let top = rect.top - height - gap;
+		if (top < margin) top = rect.bottom + gap;
+		top = Math.min(Math.max(top, margin), Math.max(margin, viewportHeight - height - margin));
+
+		popoverPos = { left, top };
+	}
+
+	async function presentPopover(editorView: EditorView, info: SelectionPopoverInfo) {
+		const wasOpen = popoverInfo !== null;
+		popoverInfo = info;
+		if (!wasOpen) popoverPos = null;
+		await tick();
+		if (!popoverInfo) return;
+		if (!editorView.hasFocus) {
+			hidePopover();
+			return;
+		}
+		positionPopover(editorView);
+	}
+
+	function schedulePopoverCheck(editorView: EditorView) {
+		if (popoverTimer) clearTimeout(popoverTimer);
+		popoverTimer = setTimeout(() => {
+			popoverTimer = undefined;
+			if (!editorView.hasFocus) {
+				hidePopover();
+				return;
+			}
+
+			const signature = selectionSignature(editorView.state);
+			if (suppressedSelection) {
+				if (signature === suppressedSelection) return;
+				suppressedSelection = null;
+			}
+
+			const info = getSelectionPopoverInfo(editorView.state);
+			if (!info) {
+				hidePopover();
+				return;
+			}
+			void presentPopover(editorView, info);
+		}, 0);
+	}
+
+	function syncOpenPopover(editorView: EditorView) {
+		if (!popoverInfo) return;
+		const info = getSelectionPopoverInfo(editorView.state);
+		if (!info) {
+			hidePopover();
+			return;
+		}
+		popoverInfo = info;
+		void tick().then(() => {
+			if (popoverInfo) positionPopover(editorView);
+		});
+	}
+
+	function runEditorCommand(command: StateCommand) {
+		if (!view) return;
+		command({
+			state: view.state,
+			dispatch(transaction) {
+				view?.dispatch(transaction);
+			}
+		});
+	}
+
+	function applyInlineFormat(format: InlineFormat) {
+		runEditorCommand(formatCommands[format]);
+	}
+
+	function applyListType(type: ListType) {
+		runEditorCommand(listCommands[type]);
+	}
+
+	async function copyAsRichText() {
+		if (!view || copying) return;
+		const request = ++copyRequest;
+		const snapshot = view.state;
+		copying = true;
+		copied = false;
+
+		try {
+			await copySelectionAsRichText(snapshot);
+			if (request !== copyRequest) return;
+			copying = false;
+			copied = true;
+			clearCopyTimer();
+			copyTimer = setTimeout(() => {
+				if (request !== copyRequest) return;
+				copied = false;
+				hidePopover();
+				view?.focus();
+			}, 1500);
+		} catch (cause) {
+			if (request !== copyRequest) return;
+			copying = false;
+			copied = false;
+			console.error('Unable to copy as rich text', cause);
+			showNotice('Could not copy as rich text');
+		}
+	}
 
 	async function insertFiles(files: File[], position?: number) {
 		if (!view || files.length === 0) return;
@@ -259,8 +479,39 @@
 								oncommit(update.state.doc.toString());
 							}
 						}
+
+						if (update.docChanged || update.selectionSet) {
+							syncOpenPopover(update.view);
+						}
 					}),
 					EditorView.domEventHandlers({
+						mousedown: () => {
+							suppressedSelection = null;
+							hidePopover();
+							return false;
+						},
+						mouseup: (_event, editorView) => {
+							schedulePopoverCheck(editorView);
+							return false;
+						},
+						touchend: (_event, editorView) => {
+							schedulePopoverCheck(editorView);
+							return false;
+						},
+						keydown: (event) => {
+							if (event.key === 'Escape' && popoverInfo) {
+								event.preventDefault();
+								hidePopover(true);
+								return true;
+							}
+							hidePopover();
+							return false;
+						},
+						keyup: (event, editorView) => {
+							if (event.key === 'Escape') return false;
+							schedulePopoverCheck(editorView);
+							return false;
+						},
 						paste: (event, editorView) => {
 							const files = [...(event.clipboardData?.files ?? [])];
 							if (files.length === 0) return false;
@@ -284,6 +535,7 @@
 							return true;
 						},
 						blur: (_event, editorView) => {
+							queueMicrotask(() => hidePopover());
 							oncommit?.(editorView.state.doc.toString());
 							onblur?.();
 							return false;
@@ -350,6 +602,17 @@
 			if (id) whiteboardState = { mode: 'existing', attachmentId: id };
 		};
 		host.addEventListener('my-notes:open-whiteboard', openWhiteboardHandler);
+
+		const handleScrollOrResize = () => {
+			if (popoverInfo) hidePopover(true);
+		};
+		window.addEventListener('scroll', handleScrollOrResize, true);
+		window.addEventListener('resize', handleScrollOrResize);
+
+		return () => {
+			window.removeEventListener('scroll', handleScrollOrResize, true);
+			window.removeEventListener('resize', handleScrollOrResize);
+		};
 	});
 
 	onDestroy(() => {
@@ -361,6 +624,8 @@
 		if (openWhiteboardHandler) {
 			host.removeEventListener('my-notes:open-whiteboard', openWhiteboardHandler);
 		}
+		if (popoverTimer) clearTimeout(popoverTimer);
+		clearCopyTimer();
 		view?.destroy();
 	});
 
@@ -392,6 +657,24 @@
 	onchange={handleFileInput}
 />
 <div class={autoHeight ? 'cm-auto-height' : 'h-full'} bind:this={host}></div>
+
+{#if popoverInfo}
+	<div
+		bind:this={popoverEl}
+		class="fixed z-40 print:hidden"
+		class:invisible={!popoverPos}
+		style={popoverPos ? `left:${popoverPos.left}px; top:${popoverPos.top}px;` : 'left:0; top:0;'}
+	>
+		<SelectionPopover
+			info={popoverInfo}
+			{copying}
+			{copied}
+			onformat={applyInlineFormat}
+			onlist={applyListType}
+			oncopy={() => void copyAsRichText()}
+		/>
+	</div>
+{/if}
 
 {#if whiteboardState}
 	{#if whiteboardState.mode === 'new'}

@@ -36,7 +36,7 @@ Explicitly out of scope:
 - Hierarchical, coloured or icon-bearing Tags.
 - YAML frontmatter as a general note metadata mechanism.
 - Task completion timestamps with a time of day.
-- Copy-as-Markdown/HTML actions.
+- Bulk Copy-as-Markdown/HTML actions (the editor Selection Popover's Copy as rich text is in scope).
 
 Snippets and a Timer are kept as later candidates (M5), not core requirements.
 
@@ -130,7 +130,8 @@ The calendar marks days that have Journal Entries. Clicking a date opens the Jou
 - `Cmd/Ctrl+K` — open the search command palette.
 - `Cmd/Ctrl+N` — new Page Note.
 - `Cmd/Ctrl+Enter` — on a list item, cycle `list → unchecked task → checked task → list`.
-- `Cmd/Ctrl+B` — cycle emphasis (normal → italic → bold → bold italic), per the editor.
+- `Cmd/Ctrl+B` — toggle bold for the selection.
+- `Cmd/Ctrl+I` — toggle italic for the selection.
 - `[[` — open the Internal Link picker.
 - `@` — on a task line, choose a Due Date.
 - `#` — Tag autocomplete.

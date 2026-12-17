@@ -52,6 +52,10 @@ _Avoid_: preview, preview pane, HTML view
 The shared definition of how each Markdown element is presented, consumed by both the editor and the Read-only Render.
 _Avoid_: theme, design system, stylesheet
 
+**Selection Popover**:
+The floating toolbar shown beside a settled, non-empty selection in the editor, offering inline formatting, list conversion and Copy as rich text.
+_Avoid_: context menu, bubble, floating toolbar
+
 ### Organisation
 
 **Tag**:

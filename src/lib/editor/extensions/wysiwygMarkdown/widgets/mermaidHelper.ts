@@ -178,6 +178,19 @@ class MermaidHelper {
 		await refreshAll();
 	}
 
+	/** Renders a diagram on a light background for rich-text copy. */
+	async renderToSvg(mermaidCode: string): Promise<string | undefined> {
+		const mermaid = await getMermaid();
+		const code = this.sanitiseCode(mermaidCode);
+		initialize(mermaid, 'light');
+		await mermaid.parse(code);
+		const { svg } = await mermaid.render(`mermaid-copy-svg-${++renderCount}`, code);
+		if (!svg.includes('xmlns=')) {
+			return svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+		}
+		return svg;
+	}
+
 	sanitiseCode(mermaidCode: string) {
 		let sanitisedCode = mermaidCode.replace(/\n/g, '\n');
 		sanitisedCode = sanitisedCode.replace(/&gt;/g, '>');
