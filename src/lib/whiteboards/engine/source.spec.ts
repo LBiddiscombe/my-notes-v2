@@ -56,7 +56,7 @@ describe('whiteboard source', () => {
 		expect(new Set(valid.connections.map((connection) => connection.id)).size).toBe(2);
 	});
 
-	it('rejects legacy Quickdraw snapshots and unsupported versions', () => {
+	it('rejects legacy provider snapshots and unsupported versions', () => {
 		expect(() => parseWhiteboardSource({ document: { store: {} } })).toThrow(
 			'not compatible with this editor'
 		);

@@ -108,7 +108,7 @@ function sanitizeConnections(
 
 /**
  * Validates and normalizes a stored Whiteboard Source against the current,
- * app-owned schema. Legacy Quickdraw snapshots and future versions fail here
+ * app-owned schema. Legacy provider snapshots and future versions fail here
  * instead of silently rendering an empty board.
  */
 export function parseWhiteboardSource(input: unknown): WhiteboardSource {

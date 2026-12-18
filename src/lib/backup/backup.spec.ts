@@ -225,7 +225,7 @@ describe('restore validation', () => {
 		const whiteboards = [
 			{
 				attachmentId: 'board-1',
-				provider: 'quickdraw',
+				provider: 'legacy-provider',
 				version: 1,
 				updatedAt: '2026-01-02T12:00:00.000Z'
 			}
