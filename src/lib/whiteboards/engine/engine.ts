@@ -25,6 +25,7 @@ import {
 	type Point
 } from './geometry';
 import { SnapshotHistory } from './history';
+import { isMouseWheel } from './input';
 import {
 	drawArrowhead,
 	drawGrid,
@@ -411,7 +412,7 @@ export class WhiteboardEngine {
 		const point = this.eventPoint(event);
 		const world = this.toWorld(point.x, point.y);
 
-		if (this.spaceHeld || this.tool === 'hand' || event.button === 1) {
+		if (this.spaceHeld || this.tool === 'hand' || event.button === 1 || event.button === 2) {
 			this.action = 'panning';
 			this.drag = { sx: point.x, sy: point.y, camX: this.camera.x, camY: this.camera.y };
 			this.capturePointer(event.pointerId, event.button);
@@ -737,7 +738,7 @@ export class WhiteboardEngine {
 
 	handleWheel(event: WheelEvent): void {
 		event.preventDefault();
-		if (event.ctrlKey || event.metaKey) {
+		if (event.ctrlKey || event.metaKey || isMouseWheel(event)) {
 			const point = this.eventPoint(event);
 			this.zoomAt(point.x, point.y, Math.exp(-event.deltaY * 0.0015));
 		} else {

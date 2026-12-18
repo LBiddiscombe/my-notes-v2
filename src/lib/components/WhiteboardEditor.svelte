@@ -68,7 +68,9 @@
 		{ keys: ['⌘D'], description: 'Duplicate' },
 		{ keys: ['⌘C', '⌘X', '⌘V'], description: 'Copy / cut / paste' },
 		{ keys: ['Alt', 'Drag'], description: 'Move / resize without grid snap' },
-		{ keys: ['Wheel'], description: 'Pan · ⌘+wheel zoom' }
+		{ keys: ['Wheel'], description: 'Zoom (mouse) · Pan (trackpad)' },
+		{ keys: ['Pinch'], description: 'Zoom (trackpad)' },
+		{ keys: ['Right-drag'], description: 'Pan view' }
 	];
 
 	const toolButtonBaseClass =
@@ -169,6 +171,7 @@
 		onpointercancel={(event) => engine?.handlePointerCancel(event)}
 		ondblclick={(event) => engine?.handleDoubleClick(event)}
 		onwheel={(event) => engine?.handleWheel(event)}
+		oncontextmenu={(event) => event.preventDefault()}
 	></canvas>
 
 	<textarea
