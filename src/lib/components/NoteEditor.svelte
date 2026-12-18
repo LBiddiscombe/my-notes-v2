@@ -322,6 +322,7 @@
 			bind:this={editorRef}
 			content={note.markdown}
 			{autofocus}
+			noteTitle={title}
 			startAtBody={note.kind === 'page'}
 			onchange={handleChange}
 			oncommit={handleTitleCommit}

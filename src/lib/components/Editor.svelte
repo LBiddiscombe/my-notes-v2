@@ -25,6 +25,7 @@
 	import {
 		insertAttachment,
 		readNote,
+		removeAttachmentReferences,
 		replaceAttachmentPath,
 		setTaskDueDate
 	} from '#lib/noteSyntax';
@@ -42,6 +43,8 @@
 		startAtBody?: boolean;
 		autoHeight?: boolean;
 		placeholder?: string;
+		/** Title shown in the Whiteboard dialog opened from this editor. */
+		noteTitle?: string;
 		onchange?: (value: string) => void;
 		oncommit?: (value: string) => void;
 		onblur?: () => void;
@@ -54,6 +57,7 @@
 		startAtBody = false,
 		autoHeight = false,
 		placeholder = 'Start writing…',
+		noteTitle = '',
 		onchange,
 		oncommit,
 		onblur
@@ -372,6 +376,14 @@
 		view.focus();
 	}
 
+	function removeWhiteboardReference(id: string) {
+		if (!view) return;
+		const result = removeAttachmentReferences(view.state.doc.toString(), id);
+		if (result.changes.length === 0) return;
+		view.dispatch({ changes: result.changes });
+		view.focus();
+	}
+
 	function openDuePicker(range: { from: number; to: number }) {
 		dueRange = range;
 		dueDate = '';
@@ -680,6 +692,7 @@
 	{#if whiteboardState.mode === 'new'}
 		<WhiteboardDialog
 			mode="new"
+			title={noteTitle}
 			onclose={() => (whiteboardState = null)}
 			oninsert={(path: string) => {
 				if (whiteboardState?.mode === 'new') insertWhiteboard(path, whiteboardState.at);
@@ -689,7 +702,9 @@
 		<WhiteboardDialog
 			mode="existing"
 			attachmentId={whiteboardState.attachmentId}
+			title={noteTitle}
 			onclose={() => (whiteboardState = null)}
+			onremove={removeWhiteboardReference}
 		/>
 	{/if}
 {/if}

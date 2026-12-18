@@ -3,8 +3,6 @@ import { isValidJournalDate, toDate } from '#lib/utils/date';
 
 export interface WhiteboardManifestEntry {
 	attachmentId: string;
-	provider: string;
-	version: number;
 	updatedAt: Date;
 }
 
@@ -182,18 +180,8 @@ function validateWhiteboardEntry(value: unknown, index: number): WhiteboardManif
 		malformed(`whiteboard ${index + 1} has an invalid attachment id`);
 	}
 
-	const provider = requireString(value.provider, `whiteboard ${index + 1} provider`).trim();
-	if (!provider) malformed(`whiteboard ${index + 1} has no provider`);
-
-	const version = value.version;
-	if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
-		malformed(`whiteboard ${index + 1} version must be a positive whole number`);
-	}
-
 	return {
 		attachmentId,
-		provider,
-		version,
 		updatedAt: requireDate(value.updatedAt, `whiteboard ${index + 1} updated date`)
 	};
 }

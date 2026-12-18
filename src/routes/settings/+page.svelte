@@ -8,6 +8,7 @@
 		Download,
 		FileUp,
 		HardDrive,
+		Info,
 		Keyboard,
 		Loader2,
 		Monitor,
@@ -376,6 +377,30 @@
 					</span>
 				</div>
 			{/if}
+		</section>
+
+		<section
+			class="mt-3 rounded-2xl border border-stone-200/80 bg-white/40 p-5 dark:border-stone-800 dark:bg-stone-900/20"
+		>
+			<div class="flex items-start gap-2 text-sm font-medium">
+				<Info size={16} strokeWidth={1.7} class="mt-0.5 shrink-0 text-stone-400" />
+				<div>
+					<h2 class="text-sm font-medium">Credits</h2>
+					<p class="mt-2 text-sm leading-relaxed text-stone-500 dark:text-stone-400">
+						The Whiteboard editor is adapted from
+						<a
+							href="https://github.com/nocodework/offline-whiteboard"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="font-medium text-stone-700 underline-offset-2 hover:underline dark:text-stone-200"
+						>
+							offline-whiteboard
+						</a>
+						by NoCodeWork (Mikołaj Brunka), used under the MIT License. See
+						<code class="font-mono text-xs">THIRD_PARTY_NOTICES.md</code> for the full notice.
+					</p>
+				</div>
+			</div>
 		</section>
 
 		<section

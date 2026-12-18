@@ -327,6 +327,7 @@
 					{autofocus}
 					caretPoint={activationPoint}
 					autoHeight
+					noteTitle={label}
 					placeholder="Write about this day…"
 					onchange={handleChange}
 					onblur={flushPendingSave}

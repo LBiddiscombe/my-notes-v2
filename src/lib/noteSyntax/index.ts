@@ -14,6 +14,7 @@ export { readNote } from './read';
 export {
 	appendTask,
 	insertAttachment,
+	removeAttachmentReferences,
 	removeTag,
 	renameTag,
 	replaceAttachmentPath,

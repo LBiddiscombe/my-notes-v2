@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Loader2, X } from '@lucide/svelte';
-	import { onDestroy, onMount, tick, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import { refreshAttachmentRenders } from '#lib/attachments/render';
 	import {
@@ -13,28 +13,38 @@
 	import { focusTrap } from '#lib/utils/focusTrap';
 	import {
 		currentWhiteboardTheme,
-		DEFAULT_WHITEBOARD_PROVIDER,
-		loadWhiteboardAdapter,
-		type WhiteboardAdapter,
-		type WhiteboardEditorHandle
+		createEmptySource,
+		parseWhiteboardSource,
+		type WhiteboardSource,
+		type WhiteboardTheme
 	} from '#lib/whiteboards';
+	import WhiteboardEditor from './WhiteboardEditor.svelte';
 
 	interface Props {
 		mode: 'new' | 'existing';
 		attachmentId?: string;
+		/** Title of the Note the dialog was opened from, when available. */
+		title?: string;
 		onclose: () => void;
 		oninsert?: (path: string) => void;
+		onremove?: (attachmentId: string) => void;
 	}
 
-	let { mode, attachmentId: existingId, onclose, oninsert }: Props = $props();
+	interface EditorHandle {
+		getSource(): WhiteboardSource;
+		hasContent(): boolean;
+		exportPreview(): Promise<Blob | null>;
+		focus(): void;
+	}
+
+	let { mode, attachmentId: existingId, title, onclose, oninsert, onremove }: Props = $props();
+	const heading = $derived(title ? `Whiteboard - ${title}` : 'Whiteboard');
 
 	const attachmentId = untrack(() => existingId ?? crypto.randomUUID());
 
-	let canvasHost: HTMLDivElement;
-	let handle: WhiteboardEditorHandle | undefined;
-	let adapter: WhiteboardAdapter | undefined;
-	let provider = $state(DEFAULT_WHITEBOARD_PROVIDER);
-	let sourceVersion = $state(1);
+	let editor = $state<EditorHandle | undefined>(undefined);
+	let editorSource = $state<WhiteboardSource | undefined>(undefined);
+	let editorTheme = $state<WhiteboardTheme>('light');
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
 	let error = $state('');
 	let saving = $state(false);
@@ -47,39 +57,28 @@
 
 	async function initialize() {
 		try {
-			let source: unknown = null;
+			let source: WhiteboardSource;
 
 			if (mode === 'existing') {
 				const record = await getWhiteboard(attachmentId);
 				if (!record) throw new Error('This Whiteboard Source is no longer stored.');
-
-				provider = record.provider;
-				sourceVersion = record.version;
-				source = record.source;
+				source = parseWhiteboardSource(record.source);
 
 				const attachment = await getAttachmentByPath(`attachments/${attachmentId}/whiteboard.png`);
 				if (!attachment) throw new Error('This Whiteboard preview is missing.');
 
 				existingFilename = attachment.filename;
+			} else {
+				source = createEmptySource();
 			}
 
-			adapter = await loadWhiteboardAdapter(provider);
+			if (destroyed) return;
+			editorSource = source;
+			editorTheme = currentWhiteboardTheme();
+			phase = 'ready';
 			await tick();
 			if (destroyed) return;
-
-			handle = await adapter.mount({
-				container: canvasHost,
-				source,
-				theme: currentWhiteboardTheme(),
-				onChange: () => {
-					dirty = true;
-					scheduleSourceSave();
-				}
-			});
-			provider = handle.provider;
-			sourceVersion = handle.version;
-			phase = 'ready';
-			canvasHost.focus({ preventScroll: true });
+			editor?.focus();
 		} catch (cause) {
 			phase = 'error';
 			error = cause instanceof Error ? cause.message : String(cause);
@@ -97,19 +96,17 @@
 	}
 
 	async function persistSource() {
-		if (!handle || !adapter) return;
-		await saveWhiteboardSource(attachmentId, provider, sourceVersion, handle.getSource());
+		if (!editor) return;
+		await saveWhiteboardSource(attachmentId, editor.getSource());
 	}
 
 	function flushSourceQuietly() {
-		if (!dirty || !handle || !adapter) return;
+		if (!dirty || !editor) return;
 		clearTimeout(saveTimer);
 		saveTimer = undefined;
-		void saveWhiteboardSource(attachmentId, provider, sourceVersion, handle.getSource()).catch(
-			(cause) => {
-				console.error('Unable to save the Whiteboard Source', cause);
-			}
-		);
+		void saveWhiteboardSource(attachmentId, editor.getSource()).catch((cause) => {
+			console.error('Unable to save the Whiteboard Source', cause);
+		});
 	}
 
 	async function requestClose() {
@@ -126,7 +123,7 @@
 			clearTimeout(saveTimer);
 			saveTimer = undefined;
 
-			if (!handle || !adapter) {
+			if (!editor) {
 				onclose();
 				return;
 			}
@@ -136,24 +133,21 @@
 				return;
 			}
 
-			if (!handle.hasContent()) {
-				if (mode === 'new') {
-					await deleteWhiteboardSource(attachmentId);
-					onclose();
-					return;
-				}
-				error = 'Add at least one element before closing this Whiteboard.';
+			if (!editor.hasContent()) {
+				await deleteWhiteboardSource(attachmentId);
+				if (mode === 'existing') onremove?.(attachmentId);
+				onclose();
 				return;
 			}
 
-			const source = handle.getSource();
-			const blob = await handle.exportPreview();
+			const source = editor.getSource();
+			const blob = await editor.exportPreview();
 			if (!blob) {
 				error = 'Add at least one element before closing this Whiteboard.';
 				return;
 			}
 
-			await saveWhiteboardSource(attachmentId, provider, sourceVersion, source);
+			await saveWhiteboardSource(attachmentId, source);
 
 			if (mode === 'new') {
 				const attachment = await saveWhiteboardAttachment(attachmentId, blob, 'whiteboard.png');
@@ -174,13 +168,6 @@
 		}
 	}
 
-	function handleKeydown(event: KeyboardEvent) {
-		if (event.key !== 'Escape' || event.defaultPrevented) return;
-		if (saving || phase === 'loading') return;
-		event.preventDefault();
-		void requestClose();
-	}
-
 	beforeNavigate(() => {
 		flushSourceQuietly();
 	});
@@ -194,19 +181,15 @@
 		pageHideHandler = () => flushSourceQuietly();
 		document.addEventListener('visibilitychange', visibilityHandler);
 		window.addEventListener('pagehide', pageHideHandler);
-	});
 
-	onDestroy(() => {
-		destroyed = true;
-		clearTimeout(saveTimer);
-		if (visibilityHandler) document.removeEventListener('visibilitychange', visibilityHandler);
-		if (pageHideHandler) window.removeEventListener('pagehide', pageHideHandler);
-		handle?.destroy();
-		handle = undefined;
+		return () => {
+			destroyed = true;
+			clearTimeout(saveTimer);
+			if (visibilityHandler) document.removeEventListener('visibilitychange', visibilityHandler);
+			if (pageHideHandler) window.removeEventListener('pagehide', pageHideHandler);
+		};
 	});
 </script>
-
-<svelte:window onkeydown={handleKeydown} />
 
 <div
 	class="fixed inset-0 z-[60] flex flex-col bg-stone-100 dark:bg-stone-950"
@@ -219,7 +202,7 @@
 		class="flex shrink-0 items-center justify-between gap-3 border-b border-stone-200/80 bg-white/80 px-4 py-2.5 backdrop-blur dark:border-stone-800/80 dark:bg-stone-950/80"
 	>
 		<div class="min-w-0">
-			<h2 class="font-heading text-base font-semibold tracking-tight">Whiteboard</h2>
+			<h2 class="truncate font-heading text-base font-semibold tracking-tight">{heading}</h2>
 		</div>
 		<div class="flex shrink-0 items-center gap-2 text-[11px] text-stone-500 dark:text-stone-400">
 			{#if saving}
@@ -241,7 +224,7 @@
 		</div>
 	</header>
 
-	{#if error}
+	{#if error && phase !== 'error'}
 		<p
 			class="mx-4 mt-3 shrink-0 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-300"
 			role="alert"
@@ -251,7 +234,17 @@
 	{/if}
 
 	<div class="relative min-h-0 flex-1">
-		<div bind:this={canvasHost} class="h-full w-full"></div>
+		{#if phase === 'ready' && editorSource}
+			<WhiteboardEditor
+				bind:this={editor}
+				source={editorSource}
+				theme={editorTheme}
+				onchange={() => {
+					dirty = true;
+					scheduleSourceSave();
+				}}
+			/>
+		{/if}
 		{#if phase === 'loading'}
 			<div
 				class="absolute inset-0 grid place-items-center text-sm text-stone-500 dark:text-stone-400"

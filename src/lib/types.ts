@@ -38,8 +38,6 @@ export interface Attachment {
 /** Editable source for a Whiteboard, keyed by its preview Attachment id. */
 export interface Whiteboard {
 	attachmentId: string;
-	provider: string;
-	version: number;
 	source: unknown;
 	updatedAt: Date;
 }

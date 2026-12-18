@@ -1,4 +1,5 @@
 import type { Whiteboard } from '#lib/types';
+import type { WhiteboardSource } from '#lib/whiteboards';
 import { db } from './db';
 
 export async function getWhiteboard(attachmentId: string): Promise<Whiteboard | undefined> {
@@ -7,14 +8,10 @@ export async function getWhiteboard(attachmentId: string): Promise<Whiteboard | 
 
 export async function saveWhiteboardSource(
 	attachmentId: string,
-	provider: string,
-	version: number,
-	source: unknown
+	source: WhiteboardSource
 ): Promise<Whiteboard> {
 	const record: Whiteboard = {
 		attachmentId,
-		provider,
-		version,
 		source,
 		updatedAt: new Date()
 	};

@@ -204,6 +204,61 @@ export function replaceAttachmentReferences(
 	return editResult(markdown, changes);
 }
 
+/** Removes every reference to an attachment id from Markdown, HTML and reference definitions. */
+export function removeAttachmentReferences(markdown: string, id: string): EditResult {
+	if (!id) return noop(markdown);
+
+	const structure = parseStructure(markdown);
+	const clean = (value: string) => value.split(/[?#]/)[0];
+	const matches = (href: string) => attachmentId(clean(href)) === id;
+	const ranges: Range[] = [];
+
+	for (const link of structure.links) {
+		if (matches(link.href)) ranges.push(lineOrTokenRange(markdown, link.from, link.to));
+	}
+
+	for (const definition of structure.definitionUrls) {
+		if (matches(definition.href))
+			ranges.push(fullLineRange(markdown, definition.from, definition.to));
+	}
+
+	for (const reference of htmlAttachmentReferences(markdown, structure.htmlRanges)) {
+		if (matches(reference.raw)) {
+			ranges.push(lineOrTokenRange(markdown, reference.tagFrom, reference.tagTo));
+		}
+	}
+
+	const changes = ranges
+		.sort((a, b) => a.from - b.from || a.to - b.to)
+		.filter((range, index, sorted) => index === 0 || range.from >= sorted[index - 1].to)
+		.map((range) => ({ from: range.from, to: range.to, insert: '' }));
+
+	return editResult(markdown, changes);
+}
+
+function lineOrTokenRange(markdown: string, from: number, to: number): Range {
+	const lineStart = markdown.lastIndexOf('\n', from - 1) + 1;
+	const newline = markdown.indexOf('\n', to);
+	const lineEnd = newline === -1 ? markdown.length : newline;
+	const contentEnd = lineEnd > lineStart && markdown[lineEnd - 1] === '\r' ? lineEnd - 1 : lineEnd;
+
+	if (
+		markdown.slice(lineStart, from).trim() === '' &&
+		markdown.slice(to, contentEnd).trim() === ''
+	) {
+		return { from: lineStart, to: newline === -1 ? markdown.length : lineEnd + 1 };
+	}
+
+	return { from, to };
+}
+
+function fullLineRange(markdown: string, from: number, to: number): Range {
+	const lineStart = markdown.lastIndexOf('\n', from - 1) + 1;
+	const newline = markdown.indexOf('\n', to);
+	if (newline === -1) return { from: lineStart, to: markdown.length };
+	return { from: lineStart, to: newline + 1 };
+}
+
 export function setAttachmentImagePresentation(
 	markdown: string,
 	path: string,

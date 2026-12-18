@@ -5,6 +5,7 @@ import {
 	applyChanges,
 	insertAttachment,
 	readNote,
+	removeAttachmentReferences,
 	removeTag,
 	renameTag,
 	replaceAttachmentPath,
@@ -357,6 +358,33 @@ describe('Note Syntax edits', () => {
 		expect(rewritten).toContain('[ref]: attachments/abc/new.pdf');
 		expect(rewritten).toContain('![other](attachments/other/old.png)');
 		expect(rewritten).toContain('`![ignored](attachments/abc/old.png)`');
+	});
+
+	it('removes every reference to an attachment id without touching other content', () => {
+		const markdown = [
+			'# Note',
+			'',
+			'Before',
+			'',
+			'![Whiteboard](attachments/abc/whiteboard.png?w=50)',
+			'',
+			'Inline ![Whiteboard](attachments/abc/stale.png) text',
+			'<img src="attachments/abc/old.png" width="10">',
+			'[file](attachments/abc/old.pdf)',
+			'',
+			'[ref]: attachments/abc/old.png',
+			'`![ignored](attachments/abc/old.png)`',
+			'![other](attachments/other/whiteboard.png)',
+			'After'
+		].join('\n');
+		const cleaned = apply(markdown, removeAttachmentReferences(markdown, 'abc'));
+
+		expect(cleaned.match(/attachments\/abc\//g)).toHaveLength(1);
+		expect(cleaned).toContain('`![ignored](attachments/abc/old.png)`');
+		expect(cleaned).toContain('![other](attachments/other/whiteboard.png)');
+		expect(cleaned).toContain('Inline  text');
+		expect(cleaned).toContain('Before');
+		expect(cleaned).toContain('After');
 	});
 
 	it('persists image presentation in the attachment query', () => {

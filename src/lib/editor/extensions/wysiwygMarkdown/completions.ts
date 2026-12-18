@@ -81,7 +81,7 @@ export function wysiwygCompletions(context: CompletionContext) {
 		}),
 		{
 			label: '/whiteboard',
-			displayLabel: 'Whiteboard (experimental)',
+			displayLabel: 'Whiteboard',
 			detail: 'Draw a diagram',
 			apply: (view, _completion, from, to) => {
 				view.dispatch({ changes: { from, to }, selection: { anchor: from } });

@@ -194,11 +194,9 @@ describe('restore validation', () => {
 			blob,
 			createdAt: new Date('2026-01-01T12:00:00.000Z')
 		});
-		const source = { document: { store: { shape: { id: 'shape', typeName: 'shape' } } } };
+		const source = { version: 1, elements: [], connections: [] };
 		await db.whiteboards.put({
 			attachmentId: 'board-1',
-			provider: 'quickdraw',
-			version: 1,
 			source,
 			updatedAt: new Date('2026-01-02T12:00:00.000Z')
 		});
@@ -208,10 +206,45 @@ describe('restore validation', () => {
 
 		expect(result.whiteboards).toBe(1);
 		const stored = await db.whiteboards.get('board-1');
-		expect(stored?.provider).toBe('quickdraw');
-		expect(stored?.version).toBe(1);
 		expect(stored?.source).toEqual(source);
 		expect(stored?.updatedAt).toBeInstanceOf(Date);
+	});
+
+	it('restores legacy Whiteboard entries whose manifest still has provider and version fields', async () => {
+		const preview = strToU8('preview');
+		const attachments = [
+			{
+				id: 'board-1',
+				filename: 'whiteboard.png',
+				mime: 'image/png',
+				size: preview.byteLength,
+				hash: 'hash',
+				createdAt: '2026-01-01T12:00:00.000Z'
+			}
+		];
+		const whiteboards = [
+			{
+				attachmentId: 'board-1',
+				provider: 'quickdraw',
+				version: 1,
+				updatedAt: '2026-01-02T12:00:00.000Z'
+			}
+		];
+		const legacySource = strToU8(JSON.stringify({ document: { store: {} } }));
+
+		const result = await restoreBackup(
+			asFile(
+				zipFor(baseManifest({ attachments, whiteboards }), {
+					'attachments/board-1/whiteboard.png': preview,
+					'whiteboards/board-1.json': legacySource
+				})
+			)
+		);
+
+		expect(result.whiteboards).toBe(1);
+		expect((await db.whiteboards.get('board-1'))?.source).toEqual({
+			document: { store: {} }
+		});
 	});
 
 	it('drops Whiteboard Sources whose preview Attachment is missing from a backup', async () => {
@@ -219,8 +252,6 @@ describe('restore validation', () => {
 			whiteboards: [
 				{
 					attachmentId: 'missing-board',
-					provider: 'quickdraw',
-					version: 1,
 					updatedAt: '2026-01-02T12:00:00.000Z'
 				}
 			]

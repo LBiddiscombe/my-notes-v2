@@ -3,7 +3,14 @@ import { expect, test, type Page } from '@playwright/test';
 interface StoredWhiteboardState {
 	notes: Array<{ markdown: string }>;
 	attachments: Array<{ id: string; filename: string; hash: string; mime: string }>;
-	whiteboards: Array<{ attachmentId: string; provider: string; source: unknown }>;
+	whiteboards: Array<{
+		attachmentId: string;
+		source: {
+			version?: number;
+			elements?: Array<{ text?: string }>;
+			connections?: unknown[];
+		};
+	}>;
 }
 
 async function readWhiteboardState(page: Page): Promise<StoredWhiteboardState> {
@@ -39,13 +46,16 @@ async function readWhiteboardState(page: Page): Promise<StoredWhiteboardState> {
 	);
 }
 
-async function drawStroke(page: Page) {
-	const box = await page.locator('.qd-root').boundingBox();
+async function drawNote(page: Page, text: string) {
+	await page.getByRole('button', { name: 'Sticky note' }).click();
+	const box = await page.locator('[role="dialog"] canvas').boundingBox();
 	if (!box) throw new Error('Whiteboard canvas is not visible');
 	await page.mouse.move(box.x + 180, box.y + 160);
 	await page.mouse.down();
 	await page.mouse.move(box.x + 340, box.y + 230, { steps: 8 });
 	await page.mouse.up();
+	await page.keyboard.type(text);
+	await page.keyboard.press('Escape');
 	await page.waitForTimeout(700);
 }
 
@@ -56,14 +66,22 @@ test('create, edit and reopen a Whiteboard from the slash command', async ({ pag
 	await page.keyboard.press('ControlOrMeta+End');
 	await page.keyboard.type('\n/whiteboard');
 
-	const option = page.locator('.cm-tooltip-autocomplete').getByText('Whiteboard (experimental)');
+	const option = page.locator('.cm-tooltip-autocomplete').getByText('Whiteboard', { exact: true });
 	await expect(option).toBeVisible();
 	await option.click();
 
 	const dialog = page.getByRole('dialog', { name: 'Whiteboard', exact: true });
 	await expect(dialog).toBeVisible();
-	await expect(page.locator('.qd-root')).toBeVisible();
-	await drawStroke(page);
+	await expect(dialog.getByRole('heading', { name: 'Whiteboard - Getting Started' })).toBeVisible();
+	await expect(dialog.locator('canvas')).toBeVisible();
+
+	await dialog.getByRole('button', { name: 'Help' }).click();
+	await expect(dialog.getByText('Pan view')).toBeVisible();
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole('button', { name: 'Help' }).click();
+
+	await drawNote(page, 'First idea');
+	await expect(dialog).toBeVisible();
 
 	await page.getByRole('button', { name: 'Close whiteboard' }).click();
 	await expect(dialog).toHaveCount(0);
@@ -75,8 +93,10 @@ test('create, edit and reopen a Whiteboard from the slash command', async ({ pag
 	);
 	expect(first.whiteboards).toHaveLength(1);
 	expect(firstBoard).toBeDefined();
-	expect(first.whiteboards[0]?.provider).toBe('quickdraw');
-	expect(first.whiteboards[0]?.source).toBeTruthy();
+	expect(first.whiteboards[0]?.source.version).toBe(1);
+	expect(first.whiteboards[0]?.source.elements?.map((element) => element.text)).toContain(
+		'First idea'
+	);
 
 	const boardId = firstBoard!.id;
 	const expectedPath = `attachments/${boardId}/whiteboard.png`;
@@ -89,8 +109,8 @@ test('create, edit and reopen a Whiteboard from the slash command', async ({ pag
 	await preview.click();
 
 	await expect(dialog).toBeVisible();
-	await expect(page.locator('.qd-root')).toBeVisible();
-	await drawStroke(page);
+	await expect(dialog.locator('canvas')).toBeVisible();
+	await drawNote(page, 'Second idea');
 	await page.getByRole('button', { name: 'Close whiteboard' }).click();
 	await expect(dialog).toHaveCount(0);
 	await page.waitForTimeout(700);
@@ -101,13 +121,86 @@ test('create, edit and reopen a Whiteboard from the slash command', async ({ pag
 		second.attachments.filter((attachment) => attachment.filename === 'whiteboard.png')
 	).toHaveLength(1);
 	expect(secondBoard?.hash).not.toBe(firstBoard?.hash);
+	expect(second.whiteboards[0]?.source.elements?.length).toBe(
+		(first.whiteboards[0]?.source.elements?.length ?? 0) + 1
+	);
 	expect(second.notes.filter((note) => note.markdown.includes(expectedPath))).toHaveLength(1);
 
 	await page.goto('/attachments');
 	await page.locator(`[data-attachment-id="${boardId}"]`).click();
 	await page.getByRole('button', { name: 'Edit whiteboard' }).click();
 	await expect(dialog).toBeVisible();
-	await expect(page.locator('.qd-root')).toBeVisible();
+	await expect(dialog.locator('canvas')).toBeVisible();
 	await page.getByRole('button', { name: 'Close whiteboard' }).click();
 	await expect(dialog).toHaveCount(0);
+});
+
+test('the text tool adds editable text to the Whiteboard', async ({ page }) => {
+	await page.goto('/notes/getting-started');
+	await page.locator('.cm-content').click();
+	await page.keyboard.press('ControlOrMeta+End');
+	await page.keyboard.type('\n/whiteboard');
+	await page.locator('.cm-tooltip-autocomplete').getByText('Whiteboard', { exact: true }).click();
+
+	const dialog = page.getByRole('dialog', { name: 'Whiteboard', exact: true });
+	await expect(dialog).toBeVisible();
+	const box = await dialog.locator('canvas').boundingBox();
+	if (!box) throw new Error('Whiteboard canvas is not visible');
+
+	await dialog.getByRole('button', { name: 'Text', exact: true }).click();
+	await page.mouse.click(box.x + 250, box.y + 200);
+	const textEditor = dialog.locator('textarea');
+	await expect(textEditor).toBeVisible();
+	await expect(textEditor).toBeFocused();
+	await page.keyboard.type('Hello board');
+	await page.keyboard.press('Escape');
+	await expect(dialog.getByRole('button', { name: 'Select', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+
+	await page.getByRole('button', { name: 'Close whiteboard' }).click();
+	await expect(dialog).toHaveCount(0);
+	await page.waitForTimeout(700);
+
+	const state = await readWhiteboardState(page);
+	expect(state.whiteboards).toHaveLength(1);
+	expect(state.whiteboards[0]?.source.elements).toEqual(
+		expect.arrayContaining([expect.objectContaining({ type: 'text', text: 'Hello board' })])
+	);
+});
+
+test('clearing an existing Whiteboard removes its link from the note', async ({ page }) => {
+	await page.goto('/notes/getting-started');
+	const editor = page.locator('.cm-content');
+	await editor.click();
+	await page.keyboard.press('ControlOrMeta+End');
+	await page.keyboard.type('\n/whiteboard');
+	await page.locator('.cm-tooltip-autocomplete').getByText('Whiteboard', { exact: true }).click();
+
+	const dialog = page.getByRole('dialog', { name: 'Whiteboard', exact: true });
+	await expect(dialog).toBeVisible();
+	await drawNote(page, 'Temporary idea');
+	await page.getByRole('button', { name: 'Close whiteboard' }).click();
+	await expect(dialog).toHaveCount(0);
+	await page.waitForTimeout(700);
+
+	const before = await readWhiteboardState(page);
+	const board = before.attachments.find((attachment) => attachment.filename === 'whiteboard.png');
+	expect(board).toBeDefined();
+	const expectedPath = `attachments/${board!.id}/whiteboard.png`;
+	expect(before.notes.some((note) => note.markdown.includes(expectedPath))).toBe(true);
+
+	await page.reload();
+	await page.locator('.cm-content .attachment-image img[title="Edit whiteboard"]').click();
+	await expect(dialog).toBeVisible();
+	page.once('dialog', (confirm) => void confirm.accept());
+	await dialog.getByRole('button', { name: 'Clear board' }).click();
+	await page.getByRole('button', { name: 'Close whiteboard' }).click();
+	await expect(dialog).toHaveCount(0);
+	await page.waitForTimeout(700);
+
+	const after = await readWhiteboardState(page);
+	expect(after.whiteboards).toHaveLength(0);
+	expect(after.notes.some((note) => note.markdown.includes(expectedPath))).toBe(false);
 });

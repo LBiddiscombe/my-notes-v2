@@ -51,8 +51,6 @@ export async function createBackupBlob(): Promise<Blob> {
 		})),
 		whiteboards: whiteboards.map((whiteboard) => ({
 			attachmentId: whiteboard.attachmentId,
-			provider: whiteboard.provider,
-			version: whiteboard.version,
 			updatedAt: whiteboard.updatedAt
 		})),
 		importBatches,
@@ -198,8 +196,6 @@ export async function prepareRestore(file: File): Promise<PreparedRestore> {
 
 		whiteboards.push({
 			attachmentId: entry.attachmentId,
-			provider: entry.provider,
-			version: entry.version,
 			source,
 			updatedAt: entry.updatedAt
 		});

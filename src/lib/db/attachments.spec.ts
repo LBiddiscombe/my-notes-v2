@@ -249,11 +249,9 @@ describe('Whiteboard Attachment lifecycle', () => {
 			filename: 'whiteboard.png'
 		});
 		await db.attachments.add(attachment);
-		const source = { document: { store: {} } };
+		const source = { version: 1, elements: [], connections: [] };
 		await db.whiteboards.put({
 			attachmentId: 'board',
-			provider: 'quickdraw',
-			version: 1,
 			source,
 			updatedAt: new Date(2026, 0, 1)
 		});
@@ -284,16 +282,12 @@ describe('Whiteboard Attachment lifecycle', () => {
 		await db.whiteboards.bulkPut([
 			{
 				attachmentId: 'unused',
-				provider: 'quickdraw',
-				version: 1,
-				source: {},
+				source: { version: 1, elements: [], connections: [] },
 				updatedAt: new Date()
 			},
 			{
 				attachmentId: 'orphan',
-				provider: 'quickdraw',
-				version: 1,
-				source: {},
+				source: { version: 1, elements: [], connections: [] },
 				updatedAt: new Date()
 			}
 		]);
