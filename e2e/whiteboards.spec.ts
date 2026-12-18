@@ -224,6 +224,34 @@ test('the text tool adds editable text to the Whiteboard', async ({ page }) => {
 	);
 });
 
+test('holding the modifier key peeks at Whiteboard shortcuts and releasing hides them', async ({
+	page
+}) => {
+	await page.goto('/notes/getting-started');
+	await page.locator('.cm-content').click();
+	await page.keyboard.press('ControlOrMeta+End');
+	await page.keyboard.type('\n/whiteboard');
+	await page.locator('.cm-tooltip-autocomplete').getByText('Whiteboard', { exact: true }).click();
+
+	const whiteboardDialog = page.getByRole('dialog', { name: 'Whiteboard', exact: true });
+	await expect(whiteboardDialog).toBeVisible();
+	const shortcuts = whiteboardDialog.getByRole('dialog', { name: 'Keyboard shortcuts' });
+	const modifier = await page.evaluate(() =>
+		/mac/i.test(navigator.platform) ? 'Meta' : 'Control'
+	);
+
+	await page.keyboard.down(modifier);
+	await page.waitForTimeout(300);
+	await expect(shortcuts).toHaveCount(0);
+
+	await page.waitForTimeout(500);
+	await expect(shortcuts).toBeVisible();
+	await expect(shortcuts.getByText('Pan view')).toBeVisible();
+
+	await page.keyboard.up(modifier);
+	await expect(shortcuts).toHaveCount(0);
+});
+
 test('clearing an existing Whiteboard removes its link from the note', async ({ page }) => {
 	await page.goto('/notes/getting-started');
 	const editor = page.locator('.cm-content');

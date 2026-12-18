@@ -16,6 +16,7 @@
 		Undo2
 	} from '@lucide/svelte';
 	import { onMount, untrack } from 'svelte';
+	import { detectPlatform, modifierLabel } from '#lib/utils/shortcuts';
 	import {
 		INITIAL_WHITEBOARD_UI_STATE,
 		WHITEBOARD_COLORS,
@@ -40,7 +41,14 @@
 	let helpButtonEl = $state<HTMLButtonElement>();
 	let engine: WhiteboardEngine | undefined;
 	let ui = $state<WhiteboardUiState>(INITIAL_WHITEBOARD_UI_STATE);
-	let helpOpen = $state(false);
+	let helpMode = $state<'peek' | 'pinned' | null>(null);
+
+	/** How long Meta/Control must be held before the shortcuts panel peeks through. */
+	const HOLD_PEEK_DELAY_MS = 600;
+	const platform = detectPlatform();
+	const modifier = modifierLabel(platform);
+	let holdTimer: ReturnType<typeof setTimeout> | undefined;
+	let holdArmed = false;
 
 	const tools: Array<{
 		id: WhiteboardTool;
@@ -70,7 +78,7 @@
 		{ keys: ['Alt', 'Drag'], description: 'Move / resize without grid snap' },
 		{ keys: ['Wheel'], description: 'Zoom (mouse) · Pan (trackpad)' },
 		{ keys: ['Pinch'], description: 'Zoom (trackpad)' },
-		{ keys: ['Right-drag'], description: 'Pan view' }
+		{ keys: ['Right-drag'], description: 'Pan with right drag' }
 	];
 
 	const toolButtonBaseClass =
@@ -101,8 +109,11 @@
 		created.start();
 		ui = created.getUiState();
 		created.focus();
+		document.addEventListener('visibilitychange', handleVisibilityChange);
 
 		return () => {
+			clearHoldTimer();
+			document.removeEventListener('visibilitychange', handleVisibilityChange);
 			created.destroy();
 			if (engine === created) engine = undefined;
 		};
@@ -125,25 +136,71 @@
 		engine?.focus();
 	}
 
+	function clearHoldTimer() {
+		clearTimeout(holdTimer);
+		holdTimer = undefined;
+	}
+
+	function cancelHold() {
+		holdArmed = false;
+		clearHoldTimer();
+	}
+
 	function handleKeydown(event: KeyboardEvent) {
-		if (helpOpen && event.key === 'Escape') {
+		if (event.key === 'Meta' || event.key === 'Control') {
+			if (!event.repeat && !holdArmed && helpMode === null) {
+				holdArmed = true;
+				clearHoldTimer();
+				holdTimer = setTimeout(() => {
+					holdTimer = undefined;
+					if (!holdArmed || helpMode !== null) return;
+					helpMode = 'peek';
+				}, HOLD_PEEK_DELAY_MS);
+			}
+			return;
+		}
+
+		if (holdArmed) cancelHold();
+		if (helpMode === 'peek') {
+			helpMode = null;
+		} else if (helpMode === 'pinned' && event.key === 'Escape') {
 			event.preventDefault();
-			helpOpen = false;
+			helpMode = null;
 			return;
 		}
 		engine?.handleKeydown(event);
 	}
 
 	function handleKeyup(event: KeyboardEvent) {
+		if (event.key === 'Meta' || event.key === 'Control') {
+			if (!event.metaKey && !event.ctrlKey) {
+				cancelHold();
+				if (helpMode === 'peek') helpMode = null;
+			}
+		}
 		engine?.handleKeyup(event);
 	}
 
+	function handleWindowBlur() {
+		cancelHold();
+		if (helpMode === 'peek') helpMode = null;
+	}
+
+	function handleVisibilityChange() {
+		if (document.visibilityState === 'hidden') handleWindowBlur();
+	}
+
 	function handleWindowPointerDown(event: PointerEvent) {
-		if (!helpOpen) return;
+		if (helpMode !== 'pinned') return;
 		const target = event.target as Node | null;
 		if (!target) return;
 		if (helpPanelEl?.contains(target) || helpButtonEl?.contains(target)) return;
-		helpOpen = false;
+		helpMode = null;
+	}
+
+	function toggleHelp() {
+		cancelHold();
+		helpMode = helpMode === 'pinned' ? null : 'pinned';
 	}
 
 	function clearBoard() {
@@ -157,6 +214,7 @@
 	onkeyup={handleKeyup}
 	onresize={() => engine?.resize()}
 	onpointerdown={handleWindowPointerDown}
+	onblur={handleWindowBlur}
 />
 
 <div class="relative h-full w-full overflow-hidden">
@@ -357,21 +415,33 @@
 			class="grid h-9 w-9 place-items-center rounded-full border border-stone-200/80 bg-white/90 text-stone-600 shadow-sm transition hover:bg-stone-200 hover:text-stone-950 focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:outline-none dark:border-stone-800/80 dark:bg-stone-900/90 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white dark:focus-visible:ring-stone-500"
 			title="Keyboard shortcuts"
 			aria-label="Help"
-			aria-expanded={helpOpen}
+			aria-expanded={helpMode !== null}
 			aria-controls="whiteboard-help"
-			onclick={() => (helpOpen = !helpOpen)}
+			onclick={toggleHelp}
 		>
 			<CircleHelp size={18} strokeWidth={1.8} />
 		</button>
 
-		{#if helpOpen}
+		{#if helpMode}
 			<div
 				bind:this={helpPanelEl}
 				id="whiteboard-help"
-				class="absolute bottom-12 left-0 w-72 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xl dark:border-stone-800/80 dark:bg-stone-900"
+				class="absolute bottom-12 left-0 w-72 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xl dark:border-stone-800/80 dark:bg-stone-900 {helpMode ===
+				'peek'
+					? 'pointer-events-none'
+					: ''}"
+				role="dialog"
+				aria-label="Keyboard shortcuts"
 				tabindex="-1"
 			>
-				<h3 class="font-heading text-sm font-semibold">Shortcuts</h3>
+				<h3 class="font-heading text-sm font-semibold">Keyboard shortcuts</h3>
+				<p class="mt-1 text-xs text-stone-500 dark:text-stone-400">
+					{#if helpMode === 'peek'}
+						Release {modifier} to close.
+					{:else}
+						Hold {modifier} anywhere to peek at these while you work.
+					{/if}
+				</p>
 				<dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
 					{#each shortcuts as shortcut (shortcut.description)}
 						<dt class="flex flex-wrap gap-1">

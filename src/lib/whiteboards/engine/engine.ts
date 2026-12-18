@@ -365,7 +365,7 @@ export class WhiteboardEngine {
 		const width = bounds.width;
 		const height = bounds.height;
 		const maxArea = MAX_EXPORT_SIDE * MAX_EXPORT_SIDE;
-		let scale = 2;
+		let scale = 1;
 		while (
 			scale > 0.25 &&
 			(width * scale > MAX_EXPORT_SIDE ||
