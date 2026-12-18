@@ -20,6 +20,8 @@ function element(overrides: Partial<WhiteboardElement> = {}): WhiteboardElement 
 		h: 60,
 		text: '',
 		color: '#BFDBFE',
+		textAlign: 'center',
+		verticalAlign: 'middle',
 		...overrides
 	};
 }

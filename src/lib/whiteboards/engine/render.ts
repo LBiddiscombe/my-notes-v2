@@ -135,6 +135,28 @@ export function roundRect(
 	context.closePath();
 }
 
+export function textAnchorX(element: WhiteboardElement): number {
+	const align = element.textAlign || (element.type === 'text' ? 'left' : 'center');
+	if (element.type === 'text') {
+		if (align === 'center') return element.x + element.w / 2;
+		if (align === 'right') return element.x + element.w;
+		return element.x;
+	}
+	if (align === 'center') return element.x + element.w / 2;
+	if (align === 'right') return element.x + element.w - TEXT_PADDING;
+	return element.x + TEXT_PADDING;
+}
+
+export function shapeTextTop(element: WhiteboardElement, lineCount: number): number {
+	const top = element.y + TEXT_PADDING;
+	const innerHeight = element.h - TEXT_PADDING * 2;
+	const textHeight = lineCount * lineHeightFor(element);
+	if (textHeight >= innerHeight) return top;
+	if (element.verticalAlign === 'middle') return element.y + (element.h - textHeight) / 2;
+	if (element.verticalAlign === 'bottom') return element.y + element.h - TEXT_PADDING - textHeight;
+	return top;
+}
+
 function drawText(
 	context: CanvasRenderingContext2D,
 	element: WhiteboardElement,
@@ -151,26 +173,25 @@ function drawText(
 	context.fillStyle = element.type === 'text' ? palette.text : palette.textInShape;
 	context.font = font;
 	context.textBaseline = 'top';
+	context.textAlign = element.textAlign || (element.type === 'text' ? 'left' : 'center');
+	const x = textAnchorX(element);
 
 	if (element.type === 'text') {
 		let y = element.y;
-		context.textAlign = 'left';
 		for (const line of lines) {
-			context.fillText(line, element.x, y);
+			context.fillText(line, x, y);
 			y += lineHeight;
 		}
 		return;
 	}
 
-	context.textAlign = 'center';
-	const cx = element.x + element.w / 2;
-	let y = element.y + TEXT_PADDING;
+	let y = shapeTextTop(element, lines.length);
 
 	context.save();
 	roundRect(context, element.x, element.y, element.w, element.h, 8);
 	context.clip();
 	for (const line of lines) {
-		context.fillText(line, cx, y);
+		context.fillText(line, x, y);
 		y += lineHeight;
 	}
 	context.restore();

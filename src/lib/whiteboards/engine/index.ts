@@ -11,9 +11,12 @@ export type {
 	WhiteboardConnection,
 	WhiteboardElement,
 	WhiteboardElementType,
+	WhiteboardLayerCommand,
 	WhiteboardSelectionControls,
 	WhiteboardSource,
+	WhiteboardTextAlign,
 	WhiteboardTheme,
 	WhiteboardTool,
-	WhiteboardUiState
+	WhiteboardUiState,
+	WhiteboardVerticalAlign
 } from './types';

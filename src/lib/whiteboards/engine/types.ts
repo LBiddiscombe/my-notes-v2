@@ -2,6 +2,12 @@ export type WhiteboardTheme = 'light' | 'dark';
 
 export type WhiteboardElementType = 'note' | 'rect' | 'ellipse' | 'text';
 
+export type WhiteboardTextAlign = 'left' | 'center' | 'right';
+
+export type WhiteboardVerticalAlign = 'top' | 'middle' | 'bottom';
+
+export type WhiteboardLayerCommand = 'toBack' | 'backward' | 'forward' | 'toFront';
+
 export interface WhiteboardElement {
 	id: string;
 	type: WhiteboardElementType;
@@ -12,6 +18,8 @@ export interface WhiteboardElement {
 	text: string;
 	color: string;
 	fontSize?: number;
+	textAlign: WhiteboardTextAlign;
+	verticalAlign: WhiteboardVerticalAlign;
 }
 
 export interface WhiteboardConnection {
@@ -22,7 +30,7 @@ export interface WhiteboardConnection {
 
 /** The owned, versioned document stored as a Whiteboard Source. */
 export interface WhiteboardSource {
-	version: 1;
+	version: 2;
 	elements: WhiteboardElement[];
 	connections: WhiteboardConnection[];
 }
@@ -40,6 +48,13 @@ export interface WhiteboardSelectionControls {
 	showColor: boolean;
 	showFont: boolean;
 	activeColor: string | null;
+	activeTextAlign: WhiteboardTextAlign | null;
+	activeVerticalAlign: WhiteboardVerticalAlign | null;
+	verticalAlignEnabled: boolean;
+	canSendToBack: boolean;
+	canSendBackward: boolean;
+	canBringForward: boolean;
+	canBringToFront: boolean;
 	left: number;
 	top: number;
 }
@@ -49,6 +64,7 @@ export interface WhiteboardUiState {
 	canUndo: boolean;
 	canRedo: boolean;
 	zoom: number;
+	selectionKey: string;
 	controls: WhiteboardSelectionControls;
 }
 
@@ -57,11 +73,19 @@ export const INITIAL_WHITEBOARD_UI_STATE: WhiteboardUiState = {
 	canUndo: false,
 	canRedo: false,
 	zoom: 1,
+	selectionKey: '',
 	controls: {
 		visible: false,
 		showColor: false,
 		showFont: false,
 		activeColor: null,
+		activeTextAlign: null,
+		activeVerticalAlign: null,
+		verticalAlignEnabled: false,
+		canSendToBack: false,
+		canSendBackward: false,
+		canBringForward: false,
+		canBringToFront: false,
 		left: 0,
 		top: 0
 	}

@@ -6,6 +6,8 @@
  */
 import {
 	DEFAULT_WHITEBOARD_FILL,
+	DEFAULT_WHITEBOARD_TEXT_ALIGN,
+	DEFAULT_WHITEBOARD_VERTICAL_ALIGN,
 	EXPORT_PADDING,
 	GRID_STEP,
 	MAX_EXPORT_SIDE,
@@ -26,26 +28,34 @@ import {
 } from './geometry';
 import { SnapshotHistory } from './history';
 import { isMouseWheel } from './input';
+import { canMoveElementsLayer, moveElementsLayer } from './order';
 import {
 	drawArrowhead,
 	drawGrid,
 	drawWhiteboard,
+	fontFor,
+	lineHeightFor,
 	paletteFor,
 	remeasureText,
 	roundRect,
+	shapeTextTop,
+	wrapText,
 	type RenderPalette
 } from './render';
 import { isSnapping, snapMoveDelta, snapSize, snapToGrid } from './snap';
-import { cloneWhiteboardSource, createWhiteboardId } from './source';
+import { cloneWhiteboardSource, createWhiteboardId, WHITEBOARD_SOURCE_VERSION } from './source';
 import type {
 	WhiteboardCamera,
 	WhiteboardConnection,
 	WhiteboardElement,
 	WhiteboardElementType,
+	WhiteboardLayerCommand,
 	WhiteboardSource,
+	WhiteboardTextAlign,
 	WhiteboardTheme,
 	WhiteboardTool,
-	WhiteboardUiState
+	WhiteboardUiState,
+	WhiteboardVerticalAlign
 } from './types';
 
 type Action =
@@ -97,7 +107,9 @@ const DEFAULT_ELEMENT_SIZE: Record<WhiteboardElementType, { w: number; h: number
 	text: { w: 120, h: 32 }
 };
 
-const CONTROLS_WIDTH = 334;
+const DEFAULT_CONTROLS_WIDTH = 334;
+const DEFAULT_CONTROLS_HEIGHT = 38;
+const CONTROLS_GAP = 18;
 
 export class WhiteboardEngine {
 	private readonly canvas: HTMLCanvasElement;
@@ -131,6 +143,8 @@ export class WhiteboardEngine {
 	private width = 1;
 	private height = 1;
 	private dpr = 1;
+	private controlsWidth = DEFAULT_CONTROLS_WIDTH;
+	private controlsHeight = DEFAULT_CONTROLS_HEIGHT;
 	private destroyed = false;
 
 	constructor(options: WhiteboardEngineOptions) {
@@ -181,7 +195,7 @@ export class WhiteboardEngine {
 
 	getSource(): WhiteboardSource {
 		return {
-			version: 1,
+			version: WHITEBOARD_SOURCE_VERSION,
 			elements: this.elements.map((element) => ({ ...element })),
 			connections: this.connections.map((connection) => ({ ...connection }))
 		};
@@ -197,6 +211,7 @@ export class WhiteboardEngine {
 			.filter((element): element is WhiteboardElement => element !== null);
 		const selectedConnection = Boolean(this.selectedConnectionId);
 		const colorable = editable.filter((element) => element.type !== 'text');
+		const shapes = editable.filter((element) => element.type !== 'text');
 		const showColor = !selectedConnection && colorable.length > 0;
 		const showFont = !selectedConnection && editable.length > 0;
 		const hiddenGesture =
@@ -220,25 +235,45 @@ export class WhiteboardEngine {
 					maxX = Math.max(maxX, element.x + element.w);
 				}
 				const centerX = ((minX + maxX) / 2) * this.camera.zoom + this.camera.x;
-				left = Math.max(8, Math.min(this.width - CONTROLS_WIDTH - 8, centerX - CONTROLS_WIDTH / 2));
-				top = Math.max(8, minY * this.camera.zoom + this.camera.y - 56);
+				left = Math.max(
+					8,
+					Math.min(this.width - this.controlsWidth - 8, centerX - this.controlsWidth / 2)
+				);
+				top = Math.max(
+					8,
+					minY * this.camera.zoom + this.camera.y - this.controlsHeight - CONTROLS_GAP
+				);
 			} else {
-				left = Math.max(8, (this.width - CONTROLS_WIDTH) / 2);
+				left = Math.max(8, (this.width - this.controlsWidth) / 2);
 				top = 8;
 			}
 		}
 
 		const colors = new Set(colorable.map((element) => (element.color || '').toLowerCase()));
+		const textAligns = new Set(
+			editable.map((element) => element.textAlign || (element.type === 'text' ? 'left' : 'center'))
+		);
+		const verticalAligns = new Set(shapes.map((element) => element.verticalAlign || 'middle'));
+		const selectionIds = new Set(editable.map((element) => element.id));
+		const selectionKey = `${[...this.selection].sort().join(',')}|${this.selectedConnectionId ?? ''}`;
 		return {
 			tool: this.tool,
 			canUndo: this.history.canUndo,
 			canRedo: this.history.canRedo,
 			zoom: this.camera.zoom,
+			selectionKey,
 			controls: {
 				visible,
 				showColor,
 				showFont,
 				activeColor: colors.size === 1 ? [...colors][0] : null,
+				activeTextAlign: textAligns.size === 1 ? [...textAligns][0] : null,
+				activeVerticalAlign: verticalAligns.size === 1 ? [...verticalAligns][0] : null,
+				verticalAlignEnabled: shapes.length > 0,
+				canSendToBack: canMoveElementsLayer(this.elements, selectionIds, 'toBack'),
+				canSendBackward: canMoveElementsLayer(this.elements, selectionIds, 'backward'),
+				canBringForward: canMoveElementsLayer(this.elements, selectionIds, 'forward'),
+				canBringToFront: canMoveElementsLayer(this.elements, selectionIds, 'toFront'),
 				left,
 				top
 			}
@@ -311,6 +346,48 @@ export class WhiteboardEngine {
 			}
 		}
 		if (changed) this.commit();
+	}
+
+	setTextAlign(align: WhiteboardTextAlign): void {
+		let changed = false;
+		for (const id of this.selection) {
+			const element = this.elById(id);
+			if (!element) continue;
+			if (element.textAlign !== align) {
+				element.textAlign = align;
+				changed = true;
+			}
+		}
+		if (changed) this.commit();
+	}
+
+	setVerticalAlign(align: WhiteboardVerticalAlign): void {
+		let changed = false;
+		for (const id of this.selection) {
+			const element = this.elById(id);
+			if (!element || element.type === 'text') continue;
+			if (element.verticalAlign !== align) {
+				element.verticalAlign = align;
+				changed = true;
+			}
+		}
+		if (changed) this.commit();
+	}
+
+	moveLayer(command: WhiteboardLayerCommand): void {
+		const result = moveElementsLayer(this.elements, this.selection, command);
+		if (!result.changed) return;
+		this.elements = result.elements;
+		this.commit();
+	}
+
+	setControlsSize(width: number, height: number): void {
+		const nextWidth = Math.max(1, Math.round(width));
+		const nextHeight = Math.max(1, Math.round(height));
+		if (nextWidth === this.controlsWidth && nextHeight === this.controlsHeight) return;
+		this.controlsWidth = nextWidth;
+		this.controlsHeight = nextHeight;
+		this.draw();
 	}
 
 	deleteSelected(): void {
@@ -990,7 +1067,9 @@ export class WhiteboardEngine {
 			w: size.w,
 			h: size.h,
 			text: '',
-			color: DEFAULT_WHITEBOARD_FILL[type]
+			color: DEFAULT_WHITEBOARD_FILL[type],
+			textAlign: DEFAULT_WHITEBOARD_TEXT_ALIGN[type],
+			verticalAlign: DEFAULT_WHITEBOARD_VERTICAL_ALIGN[type]
 		};
 		if (type === 'text') element.fontSize = 24;
 		return element;
@@ -1160,7 +1239,8 @@ export class WhiteboardEngine {
 		this.editingInitialText = element.text || '';
 		this.textarea.value = element.text || '';
 		this.textarea.style.display = 'block';
-		this.textarea.style.textAlign = element.type === 'text' ? 'left' : 'center';
+		this.textarea.style.textAlign =
+			element.textAlign || (element.type === 'text' ? 'left' : 'center');
 		this.syncEditor();
 		this.draw();
 		this.textarea.focus();
@@ -1208,23 +1288,36 @@ export class WhiteboardEngine {
 		const screenX = element.x * zoom + this.camera.x;
 		const screenY = element.y * zoom + this.camera.y;
 		const size = (element.fontSize || (element.type === 'text' ? 24 : 16)) * zoom;
+		const align = element.textAlign || (element.type === 'text' ? 'left' : 'center');
 
-		this.textarea.style.left = `${screenX}px`;
 		this.textarea.style.top = `${screenY}px`;
 		this.textarea.style.font = `${element.type === 'note' ? '500' : '400'} ${size}px ${this.fontFamily}`;
-		this.textarea.style.lineHeight = '1.3';
+		this.textarea.style.lineHeight = `${lineHeightFor(element) * zoom}px`;
 		this.textarea.style.color = element.type === 'text' ? palette.text : palette.textInShape;
 		this.textarea.style.boxShadow = `0 0 0 2px ${palette.selection}`;
+		this.textarea.style.textAlign = align;
 		if (element.type === 'text') {
-			this.textarea.style.width = `${Math.max(40, element.w * zoom + 6)}px`;
+			const extra = 6;
+			let left = screenX;
+			if (align === 'center') left -= extra / 2;
+			else if (align === 'right') left -= extra;
+			this.textarea.style.left = `${left}px`;
+			this.textarea.style.width = `${Math.max(40, element.w * zoom + extra)}px`;
 			this.textarea.style.padding = '0';
-			this.textarea.style.height = `${Math.max(size * 1.3, element.h * zoom)}px`;
-			this.textarea.style.textAlign = 'left';
+			this.textarea.style.height = `${Math.max(lineHeightFor(element) * zoom, element.h * zoom)}px`;
 		} else {
+			const padding = TEXT_PADDING * zoom;
+			const lines = wrapText(
+				this.measureContext,
+				element.text || '',
+				fontFor(element, this.fontFamily),
+				Math.max(1, element.w - TEXT_PADDING * 2)
+			);
+			const textTop = shapeTextTop(element, lines.length);
+			this.textarea.style.left = `${screenX}px`;
 			this.textarea.style.width = `${element.w * zoom}px`;
 			this.textarea.style.height = `${element.h * zoom}px`;
-			this.textarea.style.padding = `${TEXT_PADDING * zoom}px`;
-			this.textarea.style.textAlign = 'center';
+			this.textarea.style.padding = `${Math.max(0, textTop - element.y) * zoom}px ${padding}px ${padding}px`;
 		}
 	}
 

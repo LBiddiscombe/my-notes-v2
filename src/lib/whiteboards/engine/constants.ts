@@ -1,3 +1,5 @@
+import type { WhiteboardElementType, WhiteboardTextAlign, WhiteboardVerticalAlign } from './types';
+
 export interface WhiteboardColor {
 	name: string;
 	fill: string;
@@ -21,6 +23,23 @@ export const DEFAULT_WHITEBOARD_FILL = {
 	ellipse: '#DDD6FE',
 	text: '#FFFFFF'
 } as const;
+
+export const DEFAULT_WHITEBOARD_TEXT_ALIGN: Record<WhiteboardElementType, WhiteboardTextAlign> = {
+	note: 'center',
+	rect: 'center',
+	ellipse: 'center',
+	text: 'left'
+};
+
+export const DEFAULT_WHITEBOARD_VERTICAL_ALIGN: Record<
+	WhiteboardElementType,
+	WhiteboardVerticalAlign
+> = {
+	note: 'middle',
+	rect: 'middle',
+	ellipse: 'middle',
+	text: 'top'
+};
 
 export const GRID_STEP = 20;
 export const MIN_WIDTH = 40;

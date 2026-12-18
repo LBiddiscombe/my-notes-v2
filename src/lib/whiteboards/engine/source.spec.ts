@@ -3,7 +3,7 @@ import { createEmptySource, parseWhiteboardSource } from './source';
 
 describe('whiteboard source', () => {
 	it('creates an empty versioned document', () => {
-		expect(createEmptySource()).toEqual({ version: 1, elements: [], connections: [] });
+		expect(createEmptySource()).toEqual({ version: 2, elements: [], connections: [] });
 	});
 
 	it('sanitizes elements and drops invalid or dangling connections', () => {
@@ -32,12 +32,23 @@ describe('whiteboard source', () => {
 			]
 		});
 
-		expect(source.version).toBe(1);
+		expect(source.version).toBe(2);
 		expect(source.elements).toHaveLength(3);
-		expect(source.elements[0]).toMatchObject({ id: 'note-1', type: 'note', text: 'Hello' });
+		expect(source.elements[0]).toMatchObject({
+			id: 'note-1',
+			type: 'note',
+			text: 'Hello',
+			textAlign: 'center',
+			verticalAlign: 'middle'
+		});
 		expect(source.elements[1]).toMatchObject({ type: 'rect', x: 0, y: 5, w: 1, h: 1 });
 		expect(source.elements[1].id).not.toBe('note-1');
 		expect(source.elements[2].fontSize).toBe(96);
+		expect(source.elements[2]).toMatchObject({
+			type: 'text',
+			textAlign: 'left',
+			verticalAlign: 'top'
+		});
 		expect(source.connections).toEqual([]);
 
 		const valid = parseWhiteboardSource({
@@ -56,12 +67,48 @@ describe('whiteboard source', () => {
 		expect(new Set(valid.connections.map((connection) => connection.id)).size).toBe(2);
 	});
 
+	it('keeps valid alignment and falls back for invalid values', () => {
+		const source = parseWhiteboardSource({
+			version: 2,
+			elements: [
+				{
+					id: 'shape',
+					type: 'rect',
+					x: 0,
+					y: 0,
+					w: 100,
+					h: 60,
+					text: '',
+					color: '#BFDBFE',
+					textAlign: 'right',
+					verticalAlign: 'bottom'
+				},
+				{
+					id: 'invalid',
+					type: 'ellipse',
+					x: 0,
+					y: 0,
+					w: 100,
+					h: 60,
+					text: '',
+					color: '#DDD6FE',
+					textAlign: 'justify',
+					verticalAlign: 'sideways'
+				}
+			],
+			connections: []
+		});
+
+		expect(source.elements[0]).toMatchObject({ textAlign: 'right', verticalAlign: 'bottom' });
+		expect(source.elements[1]).toMatchObject({ textAlign: 'center', verticalAlign: 'middle' });
+	});
+
 	it('rejects legacy provider snapshots and unsupported versions', () => {
 		expect(() => parseWhiteboardSource({ document: { store: {} } })).toThrow(
 			'not compatible with this editor'
 		);
-		expect(() => parseWhiteboardSource({ version: 2, elements: [], connections: [] })).toThrow(
-			'version 2 is not supported'
+		expect(() => parseWhiteboardSource({ version: 3, elements: [], connections: [] })).toThrow(
+			'version 3 is not supported'
 		);
 		expect(() => parseWhiteboardSource([])).toThrow('not valid');
 	});

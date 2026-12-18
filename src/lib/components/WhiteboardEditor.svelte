@@ -1,16 +1,27 @@
 <script lang="ts">
 	import {
+		AlignVerticalJustifyCenter,
+		AlignVerticalJustifyEnd,
+		AlignVerticalJustifyStart,
+		ArrowDown,
 		ArrowRight,
+		ArrowUp,
+		BringToFront,
 		Circle,
 		CircleHelp,
 		Hand,
+		Layers,
 		Maximize2,
 		Minus,
 		MousePointer2,
 		Plus,
 		Redo2,
+		SendToBack,
 		Square,
 		StickyNote,
+		TextAlignCenter,
+		TextAlignEnd,
+		TextAlignStart,
 		Trash2,
 		Type,
 		Undo2
@@ -21,10 +32,13 @@
 		INITIAL_WHITEBOARD_UI_STATE,
 		WHITEBOARD_COLORS,
 		WhiteboardEngine,
+		type WhiteboardLayerCommand,
 		type WhiteboardSource,
+		type WhiteboardTextAlign,
 		type WhiteboardTheme,
 		type WhiteboardTool,
-		type WhiteboardUiState
+		type WhiteboardUiState,
+		type WhiteboardVerticalAlign
 	} from '#lib/whiteboards';
 
 	interface Props {
@@ -39,9 +53,14 @@
 	let textareaEl: HTMLTextAreaElement;
 	let helpPanelEl = $state<HTMLDivElement>();
 	let helpButtonEl = $state<HTMLButtonElement>();
+	let alignMenuEl = $state<HTMLDivElement>();
+	let layerMenuEl = $state<HTMLDivElement>();
+	let alignButtonEl = $state<HTMLButtonElement>();
+	let layerButtonEl = $state<HTMLButtonElement>();
 	let engine: WhiteboardEngine | undefined;
 	let ui = $state<WhiteboardUiState>(INITIAL_WHITEBOARD_UI_STATE);
 	let helpMode = $state<'peek' | 'pinned' | null>(null);
+	let openFlyout = $state<'align' | 'layer' | null>(null);
 
 	/** How long Meta/Control must be held before the shortcuts panel peeks through. */
 	const HOLD_PEEK_DELAY_MS = 600;
@@ -49,6 +68,8 @@
 	const modifier = modifierLabel(platform);
 	let holdTimer: ReturnType<typeof setTimeout> | undefined;
 	let holdArmed = false;
+	let lastSelectionKey = '';
+	let lastTool: WhiteboardTool = 'select';
 
 	const tools: Array<{
 		id: WhiteboardTool;
@@ -63,6 +84,58 @@
 		{ id: 'ellipse', label: 'Ellipse', shortcut: 'O', icon: Circle },
 		{ id: 'text', label: 'Text', shortcut: 'T', icon: Type },
 		{ id: 'arrow', label: 'Arrow', shortcut: 'A', icon: ArrowRight }
+	];
+
+	const textAlignOptions: Array<{
+		value: WhiteboardTextAlign;
+		label: string;
+		icon: typeof TextAlignStart;
+	}> = [
+		{ value: 'left', label: 'Align left', icon: TextAlignStart },
+		{ value: 'center', label: 'Align centre', icon: TextAlignCenter },
+		{ value: 'right', label: 'Align right', icon: TextAlignEnd }
+	];
+
+	const verticalAlignOptions: Array<{
+		value: WhiteboardVerticalAlign;
+		label: string;
+		icon: typeof AlignVerticalJustifyStart;
+	}> = [
+		{ value: 'top', label: 'Align top', icon: AlignVerticalJustifyStart },
+		{ value: 'middle', label: 'Align middle', icon: AlignVerticalJustifyCenter },
+		{ value: 'bottom', label: 'Align bottom', icon: AlignVerticalJustifyEnd }
+	];
+
+	const layerActions: Array<{
+		command: WhiteboardLayerCommand;
+		label: string;
+		icon: typeof SendToBack;
+		disabled: (controls: WhiteboardUiState['controls']) => boolean;
+	}> = [
+		{
+			command: 'toBack',
+			label: 'Send to back',
+			icon: SendToBack,
+			disabled: (controls) => !controls.canSendToBack
+		},
+		{
+			command: 'backward',
+			label: 'Send backward',
+			icon: ArrowDown,
+			disabled: (controls) => !controls.canSendBackward
+		},
+		{
+			command: 'forward',
+			label: 'Bring forward',
+			icon: ArrowUp,
+			disabled: (controls) => !controls.canBringForward
+		},
+		{
+			command: 'toFront',
+			label: 'Bring to front',
+			icon: BringToFront,
+			disabled: (controls) => !controls.canBringToFront
+		}
 	];
 
 	const shortcuts: Array<{ keys: string[]; description: string }> = [
@@ -89,6 +162,14 @@
 		'bg-stone-900 text-stone-50 shadow-sm hover:bg-stone-700 hover:text-stone-50 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300 dark:hover:text-stone-900';
 	const actionButtonClass =
 		'grid h-8 w-8 place-items-center rounded-lg text-stone-600 transition hover:bg-stone-200 hover:text-stone-950 focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:outline-none disabled:opacity-40 disabled:hover:bg-transparent dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white dark:focus-visible:ring-stone-500';
+	const popoverButtonBaseClass =
+		'grid shrink-0 place-items-center rounded-lg transition focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:outline-none disabled:opacity-40 disabled:hover:bg-transparent dark:focus-visible:ring-stone-500';
+	const popoverButtonClass = `${popoverButtonBaseClass} h-6 w-6 text-stone-600 hover:bg-stone-200 hover:text-stone-950 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white`;
+	const activePopoverButtonClass = `${popoverButtonBaseClass} h-6 w-6 bg-stone-900 text-stone-50 shadow-sm hover:bg-stone-700 hover:text-stone-50 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300 dark:hover:text-stone-900`;
+	const flyoutButtonClass = `${popoverButtonBaseClass} h-7 w-7 text-stone-600 hover:bg-stone-200 hover:text-stone-950 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white`;
+	const activeFlyoutButtonClass = `${popoverButtonBaseClass} h-7 w-7 bg-stone-900 text-stone-50 shadow-sm hover:bg-stone-700 hover:text-stone-50 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300 dark:hover:text-stone-900`;
+	const flyoutClass =
+		'absolute left-1/2 z-30 flex -translate-x-1/2 gap-1 rounded-xl border border-stone-200/80 bg-white p-1.5 shadow-xl dark:border-stone-800/80 dark:bg-stone-900';
 	const keycapClass =
 		'inline-flex min-w-4 items-center justify-center rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-sans text-[10px] font-medium text-stone-500 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-300';
 
@@ -102,12 +183,19 @@
 			fontFamily,
 			onChange: () => onchange(),
 			onUiState: (state) => {
+				if (state.tool !== lastTool || state.selectionKey !== lastSelectionKey) {
+					lastTool = state.tool;
+					lastSelectionKey = state.selectionKey;
+					openFlyout = null;
+				}
 				ui = state;
 			}
 		});
 		engine = created;
 		created.start();
 		ui = created.getUiState();
+		lastTool = ui.tool;
+		lastSelectionKey = ui.selectionKey;
 		created.focus();
 		document.addEventListener('visibilitychange', handleVisibilityChange);
 
@@ -161,6 +249,13 @@
 		}
 
 		if (holdArmed) cancelHold();
+		if (openFlyout && event.key === 'Escape') {
+			event.preventDefault();
+			const trigger = openFlyout === 'align' ? alignButtonEl : layerButtonEl;
+			openFlyout = null;
+			trigger?.focus();
+			return;
+		}
 		if (helpMode === 'peek') {
 			helpMode = null;
 		} else if (helpMode === 'pinned' && event.key === 'Escape') {
@@ -191,11 +286,36 @@
 	}
 
 	function handleWindowPointerDown(event: PointerEvent) {
-		if (helpMode !== 'pinned') return;
 		const target = event.target as Node | null;
 		if (!target) return;
+		if (openFlyout) {
+			const menu = openFlyout === 'align' ? alignMenuEl : layerMenuEl;
+			if (!menu?.contains(target)) openFlyout = null;
+		}
+		if (helpMode !== 'pinned') return;
 		if (helpPanelEl?.contains(target) || helpButtonEl?.contains(target)) return;
 		helpMode = null;
+	}
+
+	function toggleFlyout(flyout: 'align' | 'layer') {
+		openFlyout = openFlyout === flyout ? null : flyout;
+	}
+
+	function handleCanvasPointerDown(event: PointerEvent) {
+		openFlyout = null;
+		engine?.handlePointerDown(event);
+	}
+
+	function observeControlsSize(node: HTMLElement) {
+		const update = () => engine?.setControlsSize(node.offsetWidth, node.offsetHeight);
+		update();
+		const observer = new ResizeObserver(update);
+		observer.observe(node);
+		return {
+			destroy() {
+				observer.disconnect();
+			}
+		};
 	}
 
 	function toggleHelp() {
@@ -223,7 +343,7 @@
 		class="block h-full w-full touch-none select-none"
 		tabindex="0"
 		aria-label="Whiteboard canvas. Use the toolbar on the left to add items."
-		onpointerdown={(event) => engine?.handlePointerDown(event)}
+		onpointerdown={handleCanvasPointerDown}
 		onpointermove={(event) => engine?.handlePointerMove(event)}
 		onpointerup={(event) => engine?.handlePointerUp(event)}
 		onpointercancel={(event) => engine?.handlePointerCancel(event)}
@@ -302,11 +422,12 @@
 
 	{#if ui.controls.visible}
 		<div
-			class="absolute z-20 flex w-[334px] max-w-[calc(100vw-16px)] items-center justify-center gap-1.5 rounded-xl border border-stone-200/80 bg-white/95 p-1.5 shadow-lg backdrop-blur dark:border-stone-800/80 dark:bg-stone-900/95"
+			class="absolute z-20 flex w-max max-w-[calc(100vw-16px)] flex-wrap items-center justify-center gap-1.5 rounded-xl border border-stone-200/80 bg-white/95 p-1.5 shadow-lg backdrop-blur dark:border-stone-800/80 dark:bg-stone-900/95"
 			style:left="{ui.controls.left}px"
 			style:top="{ui.controls.top}px"
 			role="toolbar"
 			aria-label="Selection properties"
+			use:observeControlsSize
 		>
 			{#if ui.controls.showColor}
 				<div class="flex shrink-0 gap-1">
@@ -349,6 +470,107 @@
 					>
 						A+
 					</button>
+				</div>
+				<span class="h-5 w-px shrink-0 bg-stone-200 dark:bg-stone-700"></span>
+				<div bind:this={alignMenuEl} class="relative shrink-0">
+					<button
+						bind:this={alignButtonEl}
+						type="button"
+						class={openFlyout === 'align' ? activePopoverButtonClass : popoverButtonClass}
+						title="Text alignment"
+						aria-label="Text alignment"
+						aria-haspopup="true"
+						aria-expanded={openFlyout === 'align'}
+						aria-controls="whiteboard-align-flyout"
+						onclick={() => toggleFlyout('align')}
+					>
+						<TextAlignCenter size={15} strokeWidth={1.8} />
+					</button>
+					{#if openFlyout === 'align'}
+						<div
+							id="whiteboard-align-flyout"
+							role="group"
+							aria-label="Text alignment"
+							class="{flyoutClass} flex-col {ui.controls.top < 100
+								? 'top-full mt-2'
+								: 'bottom-full mb-2'}"
+						>
+							<div class="flex gap-1">
+								{#each textAlignOptions as option (option.value)}
+									<button
+										type="button"
+										class={ui.controls.activeTextAlign === option.value
+											? activeFlyoutButtonClass
+											: flyoutButtonClass}
+										title={option.label}
+										aria-label={option.label}
+										aria-pressed={ui.controls.activeTextAlign === option.value}
+										onclick={() => engine?.setTextAlign(option.value)}
+									>
+										<option.icon size={15} strokeWidth={1.8} />
+									</button>
+								{/each}
+							</div>
+							<span class="h-px w-full bg-stone-200 dark:bg-stone-700"></span>
+							<div class="flex gap-1">
+								{#each verticalAlignOptions as option (option.value)}
+									<button
+										type="button"
+										class={ui.controls.verticalAlignEnabled &&
+										ui.controls.activeVerticalAlign === option.value
+											? activeFlyoutButtonClass
+											: flyoutButtonClass}
+										title={option.label}
+										aria-label={option.label}
+										aria-pressed={ui.controls.verticalAlignEnabled &&
+											ui.controls.activeVerticalAlign === option.value}
+										disabled={!ui.controls.verticalAlignEnabled}
+										onclick={() => engine?.setVerticalAlign(option.value)}
+									>
+										<option.icon size={15} strokeWidth={1.8} />
+									</button>
+								{/each}
+							</div>
+						</div>
+					{/if}
+				</div>
+				<div bind:this={layerMenuEl} class="relative shrink-0">
+					<button
+						bind:this={layerButtonEl}
+						type="button"
+						class={openFlyout === 'layer' ? activePopoverButtonClass : popoverButtonClass}
+						title="Layer"
+						aria-label="Layer"
+						aria-haspopup="true"
+						aria-expanded={openFlyout === 'layer'}
+						aria-controls="whiteboard-layer-flyout"
+						onclick={() => toggleFlyout('layer')}
+					>
+						<Layers size={15} strokeWidth={1.8} />
+					</button>
+					{#if openFlyout === 'layer'}
+						<div
+							id="whiteboard-layer-flyout"
+							role="group"
+							aria-label="Layer"
+							class="{flyoutClass} flex-row items-center {ui.controls.top < 100
+								? 'top-full mt-2'
+								: 'bottom-full mb-2'}"
+						>
+							{#each layerActions as action (action.command)}
+								<button
+									type="button"
+									class={flyoutButtonClass}
+									title={action.label}
+									aria-label={action.label}
+									disabled={action.disabled(ui.controls)}
+									onclick={() => engine?.moveLayer(action.command)}
+								>
+									<action.icon size={15} strokeWidth={1.8} />
+								</button>
+							{/each}
+						</div>
+					{/if}
 				</div>
 			{/if}
 			{#if ui.controls.showColor || ui.controls.showFont}

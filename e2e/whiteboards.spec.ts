@@ -14,6 +14,8 @@ interface StoredWhiteboardState {
 				y?: number;
 				w?: number;
 				h?: number;
+				textAlign?: string;
+				verticalAlign?: string;
 			}>;
 			connections?: unknown[];
 		};
@@ -100,7 +102,7 @@ test('create, edit and reopen a Whiteboard from the slash command', async ({ pag
 	);
 	expect(first.whiteboards).toHaveLength(1);
 	expect(firstBoard).toBeDefined();
-	expect(first.whiteboards[0]?.source.version).toBe(1);
+	expect(first.whiteboards[0]?.source.version).toBe(2);
 	expect(first.whiteboards[0]?.source.elements?.map((element) => element.text)).toContain(
 		'First idea'
 	);
@@ -222,6 +224,64 @@ test('the text tool adds editable text to the Whiteboard', async ({ page }) => {
 	expect(state.whiteboards[0]?.source.elements).toEqual(
 		expect.arrayContaining([expect.objectContaining({ type: 'text', text: 'Hello board' })])
 	);
+});
+
+test('reorders layers and aligns text from the selection toolbar flyouts', async ({ page }) => {
+	await page.goto('/notes/getting-started');
+	await page.locator('.cm-content').click();
+	await page.keyboard.press('ControlOrMeta+End');
+	await page.keyboard.type('\n/whiteboard');
+	await page.locator('.cm-tooltip-autocomplete').getByText('Whiteboard', { exact: true }).click();
+
+	const dialog = page.getByRole('dialog', { name: 'Whiteboard', exact: true });
+	await expect(dialog).toBeVisible();
+	const box = await dialog.locator('canvas').boundingBox();
+	if (!box) throw new Error('Whiteboard canvas is not visible');
+
+	const drawRect = async (fromX: number, fromY: number, toX: number, toY: number) => {
+		await dialog.getByRole('button', { name: 'Rectangle', exact: true }).click();
+		await page.mouse.move(box.x + fromX, box.y + fromY);
+		await page.mouse.down();
+		await page.mouse.move(box.x + toX, box.y + toY, { steps: 6 });
+		await page.mouse.up();
+	};
+	await drawRect(200, 150, 360, 250);
+	await drawRect(260, 180, 420, 280);
+	// Selecting the top rectangle reveals the selection toolbar.
+	await page.mouse.click(box.x + 300, box.y + 210);
+
+	await dialog.getByRole('button', { name: 'Text alignment', exact: true }).click();
+	const alignFlyout = dialog.getByRole('group', { name: 'Text alignment' });
+	await expect(alignFlyout).toBeVisible();
+	await alignFlyout.getByRole('button', { name: 'Align left' }).click();
+	await alignFlyout.getByRole('button', { name: 'Align top' }).click();
+	await expect(alignFlyout.getByRole('button', { name: 'Align left' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(alignFlyout.getByRole('button', { name: 'Align top' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+
+	await dialog.getByRole('button', { name: 'Layer', exact: true }).click();
+	const layerFlyout = dialog.getByRole('group', { name: 'Layer' });
+	await expect(layerFlyout).toBeVisible();
+	await expect(alignFlyout).toHaveCount(0);
+	await layerFlyout.getByRole('button', { name: 'Send to back' }).click();
+	await expect(layerFlyout.getByRole('button', { name: 'Send to back' })).toBeDisabled();
+	await expect(layerFlyout).toBeVisible();
+
+	await page.getByRole('button', { name: 'Close whiteboard' }).click();
+	await expect(dialog).toHaveCount(0);
+	await page.waitForTimeout(700);
+
+	const state = await readWhiteboardState(page);
+	const elements = state.whiteboards[0]?.source.elements ?? [];
+	expect(elements).toHaveLength(2);
+	expect(elements[0]).toMatchObject({ textAlign: 'left', verticalAlign: 'top' });
+	expect(elements[0].x).toBeGreaterThan(elements[1].x ?? 0);
+	expect(elements[1]).toMatchObject({ textAlign: 'center', verticalAlign: 'middle' });
 });
 
 test('holding the modifier key peeks at Whiteboard shortcuts and releasing hides them', async ({
