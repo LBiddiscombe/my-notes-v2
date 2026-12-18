@@ -7,7 +7,14 @@ interface StoredWhiteboardState {
 		attachmentId: string;
 		source: {
 			version?: number;
-			elements?: Array<{ text?: string }>;
+			elements?: Array<{
+				type?: string;
+				text?: string;
+				x?: number;
+				y?: number;
+				w?: number;
+				h?: number;
+			}>;
 			connections?: unknown[];
 		};
 	}>;
@@ -133,6 +140,53 @@ test('create, edit and reopen a Whiteboard from the slash command', async ({ pag
 	await expect(dialog.locator('canvas')).toBeVisible();
 	await page.getByRole('button', { name: 'Close whiteboard' }).click();
 	await expect(dialog).toHaveCount(0);
+});
+
+test('snaps shapes to the grid and Alt disables snapping', async ({ page }) => {
+	await page.goto('/notes/getting-started');
+	await page.locator('.cm-content').click();
+	await page.keyboard.press('ControlOrMeta+End');
+	await page.keyboard.type('\n/whiteboard');
+	await page.locator('.cm-tooltip-autocomplete').getByText('Whiteboard', { exact: true }).click();
+
+	const dialog = page.getByRole('dialog', { name: 'Whiteboard', exact: true });
+	await expect(dialog).toBeVisible();
+	const box = await dialog.locator('canvas').boundingBox();
+	if (!box) throw new Error('Whiteboard canvas is not visible');
+
+	await dialog.getByRole('button', { name: 'Rectangle', exact: true }).click();
+	await page.mouse.move(box.x + 213, box.y + 167);
+	await page.mouse.down();
+	await page.mouse.move(box.x + 367, box.y + 253, { steps: 6 });
+	await page.mouse.up();
+
+	await dialog.getByRole('button', { name: 'Rectangle', exact: true }).click();
+	await page.keyboard.down('Alt');
+	await page.mouse.move(box.x + 431, box.y + 311);
+	await page.mouse.down();
+	await page.mouse.move(box.x + 579, box.y + 397, { steps: 6 });
+	await page.mouse.up();
+	await page.keyboard.up('Alt');
+
+	await dialog.getByRole('button', { name: 'Help' }).click();
+	await expect(dialog.getByText('Move / resize without grid snap')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Close whiteboard' }).click();
+	await expect(dialog).toHaveCount(0);
+	await page.waitForTimeout(700);
+
+	const state = await readWhiteboardState(page);
+	const rects = (state.whiteboards[0]?.source.elements ?? []).filter(
+		(element) => element.type === 'rect'
+	);
+	expect(rects).toHaveLength(2);
+	const [snapped, free] = rects;
+	const isGridAligned = (element: (typeof rects)[number] | undefined) =>
+		[element?.x, element?.y, element?.w, element?.h].every(
+			(value) => value !== undefined && value % 20 === 0
+		);
+	expect(isGridAligned(snapped)).toBe(true);
+	expect(isGridAligned(free)).toBe(false);
 });
 
 test('the text tool adds editable text to the Whiteboard', async ({ page }) => {

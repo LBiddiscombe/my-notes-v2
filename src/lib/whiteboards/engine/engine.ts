@@ -7,6 +7,7 @@
 import {
 	DEFAULT_WHITEBOARD_FILL,
 	EXPORT_PADDING,
+	GRID_STEP,
 	MAX_EXPORT_SIDE,
 	MIN_HEIGHT,
 	MIN_WIDTH,
@@ -26,14 +27,14 @@ import {
 import { SnapshotHistory } from './history';
 import {
 	drawArrowhead,
-	drawConnections,
-	drawElements,
 	drawGrid,
+	drawWhiteboard,
 	paletteFor,
 	remeasureText,
 	roundRect,
 	type RenderPalette
 } from './render';
+import { isSnapping, snapMoveDelta, snapSize, snapToGrid } from './snap';
 import { cloneWhiteboardSource, createWhiteboardId } from './source';
 import type {
 	WhiteboardCamera,
@@ -66,6 +67,8 @@ interface DragState {
 	fromId?: string;
 	curX?: number;
 	curY?: number;
+	worldX?: number;
+	worldY?: number;
 	base?: Set<string>;
 }
 
@@ -84,10 +87,12 @@ export interface WhiteboardEngineOptions {
 	onUiState: (state: WhiteboardUiState) => void;
 }
 
+// Shape sizes are 20 mod 40, so their half-sizes are 10 mod 20 and centres of
+// grid-aligned shapes share the same offset on both axes and can line up.
 const DEFAULT_ELEMENT_SIZE: Record<WhiteboardElementType, { w: number; h: number }> = {
-	note: { w: 180, h: 130 },
-	rect: { w: 170, h: 100 },
-	ellipse: { w: 150, h: 110 },
+	note: { w: 60, h: 60 },
+	rect: { w: 180, h: 100 },
+	ellipse: { w: 180, h: 100 },
 	text: { w: 120, h: 32 }
 };
 
@@ -382,8 +387,7 @@ export class WhiteboardEngine {
 		context.fillStyle = '#FFFFFF';
 		context.fillRect(0, 0, offscreen.width, offscreen.height);
 		context.setTransform(scale, 0, 0, scale, -bounds.minX * scale, -bounds.minY * scale);
-		drawConnections(context, this.connections, this.elements, null, palette);
-		drawElements(context, this.elements, palette, this.fontFamily);
+		drawWhiteboard(context, this.elements, this.connections, null, palette, this.fontFamily);
 
 		return await new Promise<Blob | null>((resolve) => {
 			offscreen.toBlob((blob) => resolve(blob ?? null), 'image/png');
@@ -529,6 +533,10 @@ export class WhiteboardEngine {
 		if (this.capturedPointerId !== null && event.pointerId !== this.capturedPointerId) return;
 		const point = this.eventPoint(event);
 		const world = this.toWorld(point.x, point.y);
+		if (this.drag) {
+			this.drag.worldX = world.x;
+			this.drag.worldY = world.y;
+		}
 
 		if (this.action === 'panning' && this.drag) {
 			this.camera.x = (this.drag.camX ?? 0) + (point.x - (this.drag.sx ?? 0));
@@ -536,39 +544,11 @@ export class WhiteboardEngine {
 			this.draw();
 			return;
 		}
-		if (this.action === 'moving' && this.drag) {
-			const dx = world.x - (this.drag.sx ?? 0);
-			const dy = world.y - (this.drag.sy ?? 0);
-			if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) this.drag.moved = true;
-			for (const id of this.selection) {
-				const element = this.elById(id);
-				const origin = this.drag.orig?.[id];
-				if (element && origin) {
-					element.x = origin.x + dx;
-					element.y = origin.y + dy;
-				}
-			}
-			this.draw();
-			return;
-		}
-		if (this.action === 'resizing' && this.drag) {
-			const element = this.drag.id ? this.elById(this.drag.id) : null;
-			if (element) {
-				element.w = Math.max(MIN_WIDTH, (this.drag.ow ?? 0) + (world.x - (this.drag.sx ?? 0)));
-				element.h = Math.max(MIN_HEIGHT, (this.drag.oh ?? 0) + (world.y - (this.drag.sy ?? 0)));
-				this.syncEditor();
-			}
-			this.draw();
-			return;
-		}
-		if (this.action === 'placing' && this.drag) {
-			const element = this.drag.id ? this.elById(this.drag.id) : null;
-			if (element) {
-				element.x = Math.min(this.drag.sx ?? 0, world.x);
-				element.y = Math.min(this.drag.sy ?? 0, world.y);
-				element.w = Math.abs(world.x - (this.drag.sx ?? 0));
-				element.h = Math.abs(world.y - (this.drag.sy ?? 0));
-			}
+		if (
+			(this.action === 'moving' || this.action === 'resizing' || this.action === 'placing') &&
+			this.drag
+		) {
+			this.applySnapDrag(world, isSnapping(event));
 			this.draw();
 			return;
 		}
@@ -671,8 +651,10 @@ export class WhiteboardEngine {
 					const size = DEFAULT_ELEMENT_SIZE[element.type];
 					element.w = size.w;
 					element.h = size.h;
-					element.x = (this.drag.sx ?? 0) - size.w / 2;
-					element.y = (this.drag.sy ?? 0) - size.h / 2;
+					const sx = this.drag.sx ?? 0;
+					const sy = this.drag.sy ?? 0;
+					element.x = isSnapping(event) ? snapToGrid(sx - size.w / 2) : sx - size.w / 2;
+					element.y = isSnapping(event) ? snapToGrid(sy - size.h / 2) : sy - size.h / 2;
 				}
 				this.setTool('select');
 				this.selection = new Set([element.id]);
@@ -684,7 +666,13 @@ export class WhiteboardEngine {
 			return;
 		}
 		if (this.action === 'text' && this.drag) {
-			const element = this.makeElement('text', this.drag.sx ?? 0, this.drag.sy ?? 0);
+			const sx = this.drag.sx ?? 0;
+			const sy = this.drag.sy ?? 0;
+			const element = this.makeElement(
+				'text',
+				isSnapping(event) ? snapToGrid(sx) : sx,
+				isSnapping(event) ? snapToGrid(sy) : sy
+			);
 			this.elements.push(element);
 			this.selection = new Set([element.id]);
 			this.selectedConnectionId = null;
@@ -761,6 +749,7 @@ export class WhiteboardEngine {
 
 	handleKeydown(event: KeyboardEvent): void {
 		if (this.editingId) return;
+		this.refreshDragSnapping(event);
 		const meta = event.metaKey || event.ctrlKey;
 		const key = event.key.toLowerCase();
 
@@ -848,6 +837,7 @@ export class WhiteboardEngine {
 	}
 
 	handleKeyup(event: KeyboardEvent): void {
+		this.refreshDragSnapping(event);
 		if (event.code === 'Space' && this.spaceHeld) {
 			this.spaceHeld = false;
 			this.updateCursor();
@@ -926,6 +916,67 @@ export class WhiteboardEngine {
 	private eventPoint(event: { clientX: number; clientY: number }): Point {
 		const rect = this.canvas.getBoundingClientRect();
 		return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+	}
+
+	private applySnapDrag(world: Point, snapping: boolean): void {
+		if (!this.drag) return;
+		if (this.action === 'moving') {
+			const dx = world.x - (this.drag.sx ?? 0);
+			const dy = world.y - (this.drag.sy ?? 0);
+			if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) this.drag.moved = true;
+			let adjustedDx = dx;
+			let adjustedDy = dy;
+			if (snapping && this.drag.orig) {
+				const snapped = snapMoveDelta(Object.values(this.drag.orig), dx, dy);
+				adjustedDx = snapped.dx;
+				adjustedDy = snapped.dy;
+			}
+			for (const id of this.selection) {
+				const element = this.elById(id);
+				const origin = this.drag.orig?.[id];
+				if (element && origin) {
+					element.x = origin.x + adjustedDx;
+					element.y = origin.y + adjustedDy;
+				}
+			}
+			return;
+		}
+		if (this.action === 'resizing' && this.drag.id) {
+			const element = this.elById(this.drag.id);
+			if (!element) return;
+			const width = (this.drag.ow ?? 0) + (world.x - (this.drag.sx ?? 0));
+			const height = (this.drag.oh ?? 0) + (world.y - (this.drag.sy ?? 0));
+			element.w = snapping ? snapSize(width, MIN_WIDTH) : Math.max(MIN_WIDTH, width);
+			element.h = snapping ? snapSize(height, MIN_HEIGHT) : Math.max(MIN_HEIGHT, height);
+			this.syncEditor();
+			return;
+		}
+		if (this.action === 'placing' && this.drag.id) {
+			const element = this.elById(this.drag.id);
+			if (!element) return;
+			const sx = this.drag.sx ?? 0;
+			const sy = this.drag.sy ?? 0;
+			const startX = snapping ? snapToGrid(sx) : sx;
+			const startY = snapping ? snapToGrid(sy) : sy;
+			const endX = snapping ? snapToGrid(world.x) : world.x;
+			const endY = snapping ? snapToGrid(world.y) : world.y;
+			element.x = Math.min(startX, endX);
+			element.y = Math.min(startY, endY);
+			element.w = Math.abs(endX - startX);
+			element.h = Math.abs(endY - startY);
+		}
+	}
+
+	private refreshDragSnapping(event: {
+		altKey: boolean;
+		shiftKey: boolean;
+		ctrlKey: boolean;
+		metaKey: boolean;
+	}): void {
+		if (!this.drag || this.drag.worldX === undefined || this.drag.worldY === undefined) return;
+		if (this.action !== 'moving' && this.action !== 'resizing' && this.action !== 'placing') return;
+		this.applySnapDrag({ x: this.drag.worldX, y: this.drag.worldY }, isSnapping(event));
+		this.draw();
 	}
 
 	private makeElement(type: WhiteboardElementType, x: number, y: number): WhiteboardElement {
@@ -1050,8 +1101,8 @@ export class WhiteboardEngine {
 		for (const element of this.clipboard.elements) {
 			const clone = { ...element };
 			clone.id = createWhiteboardId(element.type);
-			clone.x += 28;
-			clone.y += 28;
+			clone.x += GRID_STEP;
+			clone.y += GRID_STEP;
 			idMap[element.id] = clone.id;
 			clones.push(clone);
 		}
@@ -1066,8 +1117,8 @@ export class WhiteboardEngine {
 			}
 		}
 		for (const element of this.clipboard.elements) {
-			element.x += 28;
-			element.y += 28;
+			element.x += GRID_STEP;
+			element.y += GRID_STEP;
 		}
 		this.selection = new Set(clones.map((element) => element.id));
 		this.selectedConnectionId = null;
@@ -1082,8 +1133,8 @@ export class WhiteboardEngine {
 			if (!this.selection.has(element.id)) continue;
 			const clone = { ...element };
 			clone.id = createWhiteboardId(element.type);
-			clone.x += 24;
-			clone.y += 24;
+			clone.x += GRID_STEP;
+			clone.y += GRID_STEP;
 			idMap[element.id] = clone.id;
 			clones.push(clone);
 		}
@@ -1196,8 +1247,15 @@ export class WhiteboardEngine {
 			this.camera.x * dpr,
 			this.camera.y * dpr
 		);
-		drawConnections(context, this.connections, this.elements, this.selectedConnectionId, palette);
-		drawElements(context, this.elements, palette, this.fontFamily, this.editingId);
+		drawWhiteboard(
+			context,
+			this.elements,
+			this.connections,
+			this.selectedConnectionId,
+			palette,
+			this.fontFamily,
+			this.editingId
+		);
 		this.drawConnectingPreview(context, palette);
 		this.drawSelection(context, palette);
 

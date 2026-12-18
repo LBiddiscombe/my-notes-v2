@@ -3,7 +3,7 @@
  * Copyright (c) 2026 NoCodeWork (Mikołaj Brunka), MIT licensed.
  * See THIRD_PARTY_NOTICES.md for the full licence text.
  */
-import { DEFAULT_WHITEBOARD_FILL, TEXT_PADDING, WHITEBOARD_COLORS } from './constants';
+import { DEFAULT_WHITEBOARD_FILL, GRID_STEP, TEXT_PADDING, WHITEBOARD_COLORS } from './constants';
 import { connectionGeometry } from './geometry';
 import type {
 	WhiteboardCamera,
@@ -285,6 +285,56 @@ export function drawConnections(
 	}
 }
 
+export type WhiteboardRenderEntry =
+	| { kind: 'element'; element: WhiteboardElement }
+	| { kind: 'connection'; connection: WhiteboardConnection };
+
+/**
+ * Draw order for a board's content. Connections sit on the same layer as their
+ * origin element (immediately above it), so they stack over lower shapes and
+ * below shapes that are above their origin.
+ */
+export function boardRenderOrder(
+	elements: readonly WhiteboardElement[],
+	connections: readonly WhiteboardConnection[]
+): WhiteboardRenderEntry[] {
+	const elementIds = new Set(elements.map((element) => element.id));
+	const byOrigin = new Map<string, WhiteboardConnection[]>();
+	for (const connection of connections) {
+		if (!elementIds.has(connection.from)) continue;
+		const attached = byOrigin.get(connection.from);
+		if (attached) attached.push(connection);
+		else byOrigin.set(connection.from, [connection]);
+	}
+
+	const entries: WhiteboardRenderEntry[] = [];
+	for (const element of elements) {
+		entries.push({ kind: 'element', element });
+		for (const connection of byOrigin.get(element.id) ?? []) {
+			entries.push({ kind: 'connection', connection });
+		}
+	}
+	return entries;
+}
+
+export function drawWhiteboard(
+	context: CanvasRenderingContext2D,
+	elements: readonly WhiteboardElement[],
+	connections: readonly WhiteboardConnection[],
+	selectedConnectionId: string | null,
+	palette: RenderPalette,
+	fontFamily: string,
+	hiddenTextId: string | null = null
+): void {
+	for (const entry of boardRenderOrder(elements, connections)) {
+		if (entry.kind === 'element') {
+			drawElement(context, entry.element, palette, fontFamily, hiddenTextId);
+		} else {
+			drawConnections(context, [entry.connection], elements, selectedConnectionId, palette);
+		}
+	}
+}
+
 export function drawGrid(
 	context: CanvasRenderingContext2D,
 	width: number,
@@ -292,8 +342,8 @@ export function drawGrid(
 	camera: WhiteboardCamera,
 	palette: RenderPalette
 ): void {
-	const step = 28 * camera.zoom;
-	if (step < 14) return;
+	const step = GRID_STEP * camera.zoom;
+	if (step < 10) return;
 	const offsetX = camera.x % step;
 	const offsetY = camera.y % step;
 	context.fillStyle = palette.grid;

@@ -67,6 +67,7 @@
 		{ keys: ['⌘Z', '⌘⇧Z'], description: 'Undo / redo' },
 		{ keys: ['⌘D'], description: 'Duplicate' },
 		{ keys: ['⌘C', '⌘X', '⌘V'], description: 'Copy / cut / paste' },
+		{ keys: ['Alt', 'Drag'], description: 'Move / resize without grid snap' },
 		{ keys: ['Wheel'], description: 'Pan · ⌘+wheel zoom' }
 	];
 

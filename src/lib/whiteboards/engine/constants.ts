@@ -22,8 +22,9 @@ export const DEFAULT_WHITEBOARD_FILL = {
 	text: '#FFFFFF'
 } as const;
 
+export const GRID_STEP = 20;
 export const MIN_WIDTH = 40;
-export const MIN_HEIGHT = 30;
+export const MIN_HEIGHT = 40;
 export const RESIZE_HANDLE = 9;
 export const TEXT_PADDING = 14;
 export const EXPORT_PADDING = 48;
