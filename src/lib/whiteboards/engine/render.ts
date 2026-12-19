@@ -5,12 +5,15 @@
  */
 import { DEFAULT_WHITEBOARD_FILL, GRID_STEP, TEXT_PADDING, WHITEBOARD_COLORS } from './constants';
 import { connectionGeometry } from './geometry';
+import { fontFor, lineHeightFor, measureElementText, wrapTextLines } from './text';
 import type {
 	WhiteboardCamera,
 	WhiteboardConnection,
 	WhiteboardElement,
 	WhiteboardTheme
 } from './types';
+
+export { fontFor, lineHeightFor } from './text';
 
 export interface RenderPalette {
 	background: string;
@@ -58,17 +61,6 @@ export function paletteFor(theme: WhiteboardTheme): RenderPalette {
 	return theme === 'dark' ? DARK_PALETTE : LIGHT_PALETTE;
 }
 
-export function fontFor(element: WhiteboardElement, fontFamily: string): string {
-	const size = element.fontSize || (element.type === 'text' ? 24 : 16);
-	const weight = element.type === 'note' ? 500 : 400;
-	return `${weight} ${size}px ${fontFamily}`;
-}
-
-export function lineHeightFor(element: WhiteboardElement): number {
-	const size = element.fontSize || (element.type === 'text' ? 24 : 16);
-	return Math.round(size * 1.3);
-}
-
 export function wrapText(
 	context: CanvasRenderingContext2D,
 	text: string,
@@ -76,30 +68,15 @@ export function wrapText(
 	maxWidth: number
 ): string[] {
 	context.font = font;
-	const lines: string[] = [];
-	for (const paragraph of String(text || '').split('\n')) {
-		if (paragraph === '') {
-			lines.push('');
-			continue;
-		}
-		if (maxWidth === Infinity) {
-			lines.push(paragraph);
-			continue;
-		}
-		const words = paragraph.split(' ');
-		let line = '';
-		for (const word of words) {
-			const candidate = line ? `${line} ${word}` : word;
-			if (context.measureText(candidate).width > maxWidth && line) {
-				lines.push(line);
-				line = word;
-			} else {
-				line = candidate;
-			}
-		}
-		lines.push(line);
-	}
-	return lines;
+	return wrapTextLines(
+		(value, measureFont) => {
+			context.font = measureFont;
+			return context.measureText(value).width;
+		},
+		text,
+		font,
+		maxWidth
+	);
 }
 
 export function remeasureText(
@@ -107,14 +84,14 @@ export function remeasureText(
 	element: WhiteboardElement,
 	fontFamily: string
 ): void {
-	context.font = fontFor(element, fontFamily);
-	const lines = String(element.text || ' ').split('\n');
-	let widest = 0;
-	for (const line of lines) {
-		widest = Math.max(widest, context.measureText(line || ' ').width);
-	}
-	element.w = Math.max(20, Math.ceil(widest) + 4);
-	element.h = Math.max(lineHeightFor(element), lines.length * lineHeightFor(element));
+	measureElementText(
+		(value, font) => {
+			context.font = font;
+			return context.measureText(value).width;
+		},
+		element,
+		fontFamily
+	);
 }
 
 export function roundRect(

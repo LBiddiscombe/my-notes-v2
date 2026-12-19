@@ -29,15 +29,25 @@
 	import { onMount, untrack } from 'svelte';
 	import { detectPlatform, modifierLabel } from '#lib/utils/shortcuts';
 	import {
-		INITIAL_WHITEBOARD_UI_STATE,
+		CanvasWhiteboardMeasurer,
+		DEFAULT_CONTROLS_HEIGHT,
+		DEFAULT_CONTROLS_WIDTH,
 		WHITEBOARD_COLORS,
-		WhiteboardEngine,
+		WhiteboardCanvasRenderer,
+		WhiteboardDomInput,
+		WhiteboardSession,
+		WhiteboardTextOverlay,
+		deriveWhiteboardChrome,
+		exportWhiteboardPng,
+		whiteboardSelectionKey,
+		type WhiteboardChromeState,
+		type WhiteboardCommand,
 		type WhiteboardLayerCommand,
+		type WhiteboardScene,
 		type WhiteboardSource,
 		type WhiteboardTextAlign,
 		type WhiteboardTheme,
 		type WhiteboardTool,
-		type WhiteboardUiState,
 		type WhiteboardVerticalAlign
 	} from '#lib/whiteboards';
 
@@ -57,8 +67,18 @@
 	let layerMenuEl = $state<HTMLDivElement>();
 	let alignButtonEl = $state<HTMLButtonElement>();
 	let layerButtonEl = $state<HTMLButtonElement>();
-	let engine: WhiteboardEngine | undefined;
-	let ui = $state<WhiteboardUiState>(INITIAL_WHITEBOARD_UI_STATE);
+	let session: WhiteboardSession | undefined;
+	let renderer: WhiteboardCanvasRenderer | undefined;
+	let domInput: WhiteboardDomInput | undefined;
+	let overlay: WhiteboardTextOverlay | undefined;
+	let unsubscribe: (() => void) | undefined;
+	let fontFamily = 'sans-serif';
+	let scene = $state<WhiteboardScene | null>(null);
+	let controlsWidth = $state(DEFAULT_CONTROLS_WIDTH);
+	let controlsHeight = $state(DEFAULT_CONTROLS_HEIGHT);
+	let ui = $derived(
+		deriveWhiteboardChrome(scene, { width: controlsWidth, height: controlsHeight })
+	);
 	let helpMode = $state<'peek' | 'pinned' | null>(null);
 	let openFlyout = $state<'align' | 'layer' | null>(null);
 
@@ -110,7 +130,7 @@
 		command: WhiteboardLayerCommand;
 		label: string;
 		icon: typeof SendToBack;
-		disabled: (controls: WhiteboardUiState['controls']) => boolean;
+		disabled: (controls: WhiteboardChromeState['controls']) => boolean;
 	}> = [
 		{
 			command: 'toBack',
@@ -174,54 +194,97 @@
 		'inline-flex min-w-4 items-center justify-center rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-sans text-[10px] font-medium text-stone-500 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-300';
 
 	onMount(() => {
-		const fontFamily = getComputedStyle(document.body).fontFamily || 'sans-serif';
-		const created = new WhiteboardEngine({
-			canvas: canvasEl,
-			textarea: textareaEl,
+		const resolvedFontFamily = getComputedStyle(document.body).fontFamily || 'sans-serif';
+		fontFamily = resolvedFontFamily;
+		const measurer = new CanvasWhiteboardMeasurer();
+		const createdSession = new WhiteboardSession({
 			source: untrack(() => source),
+			fontFamily: resolvedFontFamily,
+			textMeasurer: measurer
+		});
+		session = createdSession;
+		const createdRenderer = new WhiteboardCanvasRenderer({
+			canvas: canvasEl,
+			session: createdSession,
 			theme: untrack(() => theme),
-			fontFamily,
-			onChange: () => onchange(),
-			onUiState: (state) => {
-				if (state.tool !== lastTool || state.selectionKey !== lastSelectionKey) {
-					lastTool = state.tool;
-					lastSelectionKey = state.selectionKey;
+			fontFamily: resolvedFontFamily
+		});
+		renderer = createdRenderer;
+		const createdOverlay = new WhiteboardTextOverlay({
+			textarea: textareaEl,
+			canvas: canvasEl,
+			session: createdSession,
+			theme: untrack(() => theme),
+			fontFamily: resolvedFontFamily,
+			textMeasurer: measurer
+		});
+		overlay = createdOverlay;
+		const input = new WhiteboardDomInput({ canvas: canvasEl, session: createdSession });
+		domInput = input;
+
+		unsubscribe = createdSession.subscribe({
+			onDocumentCommit: () => onchange(),
+			onViewChange: (nextScene) => {
+				const nextSelectionKey = whiteboardSelectionKey(nextScene);
+				if (nextScene.tool !== lastTool || nextSelectionKey !== lastSelectionKey) {
+					lastTool = nextScene.tool;
+					lastSelectionKey = nextSelectionKey;
 					openFlyout = null;
 				}
-				ui = state;
+				scene = nextScene;
+				createdRenderer.render(nextScene);
+				createdOverlay.sync(nextScene);
+				input.syncCursor(nextScene);
 			}
 		});
-		engine = created;
-		created.start();
-		ui = created.getUiState();
-		lastTool = ui.tool;
-		lastSelectionKey = ui.selectionKey;
-		created.focus();
+
+		createdRenderer.start();
+		createdSession.dispatch({ type: 'command', command: { type: 'fit' } });
+		const initialScene = createdSession.getScene();
+		lastTool = initialScene.tool;
+		lastSelectionKey = whiteboardSelectionKey(initialScene);
+		input.syncCursor(initialScene);
+		canvasEl.focus({ preventScroll: true });
 		document.addEventListener('visibilitychange', handleVisibilityChange);
+
+		if (typeof document !== 'undefined' && document.fonts) {
+			const fonts = document.fonts;
+			void fonts.ready.then(() => {
+				if (session === createdSession) createdRenderer.render(createdSession.getScene());
+			});
+		}
 
 		return () => {
 			clearHoldTimer();
 			document.removeEventListener('visibilitychange', handleVisibilityChange);
-			created.destroy();
-			if (engine === created) engine = undefined;
+			unsubscribe?.();
+			unsubscribe = undefined;
+			createdRenderer.destroy();
+			createdOverlay.destroy();
+			input.destroy();
+			if (session === createdSession) session = undefined;
+			if (renderer === createdRenderer) renderer = undefined;
+			if (overlay === createdOverlay) overlay = undefined;
+			if (domInput === input) domInput = undefined;
 		};
 	});
 
 	export function getSource(): WhiteboardSource {
-		if (!engine) throw new Error('The whiteboard editor is not ready.');
-		return engine.getSource();
+		if (!session) throw new Error('The whiteboard editor is not ready.');
+		return session.getSource();
 	}
 
 	export function hasContent(): boolean {
-		return engine?.hasContent() ?? false;
+		return session?.hasContent() ?? false;
 	}
 
 	export function exportPreview(): Promise<Blob | null> {
-		return engine ? engine.exportPreview() : Promise.resolve(null);
+		return session ? exportWhiteboardPng(session.getSource(), fontFamily) : Promise.resolve(null);
 	}
 
 	export function focus(): void {
-		engine?.focus();
+		if (!session) return;
+		canvasEl.focus({ preventScroll: true });
 	}
 
 	function clearHoldTimer() {
@@ -263,7 +326,7 @@
 			helpMode = null;
 			return;
 		}
-		engine?.handleKeydown(event);
+		domInput?.keyDown(event);
 	}
 
 	function handleKeyup(event: KeyboardEvent) {
@@ -273,7 +336,7 @@
 				if (helpMode === 'peek') helpMode = null;
 			}
 		}
-		engine?.handleKeyup(event);
+		domInput?.keyUp(event);
 	}
 
 	function handleWindowBlur() {
@@ -303,11 +366,14 @@
 
 	function handleCanvasPointerDown(event: PointerEvent) {
 		openFlyout = null;
-		engine?.handlePointerDown(event);
+		domInput?.pointerDown(event);
 	}
 
 	function observeControlsSize(node: HTMLElement) {
-		const update = () => engine?.setControlsSize(node.offsetWidth, node.offsetHeight);
+		const update = () => {
+			controlsWidth = Math.max(1, Math.round(node.offsetWidth));
+			controlsHeight = Math.max(1, Math.round(node.offsetHeight));
+		};
 		update();
 		const observer = new ResizeObserver(update);
 		observer.observe(node);
@@ -323,16 +389,20 @@
 		helpMode = helpMode === 'pinned' ? null : 'pinned';
 	}
 
+	function runCommand(command: WhiteboardCommand) {
+		session?.dispatch({ type: 'command', command });
+	}
+
 	function clearBoard() {
-		if (!engine) return;
-		if (window.confirm('Clear the entire board?')) engine.clearBoard();
+		if (!session) return;
+		if (window.confirm('Clear the entire board?')) runCommand({ type: 'clearBoard' });
 	}
 </script>
 
 <svelte:window
 	onkeydown={handleKeydown}
 	onkeyup={handleKeyup}
-	onresize={() => engine?.resize()}
+	onresize={() => renderer?.resize()}
 	onpointerdown={handleWindowPointerDown}
 	onblur={handleWindowBlur}
 />
@@ -344,11 +414,11 @@
 		tabindex="0"
 		aria-label="Whiteboard canvas. Use the toolbar on the left to add items."
 		onpointerdown={handleCanvasPointerDown}
-		onpointermove={(event) => engine?.handlePointerMove(event)}
-		onpointerup={(event) => engine?.handlePointerUp(event)}
-		onpointercancel={(event) => engine?.handlePointerCancel(event)}
-		ondblclick={(event) => engine?.handleDoubleClick(event)}
-		onwheel={(event) => engine?.handleWheel(event)}
+		onpointermove={(event) => domInput?.pointerMove(event)}
+		onpointerup={(event) => domInput?.pointerUp(event)}
+		onpointercancel={(event) => domInput?.pointerCancel(event)}
+		ondblclick={(event) => domInput?.doubleClick(event)}
+		onwheel={(event) => domInput?.wheel(event)}
 		oncontextmenu={(event) => event.preventDefault()}
 	></canvas>
 
@@ -360,9 +430,9 @@
 		autocapitalize="off"
 		autocomplete="off"
 		style="display: none"
-		oninput={() => engine?.handleEditorInput()}
-		onblur={() => engine?.handleEditorBlur()}
-		onkeydown={(event) => engine?.handleEditorKeydown(event)}></textarea>
+		oninput={() => overlay?.handleInput()}
+		onblur={() => overlay?.handleBlur()}
+		onkeydown={(event) => overlay?.handleKeydown(event)}></textarea>
 
 	<div
 		class="absolute top-1/2 left-3 z-10 flex -translate-y-1/2 flex-col gap-1 rounded-2xl border border-stone-200/80 bg-white/90 p-1.5 shadow-lg backdrop-blur dark:border-stone-800/80 dark:bg-stone-900/90"
@@ -378,7 +448,7 @@
 				title="{tool.label} ({tool.shortcut})"
 				aria-label={tool.label}
 				aria-pressed={ui.tool === tool.id}
-				onclick={() => engine?.setTool(tool.id)}
+				onclick={() => runCommand({ type: 'setTool', tool: tool.id })}
 			>
 				<tool.icon size={20} strokeWidth={2} />
 			</button>
@@ -394,7 +464,7 @@
 			title="Undo (⌘Z)"
 			aria-label="Undo"
 			disabled={!ui.canUndo}
-			onclick={() => engine?.undo()}
+			onclick={() => runCommand({ type: 'undo' })}
 		>
 			<Undo2 size={16} strokeWidth={1.8} />
 		</button>
@@ -404,7 +474,7 @@
 			title="Redo (⌘⇧Z)"
 			aria-label="Redo"
 			disabled={!ui.canRedo}
-			onclick={() => engine?.redo()}
+			onclick={() => runCommand({ type: 'redo' })}
 		>
 			<Redo2 size={16} strokeWidth={1.8} />
 		</button>
@@ -442,7 +512,7 @@
 							title={color.name}
 							aria-label="Color: {color.name}"
 							aria-pressed={ui.controls.activeColor === color.fill.toLowerCase()}
-							onclick={() => engine?.setColor(color.fill)}
+							onclick={() => runCommand({ type: 'setColor', color: color.fill })}
 						></button>
 					{/each}
 				</div>
@@ -457,7 +527,7 @@
 						class="grid h-6 w-6 place-items-center rounded-lg border border-stone-200 text-[11px] font-semibold text-stone-700 transition hover:border-stone-300 hover:bg-stone-200 hover:text-stone-950 dark:border-stone-700 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-700 dark:hover:text-white"
 						title="Smaller text"
 						aria-label="Smaller text"
-						onclick={() => engine?.adjustFontSize(-2)}
+						onclick={() => runCommand({ type: 'adjustFontSize', delta: -2 })}
 					>
 						A−
 					</button>
@@ -466,7 +536,7 @@
 						class="grid h-6 w-6 place-items-center rounded-lg border border-stone-200 text-[11px] font-semibold text-stone-700 transition hover:border-stone-300 hover:bg-stone-200 hover:text-stone-950 dark:border-stone-700 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-700 dark:hover:text-white"
 						title="Larger text"
 						aria-label="Larger text"
-						onclick={() => engine?.adjustFontSize(2)}
+						onclick={() => runCommand({ type: 'adjustFontSize', delta: 2 })}
 					>
 						A+
 					</button>
@@ -505,7 +575,7 @@
 										title={option.label}
 										aria-label={option.label}
 										aria-pressed={ui.controls.activeTextAlign === option.value}
-										onclick={() => engine?.setTextAlign(option.value)}
+										onclick={() => runCommand({ type: 'setTextAlign', align: option.value })}
 									>
 										<option.icon size={15} strokeWidth={1.8} />
 									</button>
@@ -525,7 +595,7 @@
 										aria-pressed={ui.controls.verticalAlignEnabled &&
 											ui.controls.activeVerticalAlign === option.value}
 										disabled={!ui.controls.verticalAlignEnabled}
-										onclick={() => engine?.setVerticalAlign(option.value)}
+										onclick={() => runCommand({ type: 'setVerticalAlign', align: option.value })}
 									>
 										<option.icon size={15} strokeWidth={1.8} />
 									</button>
@@ -564,7 +634,7 @@
 									title={action.label}
 									aria-label={action.label}
 									disabled={action.disabled(ui.controls)}
-									onclick={() => engine?.moveLayer(action.command)}
+									onclick={() => runCommand({ type: 'moveLayer', command: action.command })}
 								>
 									<action.icon size={15} strokeWidth={1.8} />
 								</button>
@@ -581,7 +651,7 @@
 				class="grid h-6 w-6 shrink-0 place-items-center rounded-lg text-stone-500 transition hover:bg-red-50 hover:text-red-600 dark:text-stone-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
 				title="Delete selection"
 				aria-label="Delete selection"
-				onclick={() => engine?.deleteSelected()}
+				onclick={() => runCommand({ type: 'deleteSelection' })}
 			>
 				<Trash2 size={14} strokeWidth={1.8} />
 			</button>
@@ -596,7 +666,7 @@
 			class={actionButtonClass}
 			title="Zoom out"
 			aria-label="Zoom out"
-			onclick={() => engine?.zoomBy(1 / 1.2)}
+			onclick={() => runCommand({ type: 'zoom', factor: 1 / 1.2 })}
 		>
 			<Minus size={16} strokeWidth={1.8} />
 		</button>
@@ -605,7 +675,7 @@
 			class="min-w-12 rounded-lg px-1.5 py-1 text-xs font-semibold text-stone-700 transition hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-700 dark:hover:text-white"
 			title="Fit to content"
 			aria-label="Fit to content"
-			onclick={() => engine?.fitToContent()}
+			onclick={() => runCommand({ type: 'fit' })}
 		>
 			{Math.round(ui.zoom * 100)}%
 		</button>
@@ -614,7 +684,7 @@
 			class={actionButtonClass}
 			title="Zoom in"
 			aria-label="Zoom in"
-			onclick={() => engine?.zoomBy(1.2)}
+			onclick={() => runCommand({ type: 'zoom', factor: 1.2 })}
 		>
 			<Plus size={16} strokeWidth={1.8} />
 		</button>
@@ -624,7 +694,7 @@
 			class={actionButtonClass}
 			title="Fit to content"
 			aria-label="Fit"
-			onclick={() => engine?.fitToContent()}
+			onclick={() => runCommand({ type: 'fit' })}
 		>
 			<Maximize2 size={15} strokeWidth={1.8} />
 		</button>

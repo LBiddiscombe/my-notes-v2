@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Architecture review — my-notes-v2</title>
+		<script src="https://cdn.tailwindcss.com"></script>
+		<script type="module">
+			import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+			mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+		</script>
+		<style>
+			.seam {
+				stroke-dasharray: 5 5;
+			}
+			.deep {
+				background: linear-gradient(135deg, #0f172a, #1e293b);
+			}
+			.mermaid svg {
+				max-width: 100%;
+				height: auto;
+			}
+			.diagram-shell {
+				min-height: 320px;
+			}
+			.mono-xs {
+				font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+				font-size: 11px;
+			}
+			.chip {
+				border-radius: 0.4rem;
+				padding: 0.15rem 0.4rem;
+				font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+				font-size: 10px;
+				line-height: 1.35;
+			}
+			.hb-arrow {
+				color: #94a3b8;
+			}
+		</style>
+	</head>
+	<body class="bg-stone-50 font-sans text-slate-900 antialiased">
+		<main class="mx-auto max-w-5xl space-y-12 px-6 py-12">
+			<header class="border-b border-stone-200 pb-8">
+				<div class="flex flex-wrap items-end justify-between gap-6">
+					<div>
+						<p class="text-xs font-semibold tracking-[0.22em] text-stone-400 uppercase">
+							Architecture review
+						</p>
+						<h1 class="mt-2 font-serif text-4xl font-semibold tracking-tight">my-notes-v2</h1>
+						<p class="mt-2 text-sm text-stone-500">
+							Post-Note Syntax · 19 December 2026 · 29,120 lines across
+							<code class="mono-xs">src</code> · Whiteboards 4,352 lines
+						</p>
+					</div>
+					<div class="flex flex-wrap gap-4 text-[11px] text-stone-500">
+						<span class="inline-flex items-center gap-1.5">
+							<span class="inline-block h-3 w-5 rounded border border-stone-400 bg-white"></span>
+							module
+						</span>
+						<span class="inline-flex items-center gap-1.5">
+							<svg width="26" height="8">
+								<line
+									x1="1"
+									y1="4"
+									x2="25"
+									y2="4"
+									stroke="#78716c"
+									stroke-width="2"
+									stroke-dasharray="4 4"
+								/>
+							</svg>
+							seam
+						</span>
+						<span class="inline-flex items-center gap-1.5">
+							<svg width="26" height="8">
+								<line x1="1" y1="4" x2="25" y2="4" stroke="#dc2626" stroke-width="2.5" />
+							</svg>
+							leakage
+						</span>
+						<span class="inline-flex items-center gap-1.5">
+							<span class="deep inline-block h-3 w-5 rounded"></span>
+							deep module
+						</span>
+					</div>
+				</div>
+				<div class="mt-5 flex flex-wrap gap-2 text-[11px]">
+					<span
+						class="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800 ring-1 ring-emerald-200"
+					>
+						Landed since 6 Dec: Note Syntax · Note summary · Library index · Attachment render
+					</span>
+					<span class="rounded-full bg-stone-100 px-3 py-1 text-stone-600 ring-1 ring-stone-200">
+						New surface: Whiteboards (ADR-0009) · Mermaid authoring preview · Selection popover
+					</span>
+					<a
+						href="./ARCHITECTURE-REVIEW-PLAN-2026-12-19.md"
+						class="rounded-full bg-stone-900 px-3 py-1 font-medium text-white ring-1 ring-stone-900 transition hover:bg-stone-700"
+					>
+						Candidate 1 grilled · handoff plan →
+					</a>
+				</div>
+			</header>
+
+			<section id="candidates" class="space-y-12">
+				<!-- ── CANDIDATE 1 ─────────────────────────────────────────── -->
+				<article id="c1" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								1 · Split the Whiteboard editor into a headless session and a canvas adapter
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								Move interaction behaviour behind a small, testable seam.
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold text-emerald-800"
+							>
+								Strong
+							</span>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+							>
+								in-process
+							</span>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-3 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>src/lib/whiteboards/engine/engine.ts (1,462 lines)</li>
+								<li>src/lib/whiteboards/engine/*.ts</li>
+								<li>src/lib/components/WhiteboardEditor.svelte</li>
+								<li>e2e/whiteboards.spec.ts</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-stone-50 p-3 ring-1 ring-stone-200">
+							<p class="font-semibold text-stone-700">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								<code>WhiteboardEngine</code> exposes 31 public commands and event handlers across
+								gestures, selection, history, camera, clipboard, inline editing, export and toolbar
+								geometry. The 28 unit tests cover only extracted pure helpers; nothing instantiates
+								the engine. All interaction behaviour sits in 8 browser e2e tests with 10
+								<code>waitForTimeout</code> sleeps.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before
+							</p>
+							<div class="flex flex-col gap-2 text-xs">
+								<div class="rounded-lg border border-slate-300 bg-white p-2.5">
+									<p class="mono-xs text-[10px] tracking-wider text-stone-400 uppercase">
+										WhiteboardEditor.svelte
+									</p>
+									<p class="mt-1 text-stone-600">
+										12 event bindings · 14 toolbar commands · ResizeObserver
+									</p>
+								</div>
+								<div class="text-center text-base leading-none text-slate-400">↓</div>
+								<div class="rounded-lg border-2 border-slate-400 bg-white p-2.5">
+									<p class="mono-xs text-[10px] tracking-wider text-stone-400 uppercase">
+										WhiteboardEngine
+									</p>
+									<p class="mt-0.5 text-[11px] text-stone-500">1,462 lines · 31 public members</p>
+									<div class="mt-2 flex flex-wrap gap-1">
+										<span class="chip bg-stone-100 text-stone-700">gestures</span>
+										<span class="chip bg-stone-100 text-stone-700">selection</span>
+										<span class="chip bg-stone-100 text-stone-700">history</span>
+										<span class="chip bg-stone-100 text-stone-700">camera</span>
+										<span class="chip bg-stone-100 text-stone-700">clipboard</span>
+										<span class="chip bg-stone-100 text-stone-700">text overlay</span>
+										<span class="chip bg-stone-100 text-stone-700">export</span>
+										<span class="chip bg-stone-100 text-stone-700">toolbar geometry</span>
+									</div>
+								</div>
+								<div class="grid grid-cols-2 gap-2">
+									<div class="rounded-lg border border-dashed border-slate-300 bg-white p-2">
+										<p class="mono-xs text-[10px] uppercase">unit tests</p>
+										<p class="mt-1 text-[11px] text-stone-600">helpers only · 28 tests</p>
+									</div>
+									<div class="rounded-lg border border-red-200 bg-red-50 p-2">
+										<p class="mono-xs text-[10px] text-red-700 uppercase">e2e</p>
+										<p class="mt-1 text-[11px] text-red-700">real canvas · 10 fixed sleeps</p>
+									</div>
+								</div>
+							</div>
+						</div>
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After
+							</p>
+							<div class="flex flex-col gap-2 text-xs">
+								<div class="deep rounded-xl border-2 border-slate-900 p-3 text-slate-100 shadow-lg">
+									<p class="mono-xs text-[10px] tracking-wider text-slate-400 uppercase">
+										Whiteboard session
+									</p>
+									<p class="mt-1 text-[11px] text-slate-300">
+										small intent interface: pointer · key · command · snapshot
+									</p>
+									<div class="mt-2 flex flex-wrap gap-1">
+										<span class="chip bg-slate-800 text-slate-300">document</span>
+										<span class="chip bg-slate-800 text-slate-300">selection</span>
+										<span class="chip bg-slate-800 text-slate-300">gestures</span>
+										<span class="chip bg-slate-800 text-slate-300">snapping</span>
+										<span class="chip bg-slate-800 text-slate-300">clipboard</span>
+										<span class="chip bg-slate-800 text-slate-300">history</span>
+									</div>
+								</div>
+								<div class="flex items-center gap-2">
+									<div class="h-px flex-1 border-t-2 border-dashed border-stone-400"></div>
+									<span class="mono-xs text-[10px] tracking-wider text-stone-400 uppercase">
+										adapters
+									</span>
+									<div class="h-px flex-1 border-t-2 border-dashed border-stone-400"></div>
+								</div>
+								<div class="grid grid-cols-2 gap-2">
+									<div class="rounded-lg border border-slate-300 bg-white p-2">
+										<p class="mono-xs text-[10px] uppercase">canvas renderer</p>
+										<p class="mt-1 text-[11px] text-stone-600">draws session snapshot</p>
+									</div>
+									<div class="rounded-lg border border-slate-300 bg-white p-2">
+										<p class="mono-xs text-[10px] uppercase">DOM text overlay</p>
+										<p class="mt-1 text-[11px] text-stone-600">textarea + events</p>
+									</div>
+									<div class="rounded-lg border border-slate-300 bg-white p-2">
+										<p class="mono-xs text-[10px] uppercase">PNG export</p>
+										<p class="mt-1 text-[11px] text-stone-600">offscreen canvas</p>
+									</div>
+									<div class="rounded-lg border border-emerald-200 bg-emerald-50 p-2">
+										<p class="mono-xs text-[10px] text-emerald-700 uppercase">session tests</p>
+										<p class="mt-1 text-[11px] text-emerald-800">
+											gestures · no canvas · no sleeps
+										</p>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								The engine's interface is nearly as wide as its implementation, and the interaction
+								behaviour where bugs hide can only be tested past a browser canvas.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Deepen a headless Whiteboard session that owns the document, selection, gestures,
+								snapping, clipboard and history behind a small intent interface; canvas rendering,
+								the DOM text overlay and browser events become adapters outside the seam.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• interface shrinks to intents</li>
+							<li>• gestures test in-process</li>
+							<li>• session tests need no canvas</li>
+							<li>• history and selection local</li>
+							<li>• canvas becomes an adapter</li>
+							<li>• e2e covers wiring only</li>
+						</ul>
+					</div>
+
+					<div
+						class="mt-4 rounded-lg bg-emerald-50 px-4 py-2 text-[11px] text-emerald-900 ring-1 ring-emerald-200"
+					>
+						<strong>Selected &amp; grilled.</strong> Settled interface decisions and next-session
+						steps are recorded in
+						<a
+							class="font-semibold underline underline-offset-2"
+							href="./ARCHITECTURE-REVIEW-PLAN-2026-12-19.md"
+							>the handoff plan</a
+						>.
+					</div>
+				</article>
+
+				<!-- ── CANDIDATE 2 ─────────────────────────────────────────── -->
+				<article id="c2" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								2 · Give Whiteboard open, save and close one lifecycle module
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								Source, preview and Note reference stay consistent behind one seam.
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold text-emerald-800"
+							>
+								Strong
+							</span>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+							>
+								local-substitutable
+							</span>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-3 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>src/lib/components/WhiteboardDialog.svelte</li>
+								<li>src/lib/db/whiteboards.ts</li>
+								<li>src/lib/db/attachments.ts</li>
+								<li>src/lib/attachments/render.ts</li>
+								<li>src/lib/components/Editor.svelte</li>
+								<li>src/routes/attachments/+page.svelte</li>
+								<li>src/lib/backup/backup.ts</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-rose-50 p-3 text-rose-900 ring-1 ring-rose-200">
+							<p class="font-semibold">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								Close saves the Source and regenerates the preview in separate writes; a failure
+								between them leaves Source and preview out of step. Clearing an existing board
+								depends on an optional <code>onremove</code> callback: the Attachments page does not
+								pass one, so the preview and any embedded Note link survive while the Source is
+								deleted.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before
+							</p>
+							<pre class="mermaid">
+flowchart TB
+  D["WhiteboardDialog"] --> S["saveWhiteboardSource()"]
+  D --> A["saveWhiteboardAttachment()"]
+  D --> R["replaceAttachmentContent()"]
+  D --> X["deleteWhiteboardSource()"]
+  D --> F["refreshAttachmentRenders()"]
+  D -.->|"optional callback"| N["Editor / Attachments page"]
+  S -.-> W[("whiteboards")]
+  A -.-> T[("attachments")]
+  R -.-> T
+  X -.-> W
+  N -.->|"oninsert / onremove"| M[("Note markdown")]
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#991b1b;
+  class D,S,A,R,X,N leak
+							</pre>
+						</div>
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After
+							</p>
+							<div class="flex h-full flex-col justify-between gap-3 text-xs">
+								<div class="rounded-lg border border-slate-300 bg-white p-2.5">
+									<p class="mono-xs text-[10px] tracking-wider text-stone-400 uppercase">
+										WhiteboardDialog.svelte
+									</p>
+									<p class="mt-1 text-stone-600">edits source · shows errors</p>
+								</div>
+								<div class="hb-arrow text-center text-base leading-none">↓</div>
+								<div class="deep rounded-xl border-2 border-slate-900 p-3 text-slate-100 shadow-lg">
+									<p class="mono-xs text-[10px] tracking-wider text-slate-400 uppercase">
+										Whiteboard lifecycle
+									</p>
+									<p class="mt-1 text-[11px] text-slate-300">
+										open · autosave · commit · clear · remove
+									</p>
+									<div class="mt-2 flex flex-wrap gap-1">
+										<span class="chip bg-slate-800 text-slate-300">parse source</span>
+										<span class="chip bg-slate-800 text-slate-300">write Source + preview</span>
+										<span class="chip bg-slate-800 text-slate-300">cascade clear</span>
+										<span class="chip bg-slate-800 text-slate-300">note reference</span>
+									</div>
+								</div>
+								<div class="flex items-center gap-2">
+									<div class="h-px flex-1 border-t-2 border-dashed border-stone-400"></div>
+									<span class="mono-xs text-[10px] tracking-wider text-stone-400 uppercase">
+										adapters
+									</span>
+									<div class="h-px flex-1 border-t-2 border-dashed border-stone-400"></div>
+								</div>
+								<div class="grid grid-cols-3 gap-2">
+									<div class="rounded-lg border border-slate-300 bg-white p-2">
+										<p class="mono-xs text-[10px] uppercase">IndexedDB</p>
+										<p class="mt-1 text-[11px] text-stone-600">fake-indexeddb tests</p>
+									</div>
+									<div class="rounded-lg border border-slate-300 bg-white p-2">
+										<p class="mono-xs text-[10px] uppercase">Note editor</p>
+										<p class="mt-1 text-[11px] text-stone-600">insert / remove</p>
+									</div>
+									<div class="rounded-lg border border-slate-300 bg-white p-2">
+										<p class="mono-xs text-[10px] uppercase">render cache</p>
+										<p class="mt-1 text-[11px] text-stone-600">refresh previews</p>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								One Whiteboard spans three stores and two caller callbacks, stitched together inside
+								the dialog; each additional entry point must remember the missing invariant.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Deepen a Whiteboard lifecycle module that opens, saves, clears and removes a
+								Whiteboard as one unit, keeping Source, preview and Note reference consistent behind
+								a small interface; the dialog keeps editing and error display.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• one invariant, one seam</li>
+							<li>• close commits one unit</li>
+							<li>• clear works from every entry</li>
+							<li>• lifecycle tests use fake-indexeddb</li>
+							<li>• dialog forgets storage details</li>
+							<li>• backup shares the validation path</li>
+						</ul>
+					</div>
+
+					<div
+						class="mt-4 rounded-lg bg-amber-50 px-4 py-2 text-[11px] text-amber-900 ring-1 ring-amber-200"
+					>
+						<strong>Refines ADR-0009:</strong> the dialog remains the integration container; the
+						lifecycle module owns consistency between Source, preview and Note reference.
+					</div>
+				</article>
+
+				<!-- ── CANDIDATE 3 ─────────────────────────────────────────── -->
+				<article id="c3" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								3 · Put every element kind behind one element model
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								Shape behaviour stops leaking across six modules.
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-800"
+							>
+								Worth exploring
+							</span>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+							>
+								in-process
+							</span>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-3 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>src/lib/whiteboards/engine/constants.ts</li>
+								<li>src/lib/whiteboards/engine/source.ts</li>
+								<li>src/lib/whiteboards/engine/geometry.ts</li>
+								<li>src/lib/whiteboards/engine/render.ts</li>
+								<li>src/lib/whiteboards/engine/engine.ts</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-stone-50 p-3 ring-1 ring-stone-200">
+							<p class="font-semibold text-stone-700">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								Each element kind is re-switched in the source whitelist and defaults, hit-testing,
+								edge-point geometry, canvas drawing, selection outline and toolbar capability
+								checks. Adding one kind means editing all six modules and hoping every branch
+								agrees.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before
+							</p>
+							<div class="overflow-x-auto">
+								<table class="w-full min-w-[340px] border-collapse text-[10px]">
+									<thead>
+										<tr class="text-left text-stone-400 uppercase">
+											<th class="pb-1 font-medium">kind</th>
+											<th class="pb-1 text-center font-medium" title="constants defaults">const</th>
+											<th class="pb-1 text-center font-medium" title="source whitelist">src</th>
+											<th class="pb-1 text-center font-medium" title="hit/edge geometry">geo</th>
+											<th class="pb-1 text-center font-medium" title="canvas drawing">draw</th>
+											<th class="pb-1 text-center font-medium" title="selection and outline">
+												sel
+											</th>
+											<th class="pb-1 text-center font-medium" title="toolbar capabilities">ui</th>
+										</tr>
+									</thead>
+									<tbody class="mono-xs text-stone-700">
+										<tr class="border-t border-stone-200">
+											<td class="py-1.5">note</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">○</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+										</tr>
+										<tr class="border-t border-stone-200">
+											<td class="py-1.5">rect</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">○</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+										</tr>
+										<tr class="border-t border-stone-200">
+											<td class="py-1.5">ellipse</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+										</tr>
+										<tr class="border-t border-stone-200">
+											<td class="py-1.5">text</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">●</td>
+											<td class="py-1.5 text-center text-rose-600">○</td>
+											<td class="py-1.5 text-center text-rose-600">○</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+							<div class="mt-3 flex flex-wrap gap-1 text-[10px]">
+								<span class="chip bg-rose-50 text-rose-700 ring-1 ring-rose-200"
+									>● branch / switch</span
+								>
+								<span class="chip bg-stone-100 text-stone-600">○ exception</span>
+							</div>
+							<p class="mt-3 text-[11px] text-stone-500">
+								One new kind → 6 modules. Rules can drift between hit-test, draw and toolbar.
+							</p>
+						</div>
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After
+							</p>
+							<div class="flex h-full flex-col justify-between gap-2 text-xs">
+								<div class="grid grid-cols-4 gap-1.5">
+									<div class="rounded border border-slate-300 bg-white p-1.5 text-center">
+										<span class="mono-xs text-[10px]">source</span>
+									</div>
+									<div class="rounded border border-slate-300 bg-white p-1.5 text-center">
+										<span class="mono-xs text-[10px]">geometry</span>
+									</div>
+									<div class="rounded border border-slate-300 bg-white p-1.5 text-center">
+										<span class="mono-xs text-[10px]">render</span>
+									</div>
+									<div class="rounded border border-slate-300 bg-white p-1.5 text-center">
+										<span class="mono-xs text-[10px]">chrome</span>
+									</div>
+								</div>
+								<div class="hb-arrow text-center text-base leading-none">↓</div>
+								<div class="deep rounded-xl border-2 border-slate-900 p-3 text-slate-100">
+									<p class="mono-xs text-[10px] tracking-wider text-slate-400 uppercase">
+										Element model
+									</p>
+									<div class="mt-2 grid grid-cols-2 gap-1.5">
+										<div class="rounded bg-slate-800 p-1.5">
+											<p class="mono-xs text-[10px] text-slate-200">note</p>
+											<p class="text-[10px] text-slate-400">defaults · hit · edge · draw</p>
+										</div>
+										<div class="rounded bg-slate-800 p-1.5">
+											<p class="mono-xs text-[10px] text-slate-200">rect</p>
+											<p class="text-[10px] text-slate-400">defaults · hit · edge · draw</p>
+										</div>
+										<div class="rounded bg-slate-800 p-1.5">
+											<p class="mono-xs text-[10px] text-slate-200">ellipse</p>
+											<p class="text-[10px] text-slate-400">defaults · hit · edge · draw</p>
+										</div>
+										<div class="rounded bg-slate-800 p-1.5">
+											<p class="mono-xs text-[10px] text-slate-200">text</p>
+											<p class="text-[10px] text-slate-400">defaults · hit · edge · draw</p>
+										</div>
+									</div>
+								</div>
+								<div class="hb-arrow text-center text-base leading-none">↓</div>
+								<div
+									class="rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-center text-[11px] text-emerald-800"
+								>
+									new kind = one module · parity by construction
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Element kinds leak across constants, source validation, geometry, rendering and
+								selection, so each shape type is implemented six times.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Deepen one element model that owns each kind's defaults, hit test, edge geometry,
+								outline and drawing; the source validator, geometry helpers, renderer and engine
+								call that interface instead of switching on type.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• new kind lands in one place</li>
+							<li>• shape rules stop leaking</li>
+							<li>• hit-test and draw agree</li>
+							<li>• defaults match validation</li>
+							<li>• tests cover kinds once</li>
+							<li>• deletion removes six switches</li>
+						</ul>
+					</div>
+				</article>
+
+				<!-- ── CANDIDATE 4 ─────────────────────────────────────────── -->
+				<article id="c4" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								4 · Unify Whiteboard text layout across canvas, measurement and overlay
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								One layout module feeds all three consumers of the same rules.
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-800"
+							>
+								Worth exploring
+							</span>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+							>
+								in-process
+							</span>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-3 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>src/lib/whiteboards/engine/render.ts</li>
+								<li>src/lib/whiteboards/engine/engine.ts (syncEditor, remeasure)</li>
+								<li>src/lib/whiteboards/engine/render.spec.ts</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-stone-50 p-3 ring-1 ring-stone-200">
+							<p class="font-semibold text-stone-700">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								Canvas drawing, text measurement and the DOM textarea overlay each reconstruct box
+								padding, line height, alignment anchors and offsets. The overlay has its own 6px
+								alignment nudge and padding rules, so alignment changes must be mirrored by hand in
+								two modules.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before
+							</p>
+							<div class="flex h-full flex-col justify-between gap-2 text-[11px]">
+								<div class="grid grid-cols-3 gap-2">
+									<div class="rounded-lg border border-slate-300 bg-white p-2">
+										<p class="mono-xs text-[10px] uppercase">canvas draw</p>
+										<p class="mt-1 text-stone-600">
+											wrapText · lineHeight · anchorX · shapeTextTop
+										</p>
+									</div>
+									<div class="rounded-lg border border-slate-300 bg-white p-2">
+										<p class="mono-xs text-[10px] uppercase">measure</p>
+										<p class="mt-1 text-stone-600">remeasureText · fontFor · lineHeight</p>
+									</div>
+									<div class="rounded-lg border border-slate-300 bg-white p-2">
+										<p class="mono-xs text-[10px] uppercase">DOM overlay</p>
+										<p class="mt-1 text-stone-600">
+											syncEditor: padding · line-height · 6px nudge · wrapText
+										</p>
+									</div>
+								</div>
+								<div class="flex items-center gap-2 text-rose-600">
+									<svg width="100%" height="24" viewBox="0 0 420 24" preserveAspectRatio="none">
+										<line x1="30" y1="4" x2="170" y2="20" stroke="#dc2626" stroke-width="2" />
+										<line x1="205" y1="4" x2="205" y2="20" stroke="#dc2626" stroke-width="2" />
+										<line x1="390" y1="4" x2="250" y2="20" stroke="#dc2626" stroke-width="2" />
+									</svg>
+								</div>
+								<div class="rounded-lg border border-red-200 bg-red-50 p-2.5 text-red-800">
+									<p class="font-semibold">Shared text rules live in 3 places</p>
+									<p class="mt-1 text-red-700">
+										padding = 14 · lineHeight = round(size × 1.3) · alignment anchor · vertical
+										alignment · standalone width
+									</p>
+								</div>
+								<div
+									class="rounded-lg border border-dashed border-slate-300 bg-white p-2 text-stone-600"
+								>
+									tests cover anchor helpers; overlay placement is untested
+								</div>
+							</div>
+						</div>
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After
+							</p>
+							<div class="flex h-full flex-col justify-between gap-2 text-[11px]">
+								<div class="grid grid-cols-3 gap-2">
+									<div class="rounded border border-slate-300 bg-white p-1.5 text-center">
+										<span class="mono-xs text-[10px]">canvas adapter</span>
+									</div>
+									<div class="rounded border border-slate-300 bg-white p-1.5 text-center">
+										<span class="mono-xs text-[10px]">measure adapter</span>
+									</div>
+									<div class="rounded border border-slate-300 bg-white p-1.5 text-center">
+										<span class="mono-xs text-[10px]">overlay adapter</span>
+									</div>
+								</div>
+								<div class="hb-arrow text-center text-base leading-none">↓</div>
+								<div class="deep rounded-xl border-2 border-slate-900 p-3 text-slate-100">
+									<p class="mono-xs text-[10px] tracking-wider text-slate-400 uppercase">
+										Whiteboard text layout
+									</p>
+									<p class="mt-1 text-[11px] text-slate-300">
+										one element in → lines, anchor, box, font, offsets
+									</p>
+									<div class="mt-2 flex flex-wrap gap-1">
+										<span class="chip bg-slate-800 text-slate-300">wrap</span>
+										<span class="chip bg-slate-800 text-slate-300">line height</span>
+										<span class="chip bg-slate-800 text-slate-300">align</span>
+										<span class="chip bg-slate-800 text-slate-300">box</span>
+									</div>
+								</div>
+								<div
+									class="rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-center text-emerald-800"
+								>
+									one rule set · overlay sits on glyphs by construction
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								The same text box geometry is rebuilt in the canvas renderer, the measurer and the
+								DOM overlay, so the inline editor can drift off the glyphs.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Deepen one text layout module that turns a Whiteboard element into its wrapped
+								lines, anchor and box; canvas drawing, measurement and the DOM text overlay become
+								adapters that consume the same result.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• overlay agrees with canvas</li>
+							<li>• alignment changes once</li>
+							<li>• layout tested in-process</li>
+							<li>• 6px nudge disappears</li>
+							<li>• measurement stays honest</li>
+							<li>• text editing stays local</li>
+						</ul>
+					</div>
+				</article>
+
+				<!-- ── CANDIDATE 5 ─────────────────────────────────────────── -->
+				<article id="c5" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								5 · Move selection chrome facts and placement out of the engine
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								Document facts go one way; chrome measures itself.
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-800"
+							>
+								Worth exploring
+							</span>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+							>
+								in-process
+							</span>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-3 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>src/lib/whiteboards/engine/engine.ts (getUiState, setControlsSize)</li>
+								<li>src/lib/whiteboards/engine/types.ts</li>
+								<li>src/lib/components/WhiteboardEditor.svelte</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-stone-50 p-3 ring-1 ring-stone-200">
+							<p class="font-semibold text-stone-700">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								<code>getUiState()</code> hard-codes a 334px toolbar width, converts element bounds
+								through the camera and returns pixel <code>left</code>/<code>top</code>. The editor
+								then measures the real DOM and calls <code>setControlsSize()</code> back into the
+								engine. Local flyout state is keyed off a stringified <code>selectionKey</code>.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before
+							</p>
+							<pre class="mermaid">
+sequenceDiagram
+  participant E as WhiteboardEditor
+  participant G as WhiteboardEngine
+  participant C as Selection toolbar
+  E->>G: pointer / toolbar command
+  G->>G: getUiState() computes left/top from 334px
+  G-->>E: UiState { tool, selectionKey, controls.left/top }
+  E->>C: render at pixel position
+  C-->>E: ResizeObserver width / height
+  E->>G: setControlsSize(w, h)
+  G->>G: draw() recomputes placement
+  Note over E,G: chrome geometry travels into the engine and back
+							</pre>
+						</div>
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After
+							</p>
+							<div class="flex h-full flex-col justify-between gap-2 text-[11px]">
+								<div class="deep rounded-xl border-2 border-slate-900 p-3 text-slate-100">
+									<p class="mono-xs text-[10px] tracking-wider text-slate-400 uppercase">
+										Whiteboard session
+									</p>
+									<p class="mt-1 text-slate-300">
+										document · selection ids · tool · zoom · history flags
+									</p>
+								</div>
+								<div class="hb-arrow text-center text-base leading-none">↓</div>
+								<div class="rounded-xl border-2 border-slate-400 bg-white p-3">
+									<p class="mono-xs text-[10px] tracking-wider text-stone-400 uppercase">
+										Selection controls module
+									</p>
+									<div class="mt-2 flex flex-wrap gap-1">
+										<span class="chip bg-stone-100 text-stone-700">active colour</span>
+										<span class="chip bg-stone-100 text-stone-700">alignment</span>
+										<span class="chip bg-stone-100 text-stone-700">layer limits</span>
+										<span class="chip bg-stone-100 text-stone-700">toolbar viewport</span>
+									</div>
+									<p class="mt-2 text-stone-600">
+										derives capabilities and placement from selection + own DOM box
+									</p>
+								</div>
+								<div class="hb-arrow text-center text-base leading-none">↓</div>
+								<div class="grid grid-cols-2 gap-2">
+									<div class="rounded-lg border border-slate-300 bg-white p-2 text-center">
+										<span class="mono-xs text-[10px]">WhiteboardEditor chrome</span>
+									</div>
+									<div
+										class="rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-center text-emerald-800"
+									>
+										pure placement tests
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								The engine lays out DOM chrome with a hard-coded width and a reverse size setter,
+								mixing document state with toolbar placement.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Deepen a selection-controls module that derives capability flags and viewport
+								placement from the session's selection facts and the chrome's own measurements; the
+								engine exposes document and selection facts only.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• engine stops laying out chrome</li>
+							<li>• no DOM size round trip</li>
+							<li>• placement is pure and tested</li>
+							<li>• capability rules in one module</li>
+							<li>• one-way dependency across seam</li>
+							<li>• chrome evolves independently</li>
+						</ul>
+					</div>
+				</article>
+
+				<!-- ── CANDIDATE 6 ─────────────────────────────────────────── -->
+				<article id="c6" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+					<div class="flex flex-wrap items-start justify-between gap-4">
+						<div>
+							<h2 class="font-serif text-2xl font-semibold tracking-tight">
+								6 · Put Mermaid rendering and appearance behind one seam
+							</h2>
+							<p class="mt-1 text-sm text-stone-500">
+								One render result interface, one global-state owner.
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<span
+								class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-800"
+							>
+								Worth exploring
+							</span>
+							<span
+								class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600"
+							>
+								mock
+							</span>
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-3 text-xs text-stone-600 sm:grid-cols-2">
+						<div>
+							<p class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Files
+							</p>
+							<ul class="mono-xs space-y-0.5">
+								<li>src/lib/editor/extensions/wysiwygMarkdown/widgets/mermaidHelper.ts</li>
+								<li>src/lib/editor/extensions/wysiwygMarkdown/widgets/MermaidWidget.ts</li>
+								<li>src/lib/editor/selectionPopover/richCopy.ts</li>
+								<li>src/lib/components/MermaidPreviewPanel.svelte</li>
+								<li>src/lib/components/MarkdownPreview.svelte</li>
+								<li>src/lib/components/NoteEditor.svelte · JournalDay.svelte</li>
+								<li>src/lib/editor/extensions/wysiwygMarkdown/mermaidPreview.ts</li>
+							</ul>
+						</div>
+						<div class="rounded-xl bg-stone-50 p-3 ring-1 ring-stone-200">
+							<p class="font-semibold text-stone-700">Evidence</p>
+							<p class="mt-1 leading-relaxed">
+								<code>mermaidHelper</code> is a module-global singleton holding the library promise,
+								render queue, counter, diagram set, theme observer and print roots. Four public
+								render methods repeat initialize/parse/render, and the authoring preview
+								re-implements appearance refresh because it sits outside the helper's registry.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 md:grid-cols-2">
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Before
+							</p>
+							<pre class="mermaid">
+flowchart LR
+  W["MermaidWidget"] --> H["mermaidHelper singleton"]
+  P["MarkdownPreview"] --> H
+  C["richCopy"] --> H
+  N["NoteEditor / JournalDay print"] --> H
+  V["MermaidPreviewPanel"] --> H
+  V -.->|"own theme loop"| H
+  subgraph GLOBAL["module-global state"]
+    Q["renderQueue"] --- D["diagrams Set"]
+    T["themeObserver"] --- R["printRoots"]
+  end
+  H --- GLOBAL
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#991b1b;
+  class V,H leak
+							</pre>
+						</div>
+						<div class="diagram-shell rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+							<p class="mb-2 text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								After
+							</p>
+							<div class="flex h-full flex-col justify-between gap-2 text-[11px]">
+								<div class="grid grid-cols-2 gap-1.5">
+									<div class="rounded border border-slate-300 bg-white p-1.5 text-center">
+										<span class="mono-xs text-[10px]">editor widget</span>
+									</div>
+									<div class="rounded border border-slate-300 bg-white p-1.5 text-center">
+										<span class="mono-xs text-[10px]">authoring preview</span>
+									</div>
+									<div class="rounded border border-slate-300 bg-white p-1.5 text-center">
+										<span class="mono-xs text-[10px]">print view</span>
+									</div>
+									<div class="rounded border border-slate-300 bg-white p-1.5 text-center">
+										<span class="mono-xs text-[10px]">rich copy</span>
+									</div>
+								</div>
+								<div class="flex items-center gap-2">
+									<div class="h-px flex-1 border-t-2 border-dashed border-stone-400"></div>
+									<span class="mono-xs text-[10px] tracking-wider text-stone-400 uppercase">
+										one result interface
+									</span>
+									<div class="h-px flex-1 border-t-2 border-dashed border-stone-400"></div>
+								</div>
+								<div class="deep rounded-xl border-2 border-slate-900 p-3 text-slate-100">
+									<p class="mono-xs text-[10px] tracking-wider text-slate-400 uppercase">
+										Mermaid render module
+									</p>
+									<p class="mt-1 text-slate-300">
+										result = svg | error + appearance · one render queue
+									</p>
+									<div class="mt-2 flex flex-wrap gap-1">
+										<span class="chip bg-slate-800 text-slate-300">appearance owner</span>
+										<span class="chip bg-slate-800 text-slate-300">host refresh</span>
+										<span class="chip bg-slate-800 text-slate-300">print override</span>
+									</div>
+								</div>
+								<div class="hb-arrow text-center text-base leading-none">↓</div>
+								<div class="rounded-lg border border-slate-300 bg-white p-2 text-center">
+									<span class="mono-xs text-[10px]">Mermaid adapter · mockable in tests</span>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-2">
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Problem
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Mermaid's global theme state is managed by a module-global helper and a preview
+								module with its own refresh loop, so rendering paths differ by consumer.
+							</p>
+						</div>
+						<div>
+							<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">
+								Solution
+							</p>
+							<p class="mt-1 text-sm leading-relaxed text-stone-700">
+								Deepen one Mermaid render module that owns the queue, appearance and printed
+								override, and returns one SVG-or-error result; editor widgets, print, rich copy and
+								the authoring preview become adapters that consume it.
+							</p>
+						</div>
+					</div>
+
+					<div class="mt-5">
+						<p class="text-[10px] font-semibold tracking-[0.14em] text-stone-400 uppercase">Wins</p>
+						<ul class="mt-2 grid gap-1.5 text-sm text-stone-700 sm:grid-cols-2">
+							<li>• one queue, one appearance owner</li>
+							<li>• preview stops duplicating refresh</li>
+							<li>• render adapter is mockable</li>
+							<li>• editor and print agree</li>
+							<li>• fit tests survive as they are</li>
+							<li>• module-global set disappears</li>
+						</ul>
+					</div>
+				</article>
+			</section>
+
+			<!-- ── STRUCTURAL GAPS ───────────────────────────────────────── -->
+			<section id="gaps" class="rounded-2xl border border-stone-200 bg-stone-50 p-6 sm:p-8">
+				<p class="text-[10px] font-semibold tracking-[0.18em] text-stone-400 uppercase">
+					Structural gaps
+				</p>
+				<h2 class="mt-2 font-serif text-2xl font-semibold tracking-tight">
+					Four smaller gaps across the recent changes
+				</h2>
+				<div class="mt-5 grid gap-3 sm:grid-cols-2">
+					<div class="rounded-xl border border-stone-200 bg-white p-4">
+						<p class="text-sm font-semibold">
+							Whiteboard Source stays <code>unknown</code> in storage
+						</p>
+						<p class="mt-1 text-xs leading-relaxed text-stone-600">
+							<code>Whiteboard.source</code> is typed <code>unknown</code>, backup copies it as raw
+							JSON, and <code>parseWhiteboardSource</code> is only called when the dialog opens. A
+							malformed or future Source passes restore and export until someone tries to edit it.
+						</p>
+					</div>
+					<div class="rounded-xl border border-stone-200 bg-white p-4">
+						<p class="text-sm font-semibold">Two theme readers for one app theme</p>
+						<p class="mt-1 text-xs leading-relaxed text-stone-600">
+							<code>currentWhiteboardTheme()</code> in the whiteboards entry module and
+							<code>themeAppearance()</code> in <code>mermaidHelper</code> both read
+							<code>documentElement.dataset.theme</code>. One theme module would give canvas,
+							preview, Mermaid and print the same appearance fact.
+						</p>
+					</div>
+					<div class="rounded-xl border border-stone-200 bg-white p-4">
+						<p class="text-sm font-semibold">
+							<code>Editor.svelte</code> is the hub for every editor feature
+						</p>
+						<p class="mt-1 text-xs leading-relaxed text-stone-600">
+							Attachments, Whiteboard insert/remove, due-date picker, Mermaid preview and selection
+							popover all attach listeners and state in this 792-line module. Each new editor
+							feature adds another branch to one interface.
+						</p>
+					</div>
+					<div class="rounded-xl border border-stone-200 bg-white p-4">
+						<p class="text-sm font-semibold">Coverage still follows the environment</p>
+						<p class="mt-1 text-xs leading-relaxed text-stone-600">
+							Whiteboard helpers are well covered with 28 unit tests, while the engine and lifecycle
+							are only reached through browser e2e with fixed sleeps. The new Mermaid preview and
+							Whiteboard persistence paths repeat the same split.
+						</p>
+					</div>
+				</div>
+			</section>
+
+			<!-- ── TOP RECOMMENDATION ─────────────────────────────────────── -->
+			<section
+				id="top-recommendation"
+				class="rounded-2xl border-2 border-stone-900 bg-white p-6 shadow-sm sm:p-8"
+			>
+				<p class="text-[10px] font-semibold tracking-[0.18em] text-stone-400 uppercase">
+					Top recommendation
+				</p>
+				<h2 class="mt-2 font-serif text-3xl font-semibold tracking-tight">
+					Start with the Whiteboard session
+				</h2>
+				<p class="mt-3 max-w-3xl text-sm leading-relaxed text-stone-700">
+					Candidate 1 is the change that makes the rest of the Whiteboard editor safe to evolve.
+					Today the behaviour users depend on — drag, snap, select, duplicate, undo, connect, edit
+					text — sits inside a 1,462-line class whose only test surface is a real canvas. Deepening
+					a headless session shrinks the interface, moves interaction tests in-process and turns
+					candidates 3, 4 and 5 into internal refactors rather than risky rewrites. Follow with
+					candidate 2: the lifecycle module closes a real consistency gap between Source, preview
+					and Note reference before more entry points arrive.
+				</p>
+				<div class="mt-5 flex flex-wrap items-center gap-3 text-sm">
+					<a
+						href="#c1"
+						class="inline-flex rounded-xl bg-stone-900 px-4 py-2 font-medium text-white transition hover:bg-stone-700"
+					>
+						Jump to candidate 1
+					</a>
+					<span class="text-stone-500">Then: candidate 2 for lifecycle consistency.</span>
+				</div>
+				<div class="mt-6 grid gap-2 text-[11px] text-stone-500 sm:grid-cols-3">
+					<div class="rounded-lg bg-stone-50 px-3 py-2 ring-1 ring-stone-200">
+						<strong class="text-stone-700">Biggest test gain</strong><br />Interaction behaviour
+						moves from browser sleeps to in-process session tests.
+					</div>
+					<div class="rounded-lg bg-stone-50 px-3 py-2 ring-1 ring-stone-200">
+						<strong class="text-stone-700">Biggest correctness risk</strong><br />Candidate 2:
+						Source, preview and Note reference can drift or outlive each other.
+					</div>
+					<div class="rounded-lg bg-stone-50 px-3 py-2 ring-1 ring-stone-200">
+						<strong class="text-stone-700">Leave for later</strong><br />Candidates 3–5 are local
+						deepening inside the editor once the session seam exists.
+					</div>
+				</div>
+			</section>
+		</main>
+	</body>
+</html>

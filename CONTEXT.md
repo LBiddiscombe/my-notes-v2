@@ -90,6 +90,10 @@ _Avoid_: canvas, board, drawing, sketch
 The saved editable content of a Whiteboard that can regenerate its image preview.
 _Avoid_: canvas data, board JSON, document
 
+**Whiteboard Session**:
+The live editing state of one Whiteboard while its editor is open: its elements, connections, selection, camera and command history. A Whiteboard Session is never stored; only the Whiteboard Source and its image preview are.
+_Avoid_: engine, canvas, board state, document
+
 ### Tasks
 
 **Task**:
