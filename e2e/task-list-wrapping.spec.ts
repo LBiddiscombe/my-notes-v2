@@ -81,15 +81,19 @@ test('long unbroken task text wraps beside the checkbox in the editor', async ({
 				textRight: textRect.right
 			};
 		});
+		const inputRect = input.getBoundingClientRect();
 		return {
-			inputY: input.getBoundingClientRect().y,
+			inputY: inputRect.y,
+			inputCenter: inputRect.y + inputRect.height / 2,
 			tokenY: firstTokenRect?.y ?? 0,
+			tokenCenter: firstTokenRect ? firstTokenRect.y + firstTokenRect.height / 2 : 0,
 			chips
 		};
 	});
 
 	expect(info).not.toBeNull();
 	expect(Math.abs(info!.tokenY - info!.inputY)).toBeLessThan(14);
+	expect(Math.abs(info!.tokenCenter - info!.inputCenter)).toBeLessThanOrEqual(1);
 	expect(info!.chips).toHaveLength(2);
 	for (const chip of info!.chips) {
 		expect(chip.textX).toBeGreaterThanOrEqual(chip.x);
@@ -133,17 +137,21 @@ test('long unbroken task text wraps beside the checkbox in the read-only render'
 				textRight: textRect.right
 			};
 		});
+		const inputRect = input.getBoundingClientRect();
 		return {
-			inputX: input.getBoundingClientRect().x,
-			inputY: input.getBoundingClientRect().y,
+			inputX: inputRect.x,
+			inputY: inputRect.y,
+			inputCenter: inputRect.y + inputRect.height / 2,
 			textX: firstRect?.x ?? 0,
 			textY: firstRect?.y ?? 0,
+			textCenter: firstRect ? firstRect.y + firstRect.height / 2 : 0,
 			chips
 		};
 	});
 
 	expect(info).not.toBeNull();
 	expect(Math.abs(info!.textY - info!.inputY)).toBeLessThan(14);
+	expect(Math.abs(info!.textCenter - info!.inputCenter)).toBeLessThanOrEqual(1);
 	expect(info!.textX).toBeGreaterThan(info!.inputX + 20);
 	expect(info!.chips).toHaveLength(2);
 	for (const chip of info!.chips) {

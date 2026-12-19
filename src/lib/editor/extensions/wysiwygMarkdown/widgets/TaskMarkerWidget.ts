@@ -20,7 +20,7 @@ export class TaskMarkerWidget extends WidgetType {
 		const containerElement = document.createElement('span');
 		const checked = this.source.charAt(1).toLowerCase() === 'x';
 
-		containerElement.innerHTML = `<input type='checkbox' class='mr-1 ml-2 h-4 w-4 cursor-pointer rounded align-baseline' ${checked ? 'checked' : ''}>`;
+		containerElement.innerHTML = `<input type='checkbox' class='mr-1 ml-2 h-4 w-4 cursor-pointer rounded align-middle' ${checked ? 'checked' : ''}>`;
 
 		containerElement.onclick = () => {
 			const doc = view.state.doc.toString();

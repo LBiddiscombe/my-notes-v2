@@ -141,6 +141,13 @@ body {
 	text-indent: 0;
 }
 
+/* `vertical-align: middle` centres on the font x-height, which sits a pixel
+   below the line box centre; match the read-only checkbox alignment. */
+.cm-line input[type='checkbox'] {
+	position: relative;
+	top: -1px;
+}
+
 /* Let long unbroken task text start beside the checkbox instead of moving the
    whole word to the next line. */
 .cm-editor .cm-line {
