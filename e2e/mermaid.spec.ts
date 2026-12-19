@@ -237,6 +237,12 @@ test('mermaid authoring preview grows the panel within the available area on hov
 
 	const svg = panel.locator('svg');
 	await expect(svg).toBeVisible({ timeout: 10_000 });
+	expect(await svg.evaluate((element) => getComputedStyle(element).transitionDuration)).not.toBe(
+		'0s'
+	);
+	expect(await panel.evaluate((element) => getComputedStyle(element).transitionDuration)).not.toBe(
+		'0s'
+	);
 	const svgWidth = () => svg.evaluate((element) => element.getBoundingClientRect().width);
 	const panelBox = await panel.boundingBox();
 	expect(panelBox).not.toBeNull();
@@ -245,6 +251,9 @@ test('mermaid authoring preview grows the panel within the available area on hov
 	const fitWidth = await svgWidth();
 	await page.mouse.move(panelBox.x + panelBox.width / 2, panelBox.y + panelBox.height / 2);
 	await expect.poll(svgWidth).toBeGreaterThan(fitWidth * 1.5);
+	await expect
+		.poll(() => panel.boundingBox().then((box) => box?.width ?? 0))
+		.toBeGreaterThan(panelBox.width + 100);
 
 	const zoomedPanelBox = await panel.boundingBox();
 	expect(zoomedPanelBox?.width).toBeGreaterThan(panelBox.width + 100);
@@ -262,8 +271,9 @@ test('mermaid authoring preview grows the panel within the available area on hov
 	expect(zoomedPanelBox.x).toBeLessThan(panelBox.x);
 	await page.mouse.move(zoomedPanelBox.x + 8, zoomedPanelBox.y + 8);
 	await expect.poll(svgWidth).toBeLessThan(fitWidth * 1.05);
-	const restoredPanelBox = await panel.boundingBox();
-	expect(restoredPanelBox?.width).toBeCloseTo(panelBox.width, 1);
+	await expect
+		.poll(() => panel.boundingBox().then((box) => box?.width ?? 0))
+		.toBeCloseTo(panelBox.width, 1);
 });
 
 test('mermaid authoring preview keeps tall hover panels clear of note headings', async ({
@@ -287,9 +297,11 @@ test('mermaid authoring preview keeps tall hover panels clear of note headings',
 		.locator('.journal-day-active > header')
 		.evaluate((element) => element.getBoundingClientRect().bottom);
 	await page.mouse.move(panelBox.x + panelBox.width / 2, panelBox.y + panelBox.height / 2);
+	await expect
+		.poll(() => panel.boundingBox().then((box) => box?.height ?? 0))
+		.toBeGreaterThan(panelBox.height + 50);
 
 	const expandedPanelBox = await panel.boundingBox();
-	expect(expandedPanelBox?.height).toBeGreaterThan(panelBox.height + 50);
 	expect(expandedPanelBox?.y ?? 0).toBeGreaterThanOrEqual(headingBottom);
 
 	await page.mouse.move(10, 10);

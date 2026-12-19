@@ -37,6 +37,7 @@
 	let currentSvg: SVGSVGElement | null = null;
 	let naturalWidth = 0;
 	let naturalHeight = 0;
+	let hasSvg = false;
 	let compactBounds = { left: 0, top: 0, right: 0, bottom: 0 };
 	let themeRequest = 0;
 
@@ -136,11 +137,14 @@
 			currentSvg = null;
 			naturalWidth = 0;
 			naturalHeight = 0;
+			hasSvg = false;
 			return;
 		}
 
 		const svgElement = diagramHost.querySelector<SVGSVGElement>('svg');
 		if (!svgElement) return;
+		const replacing = hasSvg;
+		hasSvg = true;
 
 		const viewBox = svgElement
 			.getAttribute('viewBox')
@@ -157,9 +161,29 @@
 
 		svgElement.style.display = 'block';
 		svgElement.style.maxWidth = 'none';
-		svgElement.classList.add('shrink-0');
+		svgElement.classList.add(
+			'shrink-0',
+			'transition-[width,height]',
+			'duration-200',
+			'ease-out',
+			'motion-reduce:transition-none'
+		);
 		currentSvg = svgElement;
 		untrack(() => applyFit(zoomed));
+
+		if (replacing && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			svgElement.style.opacity = '0';
+			const animation = svgElement.animate([{ opacity: 0 }, { opacity: 1 }], {
+				duration: 140,
+				easing: 'ease-out'
+			});
+			void animation.finished.then(
+				() => {
+					svgElement.style.opacity = '';
+				},
+				() => {}
+			);
+		}
 	});
 
 	$effect(() => {
@@ -269,8 +293,8 @@
 
 		let diagramWidth = collapsedFit.width;
 		let diagramHeight = collapsedFit.height;
-		let panelWidth = '';
-		let panelHeight = '';
+		let panelWidth = `${collapsedWidth}px`;
+		let panelHeight = `${collapsedHeight}px`;
 
 		if (active) {
 			const bounds = availableBounds();
@@ -347,7 +371,7 @@
 <div
 	bind:this={panelEl}
 	use:panelInteractions
-	class="mermaid-preview-panel fixed right-4 bottom-4 z-30 hidden w-[clamp(240px,25vw,400px)] rounded-xl border border-stone-200 bg-white/70 shadow-xl backdrop-blur-sm sm:block dark:border-stone-700 dark:bg-stone-900/70 print:hidden"
+	class="mermaid-preview-panel fixed right-4 bottom-4 z-30 hidden w-[clamp(240px,25vw,400px)] rounded-xl border border-stone-200 bg-white/70 shadow-xl backdrop-blur-sm transition-[width,height] duration-200 ease-out motion-reduce:transition-none sm:block dark:border-stone-700 dark:bg-stone-900/70 print:hidden"
 	role="region"
 	aria-label="Mermaid preview"
 >
