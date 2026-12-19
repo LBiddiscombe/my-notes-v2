@@ -71,6 +71,12 @@
 - The editor renders one hover pill for those presets; read-only and print render the result with no controls. Legacy `<img width height data-align>` tags remain render-only.
 - `src/lib/utils/imagePresentation.ts` owns parsing, URL rewriting, the legacy pixel sizing and the pill. `setAttachmentImagePresentation` updates only the image URL query, so the Markdown stays pure.
 
+**2026-12-19 — Mermaid presentation presets**
+
+- Mermaid diagrams now share the image presentation model: preset widths (Actual/10/25/50/100) and left/centre/right alignment stored on the fence info as ` ```mermaid {w=25 a=right} `, with defaults omitted and unknown attribute tokens preserved.
+- Removed `.md-mermaid`'s hairlines and padding on every surface in favour of a plain full-column figure block with a `0.5rem` block margin. The editor adds the same hover pill as images inside an inner sized/aligned `.mermaid-diagram` box; read-only render and print show the result with no controls, and the authoring preview panel and rich copy are unchanged.
+- `renderMarkdownHtml` forwards the info string as `data-mermaid-info` so both surfaces apply the same presentation.
+
 Next: step 5, the structural parity test.
 
 ## Contract shape

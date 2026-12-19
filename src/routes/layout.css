@@ -297,7 +297,9 @@ body {
 }
 
 .attachment-image:hover .attachment-pill,
-.attachment-image:focus-within .attachment-pill {
+.attachment-image:focus-within .attachment-pill,
+.mermaid-diagram:hover .attachment-pill,
+.mermaid-diagram:focus-within .attachment-pill {
 	opacity: 1;
 	pointer-events: auto;
 }

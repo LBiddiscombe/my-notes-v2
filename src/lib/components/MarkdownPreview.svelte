@@ -7,6 +7,7 @@
 	import { parseAttachmentReference } from '#lib/attachments/reference';
 	import type { ImageAlignment } from '#lib/utils/imagePresentation';
 	import { parseImagePresentation } from '#lib/utils/imagePresentation';
+	import { DEFAULT_MERMAID_PRESENTATION, parseMermaidInfo } from '#lib/utils/mermaidPresentation';
 	import { renderMarkdownHtml } from '#lib/utils/markdownHtml';
 	import { followInternalLink } from '#lib/utils/linkNavigation';
 	import { applyExternalLinkTarget } from '#lib/utils/linkTargets';
@@ -83,7 +84,11 @@
 		)) {
 			const pre = codeBlock.parentElement;
 			if (!pre) continue;
-			const diagram = mermaidHelper.text2SVG(codeBlock.textContent ?? '');
+			const parsed = parseMermaidInfo(pre.dataset.mermaidInfo ?? 'mermaid');
+			const diagram = mermaidHelper.text2SVG(
+				codeBlock.textContent ?? '',
+				parsed?.presentation ?? DEFAULT_MERMAID_PRESENTATION
+			);
 			diagram.classList.add('mermaid-preview');
 			pre.replaceWith(diagram);
 		}

@@ -87,6 +87,12 @@ describe('cleanRenderedHtml', () => {
 			deps({ renderMermaidDataUrl: () => Promise.resolve(undefined) })
 		);
 		expect(fallback).toBe('<pre><code>graph TD;\n A--&gt;B;</code></pre>');
+
+		const attributed = await cleanRenderedHtml(
+			'<pre data-mermaid-info="mermaid {w=25 a=right}"><code class="language-mermaid">graph TD;\n A--&gt;B;</code></pre>',
+			deps({ renderMermaidDataUrl: () => Promise.resolve('data:image/svg+xml;base64,SVG') })
+		);
+		expect(attributed).toBe('<img src="data:image/svg+xml;base64,SVG" alt="Mermaid diagram">');
 	});
 });
 

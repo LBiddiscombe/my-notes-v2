@@ -1,3 +1,9 @@
+import type { MermaidPresentation } from '#lib/utils/mermaidPresentation';
+import {
+	applyMermaidPresentation,
+	DEFAULT_MERMAID_PRESENTATION
+} from '#lib/utils/mermaidPresentation';
+
 type Mermaid = (typeof import('mermaid'))['default'];
 
 export type MermaidAppearance = 'light' | 'dark';
@@ -7,6 +13,7 @@ export type MermaidPreviewRenderResult =
 
 interface Diagram {
 	container: HTMLElement;
+	renderHost: HTMLElement;
 	code: string;
 	appearance?: MermaidAppearance;
 }
@@ -104,16 +111,25 @@ function initialize(mermaid: Mermaid, appearance: MermaidAppearance) {
 	});
 }
 
-function showError(container: HTMLElement, error: unknown) {
+function showError(diagram: Diagram, error: unknown) {
 	const message = error instanceof Error ? error.message : String(error);
 	const el = document.createElement('pre');
 	el.textContent = `Mermaid parse error: ${message}`;
 	el.className = 'md-mermaid-error';
-	container.replaceChildren(el);
+	diagram.container.dataset.error = 'true';
+	diagram.renderHost.replaceChildren(el);
+}
+
+function naturalSvgWidth(svg: SVGSVGElement): number | undefined {
+	const maxWidth = /^(\d+(?:\.\d+)?)px$/.exec(svg.style.maxWidth.trim());
+	if (maxWidth) return Number(maxWidth[1]);
+
+	const width = /^(\d+(?:\.\d+)?)(?:px)?$/.exec(svg.getAttribute('width')?.trim() ?? '');
+	return width ? Number(width[1]) : undefined;
 }
 
 async function renderDiagram(diagram: Diagram): Promise<void> {
-	const { container, code } = diagram;
+	const { container, renderHost, code } = diagram;
 
 	try {
 		const { svg, bindFunctions, appearance } = await enqueueRender(async () => {
@@ -140,12 +156,16 @@ async function renderDiagram(diagram: Diagram): Promise<void> {
 		const svgElement = host.querySelector('svg');
 		if (!svgElement) throw new Error('Mermaid returned no SVG');
 
-		svgElement.classList.add('mx-auto', 'h-full');
-		container.replaceChildren(svgElement);
+		const naturalWidth = naturalSvgWidth(svgElement);
+		if (naturalWidth) container.style.setProperty('--mermaid-natural-width', `${naturalWidth}px`);
+		else container.style.removeProperty('--mermaid-natural-width');
+
+		delete container.dataset.error;
+		renderHost.replaceChildren(svgElement);
 		bindFunctions?.(svgElement);
 		diagram.appearance = appearance;
 	} catch (error) {
-		if (container.isConnected) showError(container, error);
+		if (container.isConnected) showError(diagram, error);
 		else diagrams.delete(diagram);
 	}
 }
@@ -174,11 +194,26 @@ function watchTheme() {
 }
 
 class MermaidHelper {
-	text2SVG(mermaidCode: string): HTMLDivElement {
+	text2SVG(
+		mermaidCode: string,
+		presentation: MermaidPresentation = DEFAULT_MERMAID_PRESENTATION
+	): HTMLDivElement {
 		const containerElement = document.createElement('div');
 		containerElement.className = 'md-mermaid';
+		applyMermaidPresentation(containerElement, presentation);
 
-		const diagram: Diagram = { container: containerElement, code: this.sanitiseCode(mermaidCode) };
+		const box = document.createElement('div');
+		box.className = 'mermaid-diagram';
+		const renderHost = document.createElement('div');
+		renderHost.className = 'mermaid-render';
+		box.append(renderHost);
+		containerElement.append(box);
+
+		const diagram: Diagram = {
+			container: containerElement,
+			renderHost,
+			code: this.sanitiseCode(mermaidCode)
+		};
 		diagrams.add(diagram);
 		watchTheme();
 		void renderDiagram(diagram);

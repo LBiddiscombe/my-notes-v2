@@ -3,6 +3,7 @@ import { languages } from '@codemirror/language-data';
 import { highlightCode } from '@lezer/highlight';
 import { Marked, type MarkedExtension, type Token, type Tokens } from 'marked';
 import { staticCodeHighlighter } from '#lib/markdown/appearance';
+import { isMermaidInfo } from '#lib/utils/mermaidPresentation';
 import { parseTaskDateToken, taskDateLabel, type TaskDateKind } from '#lib/utils/taskDates';
 
 let purifyPromise: Promise<typeof import('dompurify').default> | undefined;
@@ -206,10 +207,14 @@ const highlighting: MarkedExtension = {
 	renderer: {
 		code(token: Tokens.Code) {
 			const code = token as HighlightedCode;
-			const language = (token.lang ?? '').trim().split(/\s+/)[0];
+			const rawInfo = (token.lang ?? '').trim();
+			const language = rawInfo.split(/\s+/)[0];
 			const className = language ? ` class="language-${escapeHtml(language)}"` : '';
+			const mermaidInfo = isMermaidInfo(rawInfo)
+				? ` data-mermaid-info="${escapeHtml(rawInfo)}"`
+				: '';
 			const body = code.highlighted ?? (token.escaped ? token.text : escapeHtml(token.text));
-			return `<pre><code${className}>${body}</code></pre>\n`;
+			return `<pre${mermaidInfo}><code${className}>${body}</code></pre>\n`;
 		},
 		checkbox(token: Tokens.Checkbox) {
 			// Keep the gap via CSS margin so there is no soft wrap opportunity
@@ -316,6 +321,14 @@ export async function renderMarkdownHtml(
 
 	return purify.sanitize(prepared, {
 		ADD_TAGS: ['input'],
-		ADD_ATTR: ['checked', 'disabled', 'type', 'data-attachment-src', 'width', 'height']
+		ADD_ATTR: [
+			'checked',
+			'disabled',
+			'type',
+			'data-attachment-src',
+			'data-mermaid-info',
+			'width',
+			'height'
+		]
 	});
 }

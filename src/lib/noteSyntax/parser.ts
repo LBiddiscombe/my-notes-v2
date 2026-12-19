@@ -1,5 +1,6 @@
 import { parser, GFM } from '@lezer/markdown';
 import type { SyntaxNode } from '@lezer/common';
+import { isMermaidInfo } from '#lib/utils/mermaidPresentation';
 import { lineBreakEnd, lineContentEnd, lineNumberAt, lineStarts } from './lines';
 
 export interface Range {
@@ -37,9 +38,16 @@ export interface ParsedTask extends Range {
 	checked: boolean;
 }
 
+export interface ParsedMermaidFence extends Range {
+	infoFrom: number;
+	infoTo: number;
+	info: string;
+}
+
 export interface Structure {
 	title?: ParsedHeading;
 	codeRanges: Range[];
+	mermaidFences: ParsedMermaidFence[];
 	markRanges: Range[];
 	urlRanges: Range[];
 	htmlRanges: Range[];
@@ -87,6 +95,7 @@ const HTML_ATTR_RE = /\b(src|href)\s*=\s*("([^"]*)"|'([^']*)')/gi;
 export function parseStructure(markdown: string): Structure {
 	const structure: Structure = {
 		codeRanges: [],
+		mermaidFences: [],
 		markRanges: [],
 		urlRanges: [],
 		htmlRanges: [],
@@ -111,6 +120,21 @@ export function parseStructure(markdown: string): Structure {
 			}
 
 			if (CODE_NAMES.has(name)) structure.codeRanges.push({ from, to });
+			if (name === 'FencedCode') {
+				const infoNode = node.node.getChild('CodeInfo');
+				if (infoNode) {
+					const info = markdown.slice(infoNode.from, infoNode.to);
+					if (isMermaidInfo(info)) {
+						structure.mermaidFences.push({
+							from,
+							to,
+							infoFrom: infoNode.from,
+							infoTo: infoNode.to,
+							info
+						});
+					}
+				}
+			}
 			if (MARK_NAMES.has(name)) structure.markRanges.push({ from, to });
 			if (HTML_NAMES.has(name)) structure.htmlRanges.push({ from, to });
 			if (name === 'LinkReference') structure.linkReferenceRanges.push({ from, to });

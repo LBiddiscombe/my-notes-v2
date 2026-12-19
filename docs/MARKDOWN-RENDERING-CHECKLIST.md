@@ -41,7 +41,7 @@
 | 11  | Code syntax highlighting          |  [x]   |   [x]   |  [x]  | Agreed 2026-12-08. One palette everywhere; print uses dark-on-light tokens.                                                                                                                                    |
 | 12  | Indented code block               |  [-]   |   [-]   |  [-]  | Out of scope 2026-12-09. Fenced code blocks are the supported form; the four-space form is not required.                                                                                                       |
 | 13  | Table (GFM)                       |  [x]   |   [x]   |  [x]  | Agreed 2026-12-09. Shared 14px/600 treatment; alignment verified. Extra top/bottom line-box gap removed.                                                                                                       |
-| 14  | Mermaid diagram                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Shared figure band (1px `--md-border` rules, 8px vertical padding) on all surfaces; hand-drawn look with a fixed seed; parse errors share one chip.                                         |
+| 14  | Mermaid diagram                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-19. Plain figure block (band removed); editor-only size/alignment pill stored as `{w=… a=…}` fence attributes; hand-drawn look with a fixed seed; parse errors share one chip.                  |
 | 15  | Image (`![]()`)                   |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Attachment path resolves to a blob URL; alt text preserved; natural 480×240 image with 8px radius and 28px gaps matches all surfaces.                                                       |
 | 16  | Image sizing presets              |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Pure Markdown `?w=`/`?a=` presets; one editor-only hover pill (Actual/10/25/50/100 + alignment); legacy `<img width height data-align>` renders unchanged.                                  |
 | 17  | File / document attachment        |  [x]   |   [x]   |  [x]  | Agreed 2026-12-11. Editor now shares the filename/type/size card used by preview and print; clicking opens the Blob in a new tab. The authored link label is not shown.                                        |
@@ -392,6 +392,14 @@ fenced code block, image, Mermaid diagram and horizontal rule, with text before 
 ## Progress log
 
 Newest first. One entry per agreed item or batch of items.
+
+**2026-12-19 — Mermaid presentation presets agreed**
+
+- Mermaid diagrams now use the same presentation model as images: preset widths (Actual/10/25/50/100) and left/centre/right alignment, stored on the fence info string as ` ```mermaid {w=25 a=right} `. Defaults (Actual + centre) are omitted, and only `w`/`a` are rewritten; unknown attribute tokens are preserved.
+- The old figure band was removed on every surface in favour of a plain full-column block with a `0.5rem` vertical margin. The editor keeps a `0.25rem` inline inset so its content edge matches the padded lines around it and the read-only render.
+- The editor adds the same hover pill as images inside an inner `.mermaid-diagram` box, with the SVG render target kept separate so theme re-renders leave the pill intact. Clicks only rewrite the fence info. The authoring preview panel, rich copy, read-only render and print never show controls.
+- `parseMermaidInfo` / `mermaidInfoWithPresentation` own the fence syntax; `setMermaidPresentation` is the pure note rewrite. `renderMarkdownHtml` carries the info string as `data-mermaid-info` so the Read-only Render applies the same presentation.
+- Verified with unit tests plus Mermaid e2e coverage for the pill, 25%/right geometry in the editor and read-only render, no controls outside the editor, and the editor/read-only plain block parity.
 
 **2026-12-11 — Tags and heading boundary agreed; checklist complete**
 

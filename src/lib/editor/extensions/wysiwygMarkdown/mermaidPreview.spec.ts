@@ -74,6 +74,14 @@ describe('activeMermaidBlock', () => {
 		expect(first?.key).not.toBe(second?.key);
 	});
 
+	it('finds a sized and aligned mermaid fence', () => {
+		const source = '```mermaid {w=25 a=right}\ngraph LR\nA --> B\n```';
+		const block = activeMermaidBlock(stateAt(source, source.indexOf('A --> B')));
+
+		expect(block).not.toBeNull();
+		expect(block?.code).toBe('graph LR\nA --> B');
+	});
+
 	it('keeps an empty mermaid block active for its placeholder', () => {
 		const source = '```mermaid\n```';
 		const block = activeMermaidBlock(stateAt(source, source.indexOf('\n') + 1));

@@ -15,6 +15,7 @@ import {
 	OrderedListWidget
 } from './widgets';
 import { orderedListMarkInfo } from './orderedLists';
+import { isMermaidInfo } from '#lib/utils/mermaidPresentation';
 
 // Decoration constants — created once, reused on every pass
 const hidden = Decoration.replace({});
@@ -321,18 +322,15 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 				case 'FencedCode': {
 					const infoNode = node.node.getChild('CodeInfo');
 					const codeNode = node.node.getChild('CodeText');
-					if (
-						infoNode &&
-						codeNode &&
-						state.doc.sliceString(infoNode.from, infoNode.to) === 'mermaid'
-					) {
+					const info = infoNode ? state.doc.sliceString(infoNode.from, infoNode.to) : '';
+					if (codeNode && isMermaidInfo(info)) {
 						widgets.push(
 							Decoration.line({ class: 'cm-block-line' }).range(state.doc.lineAt(node.from).from)
 						);
 						widgets.push(
 							Decoration.replace({
-								widget: new MermaidWidget(state.doc.sliceString(codeNode.from, codeNode.to)),
-								block: false
+								widget: new MermaidWidget(state.doc.sliceString(codeNode.from, codeNode.to), info),
+								block: true
 							}).range(node.from, node.to)
 						);
 					}

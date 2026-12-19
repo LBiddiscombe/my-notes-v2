@@ -1,5 +1,6 @@
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
+import { isMermaidInfo } from '#lib/utils/mermaidPresentation';
 
 export interface ActiveMermaidBlock {
 	/** Stable while the caret stays in the same fenced block. */
@@ -25,7 +26,7 @@ export function activeMermaidBlock(state: EditorState): ActiveMermaidBlock | nul
 			if (selection.from < node.from || selection.to > node.to) return false;
 
 			const info = node.node.getChild('CodeInfo');
-			if (!info || state.doc.sliceString(info.from, info.to) !== 'mermaid') return false;
+			if (!info || !isMermaidInfo(state.doc.sliceString(info.from, info.to))) return false;
 
 			const codeNode = node.node.getChild('CodeText');
 			const code = codeNode ? state.doc.sliceString(codeNode.from, codeNode.to) : '';

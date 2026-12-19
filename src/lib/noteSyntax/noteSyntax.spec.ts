@@ -12,6 +12,7 @@ import {
 	replaceAttachmentReferences,
 	rewriteInternalLinks,
 	setAttachmentImagePresentation,
+	setMermaidPresentation,
 	setTaskCompletedDate,
 	setTaskDueDate,
 	setTitle,
@@ -435,6 +436,64 @@ describe('Note Syntax edits', () => {
 				})
 			)
 		).toBe('![alt](attachments/id/pic.png?x=1&w=25&a=right#frag)');
+	});
+
+	it('rewrites mermaid fence presentation without touching its code', () => {
+		const markdown = ['```mermaid', 'graph LR', 'A --> B', '```'].join('\n');
+		const sized = apply(
+			markdown,
+			setMermaidPresentation(markdown, 0, { width: '25', align: 'right' })
+		);
+		expect(sized).toBe(['```mermaid {w=25 a=right}', 'graph LR', 'A --> B', '```'].join('\n'));
+
+		const rightOnly = apply(
+			sized,
+			setMermaidPresentation(sized, 0, { width: 'actual', align: 'right' })
+		);
+		expect(rightOnly).toBe(['```mermaid {a=right}', 'graph LR', 'A --> B', '```'].join('\n'));
+
+		const reset = apply(
+			rightOnly,
+			setMermaidPresentation(rightOnly, 0, { width: 'actual', align: 'center' })
+		);
+		expect(reset).toBe(markdown);
+	});
+
+	it('targets the mermaid fence at the given position and ignores other fences', () => {
+		const markdown = [
+			'```js',
+			'const x = 1;',
+			'```',
+			'',
+			'```mermaid',
+			'A --> B',
+			'```',
+			'',
+			'```mermaid {x=1}',
+			'C --> D',
+			'```'
+		].join('\n');
+		const first = markdown.indexOf('```mermaid');
+
+		expect(
+			apply(markdown, setMermaidPresentation(markdown, 0, { width: '25', align: 'right' })).split(
+				'\n'
+			)[0]
+		).toBe('```js');
+
+		const updated = apply(
+			markdown,
+			setMermaidPresentation(markdown, first, { width: '50', align: 'left' })
+		);
+		expect(updated).toContain('```mermaid {w=50 a=left}');
+		expect(updated).toContain('```mermaid {x=1}');
+
+		const second = updated.indexOf('```mermaid {x=1}');
+		const secondUpdated = apply(
+			updated,
+			setMermaidPresentation(updated, second, { width: '10', align: 'center' })
+		);
+		expect(secondUpdated).toContain('```mermaid {x=1 w=10}');
 	});
 
 	it('preserves image presentation when an attachment path is replaced', () => {

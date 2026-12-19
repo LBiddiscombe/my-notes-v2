@@ -97,7 +97,7 @@ export async function cleanRenderedHtml(html: string, deps: RichCopyDeps): Promi
 	// Mermaid blocks are rendered to inline SVG images before classes are stripped.
 	result = await replaceAsync(
 		result,
-		/<pre><code\s+class="language-mermaid">([\s\S]*?)<\/code><\/pre>/gi,
+		/<pre(?:\s+[^>]*)?><code\s+class="language-mermaid">([\s\S]*?)<\/code><\/pre>/gi,
 		async (match) => {
 			const code = decodeEntities(match[1]);
 			let dataUrl: string | undefined;

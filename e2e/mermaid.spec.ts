@@ -91,7 +91,9 @@ test('mermaid diagrams recolour with the theme', async ({ page }) => {
 	await expect.poll(markup).toContain('#666');
 });
 
-test('mermaid figures share one band in the editor and read-only render', async ({ page }) => {
+test('mermaid figures share one plain block in the editor and read-only render', async ({
+	page
+}) => {
 	const today = todayISO();
 	const yesterday = shiftDate(today, -1);
 
@@ -116,10 +118,92 @@ test('mermaid figures share one band in the editor and read-only render', async 
 	const previewMetrics = await figureMetrics(previewFigure);
 
 	expect(editorMetrics).toEqual(previewMetrics);
-	expect(editorMetrics.borderTopWidth).toBe('1px');
-	expect(editorMetrics.borderBottomWidth).toBe('1px');
-	expect(editorMetrics.paddingTop).toBe('8px');
-	expect(editorMetrics.paddingBottom).toBe('8px');
+	expect(editorMetrics.borderTopWidth).toBe('0px');
+	expect(editorMetrics.borderBottomWidth).toBe('0px');
+	expect(editorMetrics.paddingTop).toBe('0px');
+	expect(editorMetrics.paddingBottom).toBe('0px');
+});
+
+test('mermaid size and alignment pill updates the fence and applies in read-only views', async ({
+	page
+}) => {
+	const today = todayISO();
+	const yesterday = shiftDate(today, -1);
+
+	await page.goto('/journal');
+	await expect(page.locator('.cm-content')).toHaveCount(1);
+
+	await page.locator(`#journal-day-${yesterday} header button`).first().click();
+	await page.locator(`#journal-day-${yesterday} .cm-content`).click();
+	await page.keyboard.insertText(
+		['Before', '', '```mermaid', 'graph LR', 'A --> B', '```', '', 'After'].join('\n')
+	);
+	await page.locator(`#journal-day-${yesterday} .cm-line`).first().click();
+
+	const editorFigure = page.locator(`#journal-day-${yesterday} .cm-mermaid`);
+	const editorSvg = editorFigure.locator('svg');
+	await expect(editorSvg).toBeVisible({ timeout: 10_000 });
+
+	const diagram = editorFigure.locator('.mermaid-diagram');
+	await diagram.hover();
+	const pill = editorFigure.locator('.attachment-pill');
+	await expect(pill).toHaveAttribute('aria-label', 'Diagram presentation');
+	await expect
+		.poll(() => pill.evaluate((element) => Number(getComputedStyle(element).opacity)))
+		.toBeGreaterThan(0.9);
+
+	await pill.getByRole('button', { name: '25% width' }).click();
+	await expect(editorFigure).toHaveAttribute('data-width', '25');
+	await expect(editorFigure.locator('svg')).toBeVisible({ timeout: 10_000 });
+
+	await diagram.hover();
+	await pill.getByRole('button', { name: 'Align diagram right' }).click();
+	await expect(editorFigure).toHaveAttribute('data-align', 'right');
+	await expect(editorFigure.locator('svg')).toBeVisible({ timeout: 10_000 });
+
+	const editorBox = await editorFigure.boundingBox();
+	const diagramBox = await diagram.boundingBox();
+	expect(editorBox).not.toBeNull();
+	expect(diagramBox).not.toBeNull();
+	if (!editorBox || !diagramBox) return;
+	expect(diagramBox.width / editorBox.width).toBeCloseTo(0.25, 1);
+	expect(Math.abs(diagramBox.x + diagramBox.width - (editorBox.x + editorBox.width))).toBeLessThan(
+		2
+	);
+
+	await page.waitForTimeout(900);
+	const saved = await page.evaluate(async () => {
+		const database = await new Promise<IDBDatabase>((resolve, reject) => {
+			const request = indexedDB.open('my-notes-v2');
+			request.onsuccess = () => resolve(request.result);
+			request.onerror = () => reject(request.error ?? new Error('Could not open database'));
+		});
+		const notes = await new Promise<Array<{ markdown: string }>>((resolve, reject) => {
+			const transaction = database.transaction('notes', 'readonly');
+			const request = transaction.objectStore('notes').getAll();
+			request.onsuccess = () => resolve(request.result as Array<{ markdown: string }>);
+			request.onerror = () => reject(request.error ?? new Error('Could not read notes'));
+		});
+		return notes.find((note) => note.markdown.includes('graph LR'))?.markdown ?? '';
+	});
+	expect(saved).toContain('```mermaid {w=25 a=right}');
+
+	await page.locator(`#journal-day-${today} header button`).first().click();
+	const previewFigure = page.locator(`#journal-day-${yesterday} .mermaid-preview`);
+	await expect(previewFigure).toHaveAttribute('data-width', '25');
+	await expect(previewFigure).toHaveAttribute('data-align', 'right');
+	await expect(previewFigure.locator('svg')).toBeVisible({ timeout: 10_000 });
+	await expect(previewFigure.locator('.attachment-pill')).toHaveCount(0);
+
+	const previewBox = await previewFigure.boundingBox();
+	const previewDiagramBox = await previewFigure.locator('.mermaid-diagram').boundingBox();
+	expect(previewBox).not.toBeNull();
+	expect(previewDiagramBox).not.toBeNull();
+	if (!previewBox || !previewDiagramBox) return;
+	expect(previewDiagramBox.width / previewBox.width).toBeCloseTo(0.25, 1);
+	expect(
+		Math.abs(previewDiagramBox.x + previewDiagramBox.width - (previewBox.x + previewBox.width))
+	).toBeLessThan(2);
 });
 
 test('mermaid authoring preview follows the fence and keeps editor focus', async ({ page }) => {

@@ -21,6 +21,7 @@ export {
 	replaceAttachmentReferences,
 	rewriteInternalLinks,
 	setAttachmentImagePresentation,
+	setMermaidPresentation,
 	setTaskCompletedDate,
 	setTaskDueDate,
 	setTitle,

@@ -14,23 +14,31 @@ export const DEFAULT_IMAGE_PRESENTATION: ImagePresentation = {
 const WIDTHS = new Set<ImageWidthPreset>(['actual', '10', '25', '50', '100']);
 const ALIGNMENTS = new Set<ImageAlignment>(['left', 'center', 'right']);
 
+/** Reads a width token, accepting an optional trailing `%`. */
+export function parsePresentationWidth(
+	value: string | null | undefined
+): ImageWidthPreset | undefined {
+	const raw = (value ?? '').trim().replace(/%$/, '');
+	return WIDTHS.has(raw as ImageWidthPreset) ? (raw as ImageWidthPreset) : undefined;
+}
+
+/** Reads an alignment token, accepting the British `centre` spelling. */
+export function parsePresentationAlignment(
+	value: string | null | undefined
+): ImageAlignment | undefined {
+	const raw = (value ?? '').trim().toLowerCase();
+	if (raw === 'centre') return 'center';
+	return ALIGNMENTS.has(raw as ImageAlignment) ? (raw as ImageAlignment) : undefined;
+}
+
 /** Reads the `w` and `a` image presentation query parameters. */
 export function parseImagePresentation(source: string): ImagePresentation {
 	const query = source.split('#')[0].split('?')[1] ?? '';
 	const params = new URLSearchParams(query);
-	const rawWidth = (params.get('w') ?? '').trim().replace(/%$/, '');
-	const rawAlign = (params.get('a') ?? '').trim().toLowerCase();
 
 	return {
-		width: WIDTHS.has(rawWidth as ImageWidthPreset)
-			? (rawWidth as ImageWidthPreset)
-			: DEFAULT_IMAGE_PRESENTATION.width,
-		align:
-			rawAlign === 'centre'
-				? 'center'
-				: ALIGNMENTS.has(rawAlign as ImageAlignment)
-					? (rawAlign as ImageAlignment)
-					: DEFAULT_IMAGE_PRESENTATION.align
+		width: parsePresentationWidth(params.get('w')) ?? DEFAULT_IMAGE_PRESENTATION.width,
+		align: parsePresentationAlignment(params.get('a')) ?? DEFAULT_IMAGE_PRESENTATION.align
 	};
 }
 
@@ -151,30 +159,58 @@ const ALIGN_OPTIONS: Array<{ value: ImageAlignment; label: string }> = [
 	{ value: 'right', label: 'Align image right' }
 ];
 
+export interface PresentationControlLabels {
+	group: string;
+	size: string;
+	alignment: string;
+	alignOptions?: Record<ImageAlignment, string>;
+}
+
+export interface PresentationControlOptions {
+	labels?: PresentationControlLabels;
+	/** Writes the presentation attributes onto the render wrapper. */
+	apply?: (renderWrapper: HTMLElement, presentation: ImagePresentation) => void;
+}
+
+const IMAGE_CONTROL_LABELS: PresentationControlLabels = {
+	group: 'Image presentation',
+	size: 'Image size',
+	alignment: 'Image alignment',
+	alignOptions: {
+		left: 'Align image left',
+		center: 'Align image centre',
+		right: 'Align image right'
+	}
+};
+
 /**
  * One hover pill with preset widths and alignment anchors. Used by the editor
  * only; the read-only render and print show the result without controls.
  */
-export function attachImagePresentationControl(
-	imageWrapper: HTMLElement,
+export function attachPresentationControl(
+	controlWrapper: HTMLElement,
 	renderWrapper: HTMLElement,
 	presentation: ImagePresentation,
-	onPresentation: (presentation: ImagePresentation) => void
+	onPresentation: (presentation: ImagePresentation) => void,
+	options: PresentationControlOptions = {}
 ): void {
+	const labels = options.labels ?? IMAGE_CONTROL_LABELS;
+	const apply = options.apply ?? applyImagePresentation;
+
 	const controls = document.createElement('span');
 	controls.className = 'attachment-pill';
 	controls.setAttribute('role', 'group');
-	controls.setAttribute('aria-label', 'Image presentation');
+	controls.setAttribute('aria-label', labels.group);
 
 	const sizeGroup = document.createElement('span');
 	sizeGroup.className = 'attachment-pill-group';
 	sizeGroup.setAttribute('role', 'group');
-	sizeGroup.setAttribute('aria-label', 'Image size');
+	sizeGroup.setAttribute('aria-label', labels.size);
 
 	const alignGroup = document.createElement('span');
 	alignGroup.className = 'attachment-pill-group';
 	alignGroup.setAttribute('role', 'group');
-	alignGroup.setAttribute('aria-label', 'Image alignment');
+	alignGroup.setAttribute('aria-label', labels.alignment);
 
 	let current = presentation;
 
@@ -196,7 +232,7 @@ export function attachImagePresentationControl(
 			if (option.value === current.width) return;
 
 			current = { ...current, width: option.value };
-			applyImagePresentation(renderWrapper, current);
+			apply(renderWrapper, current);
 			for (const candidate of sizeGroup.querySelectorAll('.attachment-pill-button')) {
 				setPressed(candidate as HTMLButtonElement, candidate === button);
 			}
@@ -209,11 +245,12 @@ export function attachImagePresentationControl(
 	divider.className = 'attachment-pill-divider';
 
 	for (const option of ALIGN_OPTIONS) {
+		const label = labels.alignOptions?.[option.value] ?? option.label;
 		const button = document.createElement('button');
 		button.type = 'button';
 		button.className = `attachment-pill-button align ${option.value}`;
-		button.setAttribute('aria-label', option.label);
-		button.title = option.label;
+		button.setAttribute('aria-label', label);
+		button.title = label;
 		setPressed(button, option.value === current.align);
 		button.addEventListener('click', (event) => {
 			event.preventDefault();
@@ -221,7 +258,7 @@ export function attachImagePresentationControl(
 			if (option.value === current.align) return;
 
 			current = { ...current, align: option.value };
-			applyImagePresentation(renderWrapper, current);
+			apply(renderWrapper, current);
 			for (const candidate of alignGroup.querySelectorAll('.attachment-pill-button')) {
 				setPressed(candidate as HTMLButtonElement, candidate === button);
 			}
@@ -231,5 +268,14 @@ export function attachImagePresentationControl(
 	}
 
 	controls.append(sizeGroup, divider, alignGroup);
-	imageWrapper.append(controls);
+	controlWrapper.append(controls);
+}
+
+export function attachImagePresentationControl(
+	imageWrapper: HTMLElement,
+	renderWrapper: HTMLElement,
+	presentation: ImagePresentation,
+	onPresentation: (presentation: ImagePresentation) => void
+): void {
+	attachPresentationControl(imageWrapper, renderWrapper, presentation, onPresentation);
 }

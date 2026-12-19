@@ -332,11 +332,72 @@
 	border-radius: 0.5rem;
 }
 
-/* Mermaid diagrams are figures: one hairline band with breathing room on both
-   the editor widget and the read-only render (and therefore print). */
+/* Mermaid diagrams share the image presentation model: an outer full-width
+   block holding a sized, aligned inner figure with no chrome of its own. */
 .md-mermaid {
-	padding-block: 0.5rem;
-	border-block: 1px solid var(--md-border);
+	display: flex;
+	justify-content: center;
+	width: 100%;
+	margin-block: 0.5rem;
+}
+
+/* The editor renders the figure as a direct child of `.cm-content`; keep its
+   content edge aligned with the padded lines around it. */
+.md-mermaid.cm-mermaid {
+	width: auto;
+	margin-inline: 0.25rem;
+}
+
+.md-mermaid[data-align='left'] {
+	justify-content: flex-start;
+}
+
+.md-mermaid[data-align='center'] {
+	justify-content: center;
+}
+
+.md-mermaid[data-align='right'] {
+	justify-content: flex-end;
+}
+
+.mermaid-diagram {
+	position: relative;
+	width: 100%;
+	max-width: var(--mermaid-natural-width, 100%);
+}
+
+.md-mermaid[data-width='10'] .mermaid-diagram {
+	width: 10%;
+}
+
+.md-mermaid[data-width='25'] .mermaid-diagram {
+	width: 25%;
+}
+
+.md-mermaid[data-width='50'] .mermaid-diagram {
+	width: 50%;
+}
+
+.md-mermaid[data-width='100'] .mermaid-diagram {
+	width: 100%;
+	max-width: 100%;
+}
+
+.mermaid-diagram > .mermaid-render > svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+/* A chosen percentage is the target width even when it upscales the diagram. */
+.md-mermaid[data-width] .mermaid-diagram > .mermaid-render > svg {
+	max-width: none !important;
+}
+
+/* Parse errors should stay readable regardless of the diagram's chosen size. */
+.md-mermaid[data-error] .mermaid-diagram {
+	width: 100%;
+	max-width: 100%;
 }
 
 /* A broken diagram shows the same error chip on every surface. The element is

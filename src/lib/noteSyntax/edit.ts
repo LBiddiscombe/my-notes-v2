@@ -6,6 +6,10 @@ import { applyChanges, editResult, minimalChange } from './changes';
 import { documentLineEnding, isAtLineEnd } from './lines';
 import { htmlAttachmentReferences, parseStructure, type ParsedTask, type Range } from './parser';
 import { isValidTag, normalizeTag, TAG_PATTERN } from './tags';
+import {
+	mermaidInfoWithPresentation,
+	type MermaidPresentation
+} from '#lib/utils/mermaidPresentation';
 import { COMPLETED_ANY_RE, COMPLETED_SHAPE_RE, DUE_ANY_RE } from './tokens';
 import type { EditResult, TaskEditResult, TextChange } from './types';
 
@@ -275,6 +279,23 @@ export function setAttachmentImagePresentation(
 	if (nextUrl === image.href) return noop(markdown);
 
 	return editResult(markdown, [{ from: image.urlFrom, to: image.urlTo, insert: nextUrl }]);
+}
+
+export function setMermaidPresentation(
+	markdown: string,
+	fenceFrom: number,
+	presentation: MermaidPresentation
+): EditResult {
+	const structure = parseStructure(markdown);
+	const fence = structure.mermaidFences.find(
+		(candidate) => candidate.from <= fenceFrom && fenceFrom <= candidate.to
+	);
+	if (!fence) return noop(markdown);
+
+	const nextInfo = mermaidInfoWithPresentation(fence.info, presentation);
+	if (nextInfo === fence.info) return noop(markdown);
+
+	return editResult(markdown, [{ from: fence.infoFrom, to: fence.infoTo, insert: nextInfo }]);
 }
 
 export function insertAttachment(
