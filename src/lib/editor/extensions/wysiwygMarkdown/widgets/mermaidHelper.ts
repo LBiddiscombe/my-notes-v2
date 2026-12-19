@@ -1,11 +1,14 @@
 type Mermaid = (typeof import('mermaid'))['default'];
 
-type Appearance = 'light' | 'dark';
+export type MermaidAppearance = 'light' | 'dark';
+
+export type MermaidPreviewRenderResult =
+	{ ok: true; svg: string; appearance: MermaidAppearance } | { ok: false; error: string };
 
 interface Diagram {
 	container: HTMLElement;
 	code: string;
-	appearance?: Appearance;
+	appearance?: MermaidAppearance;
 }
 
 // Mermaid's neutral palette is tuned for a white page: pale nodes with dark
@@ -40,8 +43,22 @@ let mermaidPromise: Promise<Mermaid> | undefined;
 let renderCount = 0;
 let themeObserver: MutationObserver | undefined;
 let printRoots = new Set<HTMLElement>();
+let renderQueue: Promise<void> = Promise.resolve();
 
 const diagrams = new Set<Diagram>();
+
+/**
+ * Mermaid keeps its theme configuration in module-global state, so renders
+ * with different appearances (editor, print, copy, preview) must not overlap.
+ */
+function enqueueRender<T>(task: () => Promise<T>): Promise<T> {
+	const result = renderQueue.then(task, task);
+	renderQueue = result.then(
+		() => undefined,
+		() => undefined
+	);
+	return result;
+}
 
 function getMermaid(): Promise<Mermaid> {
 	if (!mermaidPromise) {
@@ -51,7 +68,7 @@ function getMermaid(): Promise<Mermaid> {
 	return mermaidPromise;
 }
 
-function themeAppearance(): Appearance {
+export function themeAppearance(): MermaidAppearance {
 	if (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark') {
 		return 'dark';
 	}
@@ -59,14 +76,14 @@ function themeAppearance(): Appearance {
 }
 
 /** Print views are always white, but the editor behind them keeps the screen theme. */
-function appearanceFor(diagram: Diagram): Appearance {
+function appearanceFor(diagram: Diagram): MermaidAppearance {
 	for (const root of printRoots) {
 		if (root.contains(diagram.container)) return 'light';
 	}
 	return themeAppearance();
 }
 
-function initialize(mermaid: Mermaid, appearance: Appearance) {
+function initialize(mermaid: Mermaid, appearance: MermaidAppearance) {
 	mermaid.initialize({
 		startOnLoad: false,
 		securityLevel: 'strict',
@@ -99,14 +116,17 @@ async function renderDiagram(diagram: Diagram): Promise<void> {
 	const { container, code } = diagram;
 
 	try {
-		const mermaid = await getMermaid();
-		// The container is attached by now, so a print root that was registered
-		// after the diagram was created still wins over the screen theme.
-		const appearance = appearanceFor(diagram);
-		initialize(mermaid, appearance);
-		await mermaid.parse(code);
+		const { svg, bindFunctions, appearance } = await enqueueRender(async () => {
+			const mermaid = await getMermaid();
+			// The container is attached by now, so a print root that was registered
+			// after the diagram was created still wins over the screen theme.
+			const appearance = appearanceFor(diagram);
+			initialize(mermaid, appearance);
+			await mermaid.parse(code);
 
-		const { svg, bindFunctions } = await mermaid.render(`mermaid-svg-${++renderCount}`, code);
+			const { svg, bindFunctions } = await mermaid.render(`mermaid-svg-${++renderCount}`, code);
+			return { svg, bindFunctions, appearance };
+		});
 
 		if (!container.isConnected) {
 			diagrams.delete(diagram);
@@ -180,15 +200,40 @@ class MermaidHelper {
 
 	/** Renders a diagram on a light background for rich-text copy. */
 	async renderToSvg(mermaidCode: string): Promise<string | undefined> {
-		const mermaid = await getMermaid();
 		const code = this.sanitiseCode(mermaidCode);
-		initialize(mermaid, 'light');
-		await mermaid.parse(code);
-		const { svg } = await mermaid.render(`mermaid-copy-svg-${++renderCount}`, code);
+		const svg = await enqueueRender(async () => {
+			const mermaid = await getMermaid();
+			initialize(mermaid, 'light');
+			await mermaid.parse(code);
+			const { svg } = await mermaid.render(`mermaid-copy-svg-${++renderCount}`, code);
+			return svg;
+		});
 		if (!svg.includes('xmlns=')) {
 			return svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
 		}
 		return svg;
+	}
+
+	/**
+	 * Renders a diagram for the authoring preview in the current screen theme.
+	 * Parses before rendering and never throws, so invalid mid-typing source is
+	 * reported without disturbing the last valid diagram.
+	 */
+	async renderPreview(mermaidCode: string): Promise<MermaidPreviewRenderResult> {
+		const code = this.sanitiseCode(mermaidCode);
+
+		try {
+			return await enqueueRender(async () => {
+				const mermaid = await getMermaid();
+				const appearance = themeAppearance();
+				initialize(mermaid, appearance);
+				await mermaid.parse(code);
+				const { svg } = await mermaid.render(`mermaid-preview-svg-${++renderCount}`, code);
+				return { ok: true as const, svg, appearance };
+			});
+		} catch (error) {
+			return { ok: false, error: error instanceof Error ? error.message : String(error) };
+		}
 	}
 
 	sanitiseCode(mermaidCode: string) {

@@ -2,6 +2,7 @@
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { EditorState } from '@codemirror/state';
 	import { EditorView, placeholder as cmPlaceholder } from '@codemirror/view';
+	import MermaidPreviewPanel from '#lib/components/MermaidPreviewPanel.svelte';
 	import SelectionPopover from '#lib/components/SelectionPopover.svelte';
 	import WhiteboardDialog from '#lib/components/WhiteboardDialog.svelte';
 	import { attachmentPath, saveAttachment } from '#lib/db/attachments';
@@ -21,6 +22,10 @@
 		type ListType,
 		type SelectionPopoverInfo
 	} from '#lib/editor/selectionPopover/selectionCommands';
+	import {
+		activeMermaidBlock,
+		type ActiveMermaidBlock
+	} from '#lib/editor/extensions/wysiwygMarkdown/mermaidPreview';
 	import { theme } from '#lib/editor/extensions/wysiwygMarkdown/theme';
 	import {
 		insertAttachment,
@@ -81,6 +86,7 @@
 	let dueDate = $state('');
 	let dueInput = $state<HTMLInputElement | undefined>(undefined);
 
+	let mermaidBlock = $state<ActiveMermaidBlock | null>(null);
 	let popoverInfo = $state<SelectionPopoverInfo | null>(null);
 	let popoverPos = $state<{ left: number; top: number } | null>(null);
 	let popoverEl = $state<HTMLDivElement | undefined>();
@@ -236,6 +242,17 @@
 		void tick().then(() => {
 			if (popoverInfo) positionPopover(editorView);
 		});
+	}
+
+	function syncMermaidPreview(editorView: EditorView) {
+		if (!editorView.hasFocus) {
+			if (mermaidBlock) mermaidBlock = null;
+			return;
+		}
+
+		const next = activeMermaidBlock(editorView.state);
+		if (next?.key === mermaidBlock?.key && next?.code === mermaidBlock?.code) return;
+		mermaidBlock = next;
 	}
 
 	function runEditorCommand(command: StateCommand) {
@@ -494,6 +511,7 @@
 
 						if (update.docChanged || update.selectionSet) {
 							syncOpenPopover(update.view);
+							syncMermaidPreview(update.view);
 						}
 					}),
 					EditorView.domEventHandlers({
@@ -546,7 +564,12 @@
 							event.preventDefault();
 							return true;
 						},
+						focus: (_event, editorView) => {
+							queueMicrotask(() => syncMermaidPreview(editorView));
+							return false;
+						},
 						blur: (_event, editorView) => {
+							mermaidBlock = null;
 							queueMicrotask(() => hidePopover());
 							oncommit?.(editorView.state.doc.toString());
 							onblur?.();
@@ -669,6 +692,12 @@
 	onchange={handleFileInput}
 />
 <div class={autoHeight ? 'cm-auto-height' : 'h-full'} bind:this={host}></div>
+
+{#if mermaidBlock}
+	{#key mermaidBlock.key}
+		<MermaidPreviewPanel block={mermaidBlock} />
+	{/key}
+{/if}
 
 {#if popoverInfo}
 	<div
