@@ -4,6 +4,7 @@
 	import { EditorView, placeholder as cmPlaceholder } from '@codemirror/view';
 	import MermaidPreviewPanel from '#lib/components/MermaidPreviewPanel.svelte';
 	import SelectionPopover from '#lib/components/SelectionPopover.svelte';
+	import TableToolbar from '#lib/components/TableToolbar.svelte';
 	import WhiteboardDialog from '#lib/components/WhiteboardDialog.svelte';
 	import { attachmentPath, saveAttachment } from '#lib/db/attachments';
 	import { attachmentId } from '#lib/attachments/path';
@@ -28,12 +29,15 @@
 		type ActiveMermaidBlock
 	} from '#lib/editor/extensions/wysiwygMarkdown/mermaidPreview';
 	import { theme } from '#lib/editor/extensions/wysiwygMarkdown/theme';
+	import { applyTableAction, type TableAction } from '#lib/editor/tableActions';
 	import {
 		insertAttachment,
 		readNote,
 		removeAttachmentReferences,
 		replaceAttachmentPath,
-		setTaskDueDate
+		setTaskDueDate,
+		tableAt,
+		type TableTarget
 	} from '#lib/noteSyntax';
 	import { minimalChange } from '#lib/noteSyntax/changes';
 	import { showNotice } from '#lib/stores/notice.svelte';
@@ -96,6 +100,12 @@
 	let copyTimer: ReturnType<typeof setTimeout> | undefined;
 	let popoverTimer: ReturnType<typeof setTimeout> | undefined;
 	let suppressedSelection: string | null = null;
+	let tableToolbarInfo = $state<TableTarget | null>(null);
+	let tableToolbarPos = $state<{ left: number; top: number } | null>(null);
+	let tableToolbarEl = $state<HTMLDivElement | undefined>();
+	let tableToolbarTimer: ReturnType<typeof setTimeout> | undefined;
+	let tableToolbarRequest = 0;
+	let suppressedTableToolbar: string | null = null;
 	let copyRequest = 0;
 
 	const formatCommands: Record<InlineFormat, StateCommand> = {
@@ -243,6 +253,106 @@
 		void tick().then(() => {
 			if (popoverInfo) positionPopover(editorView);
 		});
+	}
+
+	function tableToolbarSignature(state: {
+		selection: { ranges: readonly { from: number; to: number }[] };
+	}): string {
+		return state.selection.ranges.map((range) => `${range.from}:${range.to}`).join('|');
+	}
+
+	function hideTableToolbar() {
+		if (tableToolbarTimer) {
+			clearTimeout(tableToolbarTimer);
+			tableToolbarTimer = undefined;
+		}
+		tableToolbarRequest += 1;
+		tableToolbarInfo = null;
+		tableToolbarPos = null;
+	}
+
+	function positionTableToolbar(editorView: EditorView) {
+		if (!tableToolbarInfo) return;
+		const start = editorView.coordsAtPos(tableToolbarInfo.table.from, 1);
+		if (!start) {
+			hideTableToolbar();
+			return;
+		}
+		const end = editorView.coordsAtPos(tableToolbarInfo.table.to, -1) ?? start;
+
+		const width = tableToolbarEl?.offsetWidth ?? 320;
+		const height = tableToolbarEl?.offsetHeight ?? 40;
+		const margin = 8;
+		const gap = 8;
+		const viewportWidth = window.innerWidth;
+		const viewportHeight = window.innerHeight;
+
+		let left = start.left;
+		left = Math.min(Math.max(left, margin), Math.max(margin, viewportWidth - width - margin));
+
+		let top = start.top - height - gap;
+		if (top < margin) {
+			const below = end.bottom + gap;
+			top = below + height <= viewportHeight - margin ? below : start.bottom + gap;
+		}
+		top = Math.min(Math.max(top, margin), Math.max(margin, viewportHeight - height - margin));
+
+		tableToolbarPos = { left, top };
+	}
+
+	async function presentTableToolbar(editorView: EditorView, info: TableTarget) {
+		const request = ++tableToolbarRequest;
+		const wasOpen = tableToolbarInfo !== null;
+		tableToolbarInfo = info;
+		if (!wasOpen) tableToolbarPos = null;
+		await tick();
+		if (request !== tableToolbarRequest) return;
+		if (!editorView.hasFocus) {
+			hideTableToolbar();
+			return;
+		}
+		positionTableToolbar(editorView);
+	}
+
+	function syncTableToolbar(editorView: EditorView) {
+		if (!editorView.hasFocus) {
+			hideTableToolbar();
+			return;
+		}
+		const signature = tableToolbarSignature(editorView.state);
+		if (suppressedTableToolbar) {
+			if (signature === suppressedTableToolbar) {
+				hideTableToolbar();
+				return;
+			}
+			suppressedTableToolbar = null;
+		}
+
+		const state = editorView.state;
+		if (state.selection.ranges.length !== 1 || !state.selection.main.empty) {
+			hideTableToolbar();
+			return;
+		}
+		const info = tableAt(state.doc.toString(), state.selection.main.head);
+		if (!info) {
+			hideTableToolbar();
+			return;
+		}
+		void presentTableToolbar(editorView, info);
+	}
+
+	function scheduleTableToolbarCheck(editorView: EditorView) {
+		if (tableToolbarTimer) clearTimeout(tableToolbarTimer);
+		tableToolbarTimer = setTimeout(() => {
+			tableToolbarTimer = undefined;
+			syncTableToolbar(editorView);
+		}, 0);
+	}
+
+	function applyTableToolbarAction(action: TableAction) {
+		if (!view) return;
+		applyTableAction(view, action);
+		view.focus();
 	}
 
 	function syncMermaidPreview(editorView: EditorView) {
@@ -513,26 +623,36 @@
 						if (update.docChanged || update.selectionSet) {
 							syncOpenPopover(update.view);
 							syncMermaidPreview(update.view);
+							scheduleTableToolbarCheck(update.view);
 						}
 					}),
 					EditorView.domEventHandlers({
 						mousedown: () => {
 							suppressedSelection = null;
+							suppressedTableToolbar = null;
 							hidePopover();
 							return false;
 						},
 						mouseup: (_event, editorView) => {
 							schedulePopoverCheck(editorView);
+							scheduleTableToolbarCheck(editorView);
 							return false;
 						},
 						touchend: (_event, editorView) => {
 							schedulePopoverCheck(editorView);
+							scheduleTableToolbarCheck(editorView);
 							return false;
 						},
-						keydown: (event) => {
+						keydown: (event, editorView) => {
 							if (event.key === 'Escape' && popoverInfo) {
 								event.preventDefault();
 								hidePopover(true);
+								return true;
+							}
+							if (event.key === 'Escape' && tableToolbarInfo) {
+								event.preventDefault();
+								suppressedTableToolbar = tableToolbarSignature(editorView.state);
+								hideTableToolbar();
 								return true;
 							}
 							hidePopover();
@@ -541,6 +661,7 @@
 						keyup: (event, editorView) => {
 							if (event.key === 'Escape') return false;
 							schedulePopoverCheck(editorView);
+							scheduleTableToolbarCheck(editorView);
 							return false;
 						},
 						paste: (event, editorView) => {
@@ -596,11 +717,15 @@
 							return true;
 						},
 						focus: (_event, editorView) => {
-							queueMicrotask(() => syncMermaidPreview(editorView));
+							queueMicrotask(() => {
+								syncMermaidPreview(editorView);
+								scheduleTableToolbarCheck(editorView);
+							});
 							return false;
 						},
 						blur: (_event, editorView) => {
 							mermaidBlock = null;
+							hideTableToolbar();
 							queueMicrotask(() => hidePopover());
 							oncommit?.(editorView.state.doc.toString());
 							onblur?.();
@@ -671,6 +796,7 @@
 
 		const handleScrollOrResize = () => {
 			if (popoverInfo) hidePopover(true);
+			if (tableToolbarInfo && view) positionTableToolbar(view);
 		};
 		window.addEventListener('scroll', handleScrollOrResize, true);
 		window.addEventListener('resize', handleScrollOrResize);
@@ -691,6 +817,7 @@
 			host.removeEventListener('my-notes:open-whiteboard', openWhiteboardHandler);
 		}
 		if (popoverTimer) clearTimeout(popoverTimer);
+		if (tableToolbarTimer) clearTimeout(tableToolbarTimer);
 		clearCopyTimer();
 		view?.destroy();
 	});
@@ -745,6 +872,19 @@
 			onlist={applyListType}
 			oncopy={() => void copyAsRichText()}
 		/>
+	</div>
+{/if}
+
+{#if tableToolbarInfo}
+	<div
+		bind:this={tableToolbarEl}
+		class="fixed z-40 print:hidden"
+		class:invisible={!tableToolbarPos}
+		style={tableToolbarPos
+			? `left:${tableToolbarPos.left}px; top:${tableToolbarPos.top}px;`
+			: 'left:0; top:0;'}
+	>
+		<TableToolbar info={tableToolbarInfo} onaction={applyTableToolbarAction} />
 	</div>
 {/if}
 

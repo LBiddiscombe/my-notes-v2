@@ -9,6 +9,7 @@ import { getIndentUnit, indentString, indentUnit, syntaxTree } from '@codemirror
 import type { SyntaxNode } from '@lezer/common';
 import { readNote, setTaskCompletedDate, toggleTask } from '#lib/noteSyntax';
 import { toggleBold, toggleItalic } from '../../selectionPopover/selectionCommands';
+import { tableNextCell, tablePreviousCell } from './tableKeymap';
 
 export const cycleListType: StateCommand = ({ state, dispatch }) => {
 	if (state.readOnly) return false;
@@ -405,6 +406,8 @@ export const wysiwygKeymap: readonly KeyBinding[] = [
 	{ key: 'Mod-a', run: selectFencedCode },
 	{ key: 'Alt-ArrowUp', run: moveListItemUp },
 	{ key: 'Alt-ArrowDown', run: moveListItemDown },
+	{ key: 'Tab', run: tableNextCell },
+	{ key: 'Shift-Tab', run: tablePreviousCell },
 	{ key: 'Tab', run: indentListItem },
 	{ key: 'Shift-Tab', run: dedentListItem },
 	{ key: 'Mod-Enter', run: cycleListType },

@@ -56,6 +56,10 @@ _Avoid_: theme, design system, stylesheet
 The floating toolbar shown beside a settled, non-empty selection in the editor, offering inline formatting, list conversion and Copy as rich text.
 _Avoid_: context menu, bubble, floating toolbar
 
+**Table Toolbar**:
+The floating toolbar shown while the caret is inside a table in the editor, offering structural row and column edits as Note Syntax rewrites of the raw Markdown.
+_Avoid_: table menu, grid toolbar, table editor
+
 ### Organisation
 
 **Tag**:
