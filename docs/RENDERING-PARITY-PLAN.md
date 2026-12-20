@@ -39,7 +39,7 @@
 - Read-only `pre` now matches the editor shell: `margin: 0 0.25rem`, `padding: 0.6rem 0.75rem`, `0.875rem` / `1.6`, `0.5rem` radius.
 - The editor collapses the fenced-code open/close lines when the cursor is outside and moves the `0.6rem` edge padding onto the first and last code lines. Measured block height is `86.36px` on both surfaces; the fences return when the cursor enters the block.
 - Print gets a dark-on-light token palette. The print variable override now outranks the dark-theme rules, which also fixes the earlier print contrast bug.
-- The Copy button remains editor-only.
+- The Copy button was later removed from the editor; use Mod-A selection → Copy instead.
 - Verified: `npm run lint`, `npm run check`, 114 unit tests, focused `journal`/`print`/`mermaid` e2e (6 passed) and `npm run build`.
 
 **2026-12-09 — Vertical slice step 3 (inline code + links) complete**
@@ -99,7 +99,6 @@ Next: step 5, the structural parity test.
 These are editing affordances, not content appearance, and are allowed to differ:
 
 - Raw Markdown syntax revealed while the cursor is inside an element.
-- The Copy button on code blocks (editor only for now).
 - Selection, cursor and focus styling.
 
 The structural parity test compares the cursor-away editor state.
@@ -112,7 +111,7 @@ The structural parity test compares the cursor-away editor state.
 
 - Print gets a dark-on-light code token palette; the block itself stays light on paper.
 - No language label on code blocks for now.
-- The Copy button stays an editor-only affordance.
+- The Copy button was later removed in favour of Mod-A selection → Copy.
 
 ## Open questions
 

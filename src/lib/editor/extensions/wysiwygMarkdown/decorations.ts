@@ -11,7 +11,6 @@ import {
 	TaskMarkerWidget,
 	LinkWidget,
 	SubSupWidget,
-	CopyCodeWidget,
 	OrderedListWidget
 } from './widgets';
 import { orderedListMarkInfo } from './orderedLists';
@@ -301,19 +300,6 @@ function buildDecorations(state: EditorState): Range<Decoration>[] {
 
 			// ── Block replacements ────────────────────────────────────────
 			if (!blockReplace.has(name)) return;
-
-			// Copy button always appears on code blocks regardless of cursor
-			if (name === 'FencedCode') {
-				const codeNode = node.node.getChild('CodeText');
-				if (codeNode) {
-					widgets.push(
-						Decoration.widget({
-							widget: new CopyCodeWidget(state.doc.sliceString(codeNode.from, codeNode.to)),
-							block: false
-						}).range(node.from, node.from)
-					);
-				}
-			}
 
 			// Cursor inside — don't replace, let user edit raw markdown
 			if (cursor.from >= node.from && cursor.to <= node.to) return false;

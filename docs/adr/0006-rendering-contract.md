@@ -4,4 +4,4 @@ v2 edits Markdown in CodeMirror and also renders it statically for past Journal 
 
 **Considered options:** collapse to one engine (rejected: CodeMirror only mounts visible lines, so printing needs a static render, and the windowed Journal depends on a single live editor); a real rich-text editor storing HTML (rejected: contradicts ADR-0001 and reintroduces lock-in); keep `prose` and patch differences as found (rejected: plugin defaults are the source of the drift).
 
-**Consequences:** every new Markdown element must ship with contract rules and a parity assertion, and the editor keeps its editing-only affordances (raw syntax under the cursor, the code Copy button) outside the contract.
+**Consequences:** every new Markdown element must ship with contract rules and a parity assertion, and the editor keeps its editing-only affordances (such as raw syntax under the cursor) outside the contract.

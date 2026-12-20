@@ -47,6 +47,23 @@ test('select all expands from fenced code to fences to whole note', async ({ pag
 	await expect(page.locator('.cm-selectionBackground')).toHaveCount(0);
 });
 
+test('fenced code blocks have no copy button; Mod-A selects the code for copying', async ({
+	page
+}) => {
+	const markdown = 'before\n\n```ts\nconst a = 1;\n```\n\nafter';
+	await setup(page, markdown);
+
+	const copyButton = page.getByRole('button', { name: 'Copy', exact: true });
+	const codeLine = page.locator('.cm-line').filter({ hasText: 'const a = 1;' });
+	await expect(codeLine).toBeVisible();
+	await expect(copyButton).toHaveCount(0);
+
+	await codeLine.click();
+	await expect(copyButton).toHaveCount(0);
+	await page.keyboard.press('ControlOrMeta+a');
+	expect(await selectedText(page)).toBe('const a = 1;');
+});
+
 test('select all handles empty and unclosed fenced blocks', async ({ page }) => {
 	await setup(page, 'before\n\n```js\n```');
 	await page.keyboard.press('ControlOrMeta+a');

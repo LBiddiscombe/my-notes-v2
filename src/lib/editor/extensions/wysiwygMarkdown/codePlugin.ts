@@ -4,7 +4,7 @@ import { RangeSetBuilder } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { Decoration, ViewPlugin } from '@codemirror/view';
 
-const codeBlockDecoration = Decoration.line({ attributes: { class: 'cm-codeblock group' } });
+const codeBlockDecoration = Decoration.line({ attributes: { class: 'cm-codeblock' } });
 const codeBlockOpenDecoration = Decoration.line({ attributes: { class: 'cm-codeblock-open' } });
 const codeBlockCloseDecoration = Decoration.line({ attributes: { class: 'cm-codeblock-close' } });
 const codeBlockCollapsedDecoration = Decoration.line({
