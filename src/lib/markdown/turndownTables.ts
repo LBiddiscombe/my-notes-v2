@@ -7,7 +7,7 @@ type Rule = {
 
 const indexOf = Array.prototype.indexOf;
 
-/** v1 only renders tables with a header row, so the first row is the header. */
+/** Spreadsheet and v1 HTML tables have no header markup, so the first row is the header. */
 function isFirstRow(tr: HTMLElement) {
 	const table = tr.closest('table');
 	return Boolean(table && table.rows[0] === tr);
@@ -16,7 +16,10 @@ function isFirstRow(tr: HTMLElement) {
 function cell(content: string, node: HTMLElement) {
 	// Multi-line cell content (v1 allowed lists inside cells) cannot survive a
 	// Markdown table row, so flatten it to inline breaks.
-	const trimmed = content.replace(/^\n+|\n+$/g, '').replace(/\s*\n+\s*/g, '<br>');
+	const trimmed = content
+		.replace(/^\n+|\n+$/g, '')
+		.replace(/\s*\n+\s*/g, '<br>')
+		.replace(/\|/g, '\\|');
 	const index = indexOf.call(node.parentNode?.childNodes, node);
 	const prefix = index === 0 ? '| ' : ' ';
 	return prefix + trimmed + ' |';

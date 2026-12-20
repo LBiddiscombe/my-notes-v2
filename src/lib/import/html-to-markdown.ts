@@ -2,7 +2,7 @@ import TurndownService from 'turndown';
 import { dataUrlToBlob, mimeExtension, sanitizeFilename } from '#lib/db/attachments';
 import { todayISO } from '#lib/utils/date';
 import type { PreparedAttachment } from './v1-types';
-import tables from './turndown-tables';
+import tables from '#lib/markdown/turndownTables';
 
 export interface ConvertContext {
 	resolveMention: (id: string, label: string) => string;

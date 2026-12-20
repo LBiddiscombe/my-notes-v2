@@ -7,6 +7,7 @@
 	import WhiteboardDialog from '#lib/components/WhiteboardDialog.svelte';
 	import { attachmentPath, saveAttachment } from '#lib/db/attachments';
 	import { attachmentId } from '#lib/attachments/path';
+	import { clipboardTableToMarkdown, insertMarkdownBlock } from '#lib/editor/clipboard/tablePaste';
 	import { extensions } from '#lib/editor/extensions';
 	import { copySelectionAsRichText } from '#lib/editor/selectionPopover/richCopy';
 	import {
@@ -543,8 +544,38 @@
 							return false;
 						},
 						paste: (event, editorView) => {
-							const files = [...(event.clipboardData?.files ?? [])];
+							const clipboard = event.clipboardData;
+							if (!clipboard) return false;
+							const files = [...(clipboard.files ?? [])];
+							const html = clipboard.getData('text/html');
+							const text = clipboard.getData('text/plain');
+
+							const table = clipboardTableToMarkdown({ html, text });
+							if (table) {
+								event.preventDefault();
+								const { from, to } = editorView.state.selection.main;
+								const insertion = insertMarkdownBlock(
+									editorView.state.doc.toString(),
+									from,
+									to,
+									table
+								);
+								editorView.dispatch({
+									changes: insertion.changes,
+									selection: { anchor: insertion.anchor }
+								});
+								editorView.focus();
+								return true;
+							}
+
 							if (files.length === 0) return false;
+
+							// Spreadsheet clipboards include a bitmap preview beside the text.
+							// Keep the text when none of the files can render inline.
+							if (text.trim() && files.every((file) => !isInlineImageMime(file.type))) {
+								return false;
+							}
+
 							event.preventDefault();
 							void insertFiles(files, editorView.state.selection.main.head);
 							return true;
