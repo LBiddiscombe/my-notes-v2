@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EditorSelection, EditorState, type StateCommand } from '@codemirror/state';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-import { tableNextCell, tablePreviousCell } from './tableKeymap';
+import { selectTable, tableNextCell, tablePreviousCell } from './tableKeymap';
 
 function press(
 	doc: string,
@@ -90,5 +90,69 @@ describe('table Tab and Shift-Tab', () => {
 	it('leaves the command unhandled outside tables', () => {
 		const doc = '- item';
 		expect(press(doc, caretAt(doc, 'item'), tableNextCell).handled).toBe(false);
+	});
+});
+
+function selectedText(state: EditorState): string {
+	return state.sliceDoc(state.selection.main.from, state.selection.main.to);
+}
+
+describe('table Mod-A expansion', () => {
+	it('expands cell content to row, table, whole note and then stays', () => {
+		const doc = 'before\n\n| Name | Value |\n| --- | --- |\n| Ada | 42 |\n\nafter';
+
+		let result = press(doc, caretAt(doc, 'Ada'), selectTable);
+		expect(result.handled).toBe(true);
+		expect(selectedText(result.state)).toBe('Ada');
+
+		result = press(doc, result.state.selection, selectTable);
+		expect(selectedText(result.state)).toBe('| Ada | 42 |');
+
+		result = press(doc, result.state.selection, selectTable);
+		expect(selectedText(result.state)).toBe('| Name | Value |\n| --- | --- |\n| Ada | 42 |');
+
+		result = press(doc, result.state.selection, selectTable);
+		expect(selectedText(result.state)).toBe(doc);
+
+		result = press(doc, result.state.selection, selectTable);
+		expect(result.handled).toBe(true);
+		expect(selectedText(result.state)).toBe(doc);
+	});
+
+	it('resets an inner selection to its cell content first', () => {
+		const doc = '| Name | Value |\n| --- | --- |\n| Ada | 42 |';
+		const start = doc.indexOf('Ada');
+		const result = press(doc, EditorSelection.single(start + 1, start + 2), selectTable);
+		expect(selectedText(result.state)).toBe('Ada');
+	});
+
+	it('skips an empty cell and selects its row first', () => {
+		const doc = 'before\n\n| A | B |\n| --- | --- |\n|  | x |\n\nafter';
+		const rowStart = doc.indexOf('|  | x |');
+		let result = press(doc, EditorSelection.single(rowStart + 2), selectTable);
+		expect(selectedText(result.state)).toBe('|  | x |');
+
+		result = press(doc, result.state.selection, selectTable);
+		expect(selectedText(result.state)).toBe('| A | B |\n| --- | --- |\n|  | x |');
+
+		result = press(doc, result.state.selection, selectTable);
+		expect(selectedText(result.state)).toBe(doc);
+	});
+
+	it('expands from a delimiter token to its line, table and whole note', () => {
+		const doc = '| A | B |\n| --- | --- |\n| x | y |';
+		let result = press(doc, caretAt(doc, '---'), selectTable);
+		expect(selectedText(result.state)).toBe('---');
+
+		result = press(doc, result.state.selection, selectTable);
+		expect(selectedText(result.state)).toBe('| --- | --- |');
+
+		result = press(doc, result.state.selection, selectTable);
+		expect(selectedText(result.state)).toBe(doc);
+	});
+
+	it('leaves the command unhandled for a collapsed caret outside a table', () => {
+		const doc = 'before\n\n| A | B |\n| --- | --- |';
+		expect(press(doc, caretAt(doc, 'before'), selectTable).handled).toBe(false);
 	});
 });

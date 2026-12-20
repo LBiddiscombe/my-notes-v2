@@ -6,6 +6,15 @@ import {
 } from '@codemirror/state';
 import { insertTableRow, tableAt, type TableTarget } from '#lib/noteSyntax';
 
+interface SelectionRange {
+	from: number;
+	to: number;
+}
+
+function sameRange(range: SelectionRange, candidate: SelectionRange): boolean {
+	return range.from === candidate.from && range.to === candidate.to;
+}
+
 interface CellPosition {
 	lineKind: 'header' | 'body';
 	bodyRow: number | null;
@@ -128,3 +137,50 @@ export const tableNextCell = moveTableCell(1);
 
 /** Moves to the previous cell and stays put on the first cell. */
 export const tablePreviousCell = moveTableCell(-1);
+
+/**
+ * Expands Mod-A through cell content, row, table and whole document.
+ * Empty cells skip straight to their row, mirroring empty fenced blocks.
+ */
+export const selectTable: StateCommand = ({ state, dispatch }) => {
+	if (state.selection.ranges.length !== 1) return false;
+	const range = state.selection.main;
+	const docRange = { from: 0, to: state.doc.length };
+	if (sameRange(range, docRange)) return true;
+
+	const target = tableAt(state.doc.toString(), range.from);
+	if (!target) return false;
+
+	const { table, lineKind, bodyRow, column } = target;
+	const row =
+		lineKind === 'header'
+			? table.header
+			: lineKind === 'delimiter'
+				? table.delimiter
+				: table.body[bodyRow ?? -1];
+	if (!row) return false;
+
+	const cell = row.cells[Math.max(0, Math.min(column, row.cells.length - 1))];
+	const cellRange = cell && cell.from < cell.to ? { from: cell.from, to: cell.to } : null;
+	const rowRange = { from: row.lineFrom, to: row.lineContentTo };
+	const tableRange = { from: table.from, to: table.to };
+
+	if (cellRange && sameRange(range, cellRange)) {
+		dispatch(state.update({ selection: EditorSelection.single(rowRange.from, rowRange.to) }));
+		return true;
+	}
+
+	if (sameRange(range, rowRange)) {
+		dispatch(state.update({ selection: EditorSelection.single(tableRange.from, tableRange.to) }));
+		return true;
+	}
+
+	if (sameRange(range, tableRange)) {
+		dispatch(state.update({ selection: EditorSelection.single(docRange.from, docRange.to) }));
+		return true;
+	}
+
+	const next = cellRange ?? rowRange;
+	dispatch(state.update({ selection: EditorSelection.single(next.from, next.to) }));
+	return true;
+};

@@ -86,6 +86,34 @@ test('table toolbar edits raw Markdown and Tab adds rows', async ({ page }) => {
 	await expect(toolbar).toHaveCount(0);
 });
 
+function selectedText(page: Page) {
+	return page.evaluate(() => window.getSelection()?.toString());
+}
+
+test('select all expands from cell to row to table to whole note', async ({ page }) => {
+	const note = 'before\n\n| Name | Value |\n| --- | --- |\n| Ada | 42 |';
+	await openJournalEditor(page, note);
+	const toolbar = page.getByRole('toolbar', { name: 'Table actions' });
+
+	// The inserted caret ends in the last cell ("42").
+	await page.keyboard.press('ControlOrMeta+a');
+	expect(await selectedText(page)).toBe('42');
+
+	await page.keyboard.press('ControlOrMeta+a');
+	expect(await selectedText(page)).toBe('| Ada | 42 |');
+
+	await page.keyboard.press('ControlOrMeta+a');
+	expect(await selectedText(page)).toBe('| Name | Value |\n| --- | --- |\n| Ada | 42 |');
+
+	await page.keyboard.press('ControlOrMeta+a');
+	await expect(page.locator('.cm-renderBlock table')).toBeVisible();
+	await expect(toolbar).toHaveCount(0);
+
+	await page.keyboard.press('ControlOrMeta+a');
+	await expect(page.locator('.cm-renderBlock table')).toBeVisible();
+	await expect(toolbar).toHaveCount(0);
+});
+
 test('header and single-column guards disable invalid table actions', async ({ page }) => {
 	const table = '| Name | Value |\n| --- | --- |';
 	await openJournalEditor(page, table);
