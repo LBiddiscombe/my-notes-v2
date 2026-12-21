@@ -3,7 +3,13 @@
  * Copyright (c) 2026 NoCodeWork (Mikołaj Brunka), MIT licensed.
  * See THIRD_PARTY_NOTICES.md for the full licence text.
  */
-import { DEFAULT_WHITEBOARD_FILL, GRID_STEP, TEXT_PADDING, WHITEBOARD_COLORS } from './constants';
+import {
+	DEFAULT_WHITEBOARD_FILL,
+	GRID_STEP,
+	TEXT_PADDING,
+	WHITEBOARD_COLORS,
+	isTransparentWhiteboardFill
+} from './constants';
 import { connectionGeometry } from './geometry';
 import { fontFor, lineHeightFor, measureElementText, wrapTextLines } from './text';
 import type {
@@ -147,7 +153,10 @@ function drawText(
 	const lineHeight = lineHeightFor(element);
 	const maxWidth = element.type === 'text' ? Infinity : element.w - TEXT_PADDING * 2;
 	const lines = wrapText(context, text, font, maxWidth);
-	context.fillStyle = element.type === 'text' ? palette.text : palette.textInShape;
+	context.fillStyle =
+		element.type === 'text' || isTransparentWhiteboardFill(element.color)
+			? palette.text
+			: palette.textInShape;
 	context.font = font;
 	context.textBaseline = 'top';
 	context.textAlign = element.textAlign || (element.type === 'text' ? 'left' : 'center');
@@ -202,16 +211,17 @@ function drawElement(
 		context.stroke();
 		if (!hideText) drawText(context, element, palette, fontFamily);
 	} else if (element.type === 'rect') {
-		context.fillStyle = element.color || DEFAULT_WHITEBOARD_FILL.rect;
 		roundRect(context, element.x, element.y, element.w, element.h, 10);
-		context.fill();
+		if (!isTransparentWhiteboardFill(element.color)) {
+			context.fillStyle = element.color || DEFAULT_WHITEBOARD_FILL.rect;
+			context.fill();
+		}
 		context.strokeStyle = stroke;
 		context.lineWidth = 2;
 		roundRect(context, element.x, element.y, element.w, element.h, 10);
 		context.stroke();
 		if (!hideText) drawText(context, element, palette, fontFamily);
 	} else if (element.type === 'ellipse') {
-		context.fillStyle = element.color || DEFAULT_WHITEBOARD_FILL.ellipse;
 		context.beginPath();
 		context.ellipse(
 			element.x + element.w / 2,
@@ -222,7 +232,10 @@ function drawElement(
 			0,
 			Math.PI * 2
 		);
-		context.fill();
+		if (!isTransparentWhiteboardFill(element.color)) {
+			context.fillStyle = element.color || DEFAULT_WHITEBOARD_FILL.ellipse;
+			context.fill();
+		}
 		context.strokeStyle = stroke;
 		context.lineWidth = 2;
 		context.stroke();

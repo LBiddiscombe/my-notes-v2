@@ -1,4 +1,9 @@
-export { DEFAULT_WHITEBOARD_FILL, WHITEBOARD_COLORS, type WhiteboardColor } from './constants';
+export {
+	DEFAULT_WHITEBOARD_FILL,
+	WHITEBOARD_COLORS,
+	isTransparentWhiteboardFill,
+	type WhiteboardColor
+} from './constants';
 export {
 	WHITEBOARD_SOURCE_VERSION,
 	cloneWhiteboardSource,

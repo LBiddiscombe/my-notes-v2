@@ -14,8 +14,13 @@ export const WHITEBOARD_COLORS: readonly WhiteboardColor[] = [
 	{ name: 'purple', fill: '#DDD6FE', stroke: '#8B5CF6' },
 	{ name: 'orange', fill: '#FED7AA', stroke: '#F97316' },
 	{ name: 'gray', fill: '#E5E7EB', stroke: '#9CA3AF' },
-	{ name: 'white', fill: '#FFFFFF', stroke: '#D4D4D8' }
+	{ name: 'white', fill: '#FFFFFF', stroke: '#D4D4D8' },
+	{ name: 'none', fill: 'transparent', stroke: '#71717A' }
 ];
+
+export function isTransparentWhiteboardFill(color: string | null | undefined): boolean {
+	return (color || '').trim().toLowerCase() === 'transparent';
+}
 
 export const DEFAULT_WHITEBOARD_FILL = {
 	note: '#FEF08A',

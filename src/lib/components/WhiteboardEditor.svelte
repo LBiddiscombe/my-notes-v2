@@ -39,9 +39,12 @@
 		WhiteboardTextOverlay,
 		deriveWhiteboardChrome,
 		exportWhiteboardPng,
+		isTransparentWhiteboardFill,
+		updateWhiteboardControlsAnchor,
 		whiteboardSelectionKey,
 		type WhiteboardChromeState,
 		type WhiteboardCommand,
+		type WhiteboardControlsAnchor,
 		type WhiteboardLayerCommand,
 		type WhiteboardScene,
 		type WhiteboardSource,
@@ -65,8 +68,10 @@
 	let helpButtonEl = $state<HTMLButtonElement>();
 	let alignMenuEl = $state<HTMLDivElement>();
 	let layerMenuEl = $state<HTMLDivElement>();
+	let fontMenuEl = $state<HTMLDivElement>();
 	let alignButtonEl = $state<HTMLButtonElement>();
 	let layerButtonEl = $state<HTMLButtonElement>();
+	let fontButtonEl = $state<HTMLButtonElement>();
 	let session: WhiteboardSession | undefined;
 	let renderer: WhiteboardCanvasRenderer | undefined;
 	let domInput: WhiteboardDomInput | undefined;
@@ -76,11 +81,17 @@
 	let scene = $state<WhiteboardScene | null>(null);
 	let controlsWidth = $state(DEFAULT_CONTROLS_WIDTH);
 	let controlsHeight = $state(DEFAULT_CONTROLS_HEIGHT);
+	let controlsAnchor: WhiteboardControlsAnchor | null = null;
 	let ui = $derived(
-		deriveWhiteboardChrome(scene, { width: controlsWidth, height: controlsHeight })
+		deriveWhiteboardChrome(scene, { width: controlsWidth, height: controlsHeight }, controlsAnchor)
+	);
+	let colorSwatches = $derived(
+		ui.controls.noFillEnabled
+			? WHITEBOARD_COLORS
+			: WHITEBOARD_COLORS.filter((color) => !isTransparentWhiteboardFill(color.fill))
 	);
 	let helpMode = $state<'peek' | 'pinned' | null>(null);
-	let openFlyout = $state<'align' | 'layer' | null>(null);
+	let openFlyout = $state<'align' | 'layer' | 'font' | null>(null);
 
 	/** How long Meta/Control must be held before the shortcuts panel peeks through. */
 	const HOLD_PEEK_DELAY_MS = 600;
@@ -125,6 +136,8 @@
 		{ value: 'middle', label: 'Align middle', icon: AlignVerticalJustifyCenter },
 		{ value: 'bottom', label: 'Align bottom', icon: AlignVerticalJustifyEnd }
 	];
+
+	const fontSizes = [12, 16, 20, 24, 32, 48, 64, 96];
 
 	const layerActions: Array<{
 		command: WhiteboardLayerCommand;
@@ -188,8 +201,11 @@
 	const activePopoverButtonClass = `${popoverButtonBaseClass} h-6 w-6 bg-stone-900 text-stone-50 shadow-sm hover:bg-stone-700 hover:text-stone-50 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300 dark:hover:text-stone-900`;
 	const flyoutButtonClass = `${popoverButtonBaseClass} h-7 w-7 text-stone-600 hover:bg-stone-200 hover:text-stone-950 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white`;
 	const activeFlyoutButtonClass = `${popoverButtonBaseClass} h-7 w-7 bg-stone-900 text-stone-50 shadow-sm hover:bg-stone-700 hover:text-stone-50 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300 dark:hover:text-stone-900`;
+	const fontTriggerBaseClass = `${popoverButtonBaseClass} h-6 min-w-6 px-1.5 text-[11px] font-semibold`;
+	const fontTriggerClass = `${fontTriggerBaseClass} text-stone-600 hover:bg-stone-200 hover:text-stone-950 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white`;
+	const activeFontTriggerClass = `${fontTriggerBaseClass} bg-stone-900 text-stone-50 shadow-sm hover:bg-stone-700 hover:text-stone-50 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300 dark:hover:text-stone-900`;
 	const flyoutClass =
-		'absolute left-1/2 z-30 flex -translate-x-1/2 gap-1 rounded-xl border border-stone-200/80 bg-white p-1.5 shadow-xl dark:border-stone-800/80 dark:bg-stone-900';
+		'absolute z-30 flex gap-1 rounded-xl border border-stone-200/80 bg-white p-1.5 shadow-xl dark:border-stone-800/80 dark:bg-stone-900';
 	const keycapClass =
 		'inline-flex min-w-4 items-center justify-center rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-sans text-[10px] font-medium text-stone-500 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-300';
 
@@ -225,6 +241,7 @@
 		unsubscribe = createdSession.subscribe({
 			onDocumentCommit: () => onchange(),
 			onViewChange: (nextScene) => {
+				controlsAnchor = updateWhiteboardControlsAnchor(controlsAnchor, nextScene);
 				const nextSelectionKey = whiteboardSelectionKey(nextScene);
 				if (nextScene.tool !== lastTool || nextSelectionKey !== lastSelectionKey) {
 					lastTool = nextScene.tool;
@@ -241,6 +258,7 @@
 		createdRenderer.start();
 		createdSession.dispatch({ type: 'command', command: { type: 'fit' } });
 		const initialScene = createdSession.getScene();
+		controlsAnchor = updateWhiteboardControlsAnchor(controlsAnchor, initialScene);
 		lastTool = initialScene.tool;
 		lastSelectionKey = whiteboardSelectionKey(initialScene);
 		input.syncCursor(initialScene);
@@ -314,7 +332,12 @@
 		if (holdArmed) cancelHold();
 		if (openFlyout && event.key === 'Escape') {
 			event.preventDefault();
-			const trigger = openFlyout === 'align' ? alignButtonEl : layerButtonEl;
+			const trigger =
+				openFlyout === 'align'
+					? alignButtonEl
+					: openFlyout === 'layer'
+						? layerButtonEl
+						: fontButtonEl;
 			openFlyout = null;
 			trigger?.focus();
 			return;
@@ -352,7 +375,8 @@
 		const target = event.target as Node | null;
 		if (!target) return;
 		if (openFlyout) {
-			const menu = openFlyout === 'align' ? alignMenuEl : layerMenuEl;
+			const menu =
+				openFlyout === 'align' ? alignMenuEl : openFlyout === 'layer' ? layerMenuEl : fontMenuEl;
 			if (!menu?.contains(target)) openFlyout = null;
 		}
 		if (helpMode !== 'pinned') return;
@@ -360,7 +384,7 @@
 		helpMode = null;
 	}
 
-	function toggleFlyout(flyout: 'align' | 'layer') {
+	function toggleFlyout(flyout: 'align' | 'layer' | 'font') {
 		openFlyout = openFlyout === flyout ? null : flyout;
 	}
 
@@ -501,16 +525,19 @@
 		>
 			{#if ui.controls.showColor}
 				<div class="flex shrink-0 gap-1">
-					{#each WHITEBOARD_COLORS as color (color.name)}
+					{#each colorSwatches as color (color.name)}
+						{@const noFill = isTransparentWhiteboardFill(color.fill)}
 						<button
 							type="button"
 							class="h-6 w-6 rounded-full border-2 border-white p-0 shadow-sm transition hover:scale-110 dark:border-stone-900 {ui
 								.controls.activeColor === color.fill.toLowerCase()
 								? 'ring-2 ring-stone-900 dark:ring-stone-100'
 								: 'ring-1 ring-stone-200 dark:ring-stone-700'}"
-							style:background={color.fill}
-							title={color.name}
-							aria-label="Color: {color.name}"
+							style:background={noFill
+								? 'linear-gradient(135deg, transparent 42%, #a8a29e 42%, #a8a29e 58%, transparent 58%)'
+								: color.fill}
+							title={noFill ? 'No fill' : color.name}
+							aria-label="Color: {noFill ? 'No fill' : color.name}"
 							aria-pressed={ui.controls.activeColor === color.fill.toLowerCase()}
 							onclick={() => runCommand({ type: 'setColor', color: color.fill })}
 						></button>
@@ -521,25 +548,75 @@
 				<span class="h-5 w-px shrink-0 bg-stone-200 dark:bg-stone-700"></span>
 			{/if}
 			{#if ui.controls.showFont}
-				<div class="flex shrink-0 gap-1">
+				<div bind:this={fontMenuEl} class="relative shrink-0">
 					<button
+						bind:this={fontButtonEl}
 						type="button"
-						class="grid h-6 w-6 place-items-center rounded-lg border border-stone-200 text-[11px] font-semibold text-stone-700 transition hover:border-stone-300 hover:bg-stone-200 hover:text-stone-950 dark:border-stone-700 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-700 dark:hover:text-white"
-						title="Smaller text"
-						aria-label="Smaller text"
-						onclick={() => runCommand({ type: 'adjustFontSize', delta: -2 })}
+						class={openFlyout === 'font' ? activeFontTriggerClass : fontTriggerClass}
+						title="Font size"
+						aria-label={ui.controls.activeFontSize
+							? `Font size: ${ui.controls.activeFontSize}`
+							: 'Font size'}
+						aria-haspopup="true"
+						aria-expanded={openFlyout === 'font'}
+						aria-controls="whiteboard-font-flyout"
+						onclick={() => toggleFlyout('font')}
 					>
-						A−
+						{ui.controls.activeFontSize ?? '–'}
 					</button>
-					<button
-						type="button"
-						class="grid h-6 w-6 place-items-center rounded-lg border border-stone-200 text-[11px] font-semibold text-stone-700 transition hover:border-stone-300 hover:bg-stone-200 hover:text-stone-950 dark:border-stone-700 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-700 dark:hover:text-white"
-						title="Larger text"
-						aria-label="Larger text"
-						onclick={() => runCommand({ type: 'adjustFontSize', delta: 2 })}
-					>
-						A+
-					</button>
+					{#if openFlyout === 'font'}
+						<div
+							id="whiteboard-font-flyout"
+							role="group"
+							aria-label="Font size"
+							class="{flyoutClass} left-0 flex-col {ui.controls.top < 100
+								? 'top-full mt-2'
+								: 'bottom-full mb-2'}"
+						>
+							<div class="flex items-center gap-1">
+								<button
+									type="button"
+									class={flyoutButtonClass}
+									title="Smaller text"
+									aria-label="Smaller text"
+									onclick={() => runCommand({ type: 'adjustFontSize', delta: -2 })}
+								>
+									A−
+								</button>
+								<span
+									class="min-w-8 flex-1 text-center text-xs font-semibold text-stone-700 dark:text-stone-200"
+								>
+									{ui.controls.activeFontSize ?? 'Mixed'}
+								</span>
+								<button
+									type="button"
+									class={flyoutButtonClass}
+									title="Larger text"
+									aria-label="Larger text"
+									onclick={() => runCommand({ type: 'adjustFontSize', delta: 2 })}
+								>
+									A+
+								</button>
+							</div>
+							<span class="h-px w-full bg-stone-200 dark:bg-stone-700"></span>
+							<div class="grid grid-cols-4 gap-1">
+								{#each fontSizes as size (size)}
+									<button
+										type="button"
+										class="{ui.controls.activeFontSize === size
+											? activeFlyoutButtonClass
+											: flyoutButtonClass} text-xs font-semibold"
+										title="Font size {size}"
+										aria-label="Font size {size}"
+										aria-pressed={ui.controls.activeFontSize === size}
+										onclick={() => runCommand({ type: 'setFontSize', size })}
+									>
+										{size}
+									</button>
+								{/each}
+							</div>
+						</div>
+					{/if}
 				</div>
 				<span class="h-5 w-px shrink-0 bg-stone-200 dark:bg-stone-700"></span>
 				<div bind:this={alignMenuEl} class="relative shrink-0">
@@ -561,7 +638,7 @@
 							id="whiteboard-align-flyout"
 							role="group"
 							aria-label="Text alignment"
-							class="{flyoutClass} flex-col {ui.controls.top < 100
+							class="{flyoutClass} left-1/2 -translate-x-1/2 flex-col {ui.controls.top < 100
 								? 'top-full mt-2'
 								: 'bottom-full mb-2'}"
 						>
@@ -623,7 +700,8 @@
 							id="whiteboard-layer-flyout"
 							role="group"
 							aria-label="Layer"
-							class="{flyoutClass} flex-row items-center {ui.controls.top < 100
+							class="{flyoutClass} left-1/2 -translate-x-1/2 flex-row items-center {ui.controls
+								.top < 100
 								? 'top-full mt-2'
 								: 'bottom-full mb-2'}"
 						>

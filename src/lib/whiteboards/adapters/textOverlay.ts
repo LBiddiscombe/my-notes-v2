@@ -1,4 +1,4 @@
-import { TEXT_PADDING } from '../engine/constants';
+import { TEXT_PADDING, isTransparentWhiteboardFill } from '../engine/constants';
 import { paletteFor, shapeTextTop } from '../engine/render';
 import { fontFor, lineHeightFor, wrapTextLines } from '../engine/text';
 import type { WhiteboardTheme } from '../engine/types';
@@ -63,7 +63,10 @@ export class WhiteboardTextOverlay {
 		this.textarea.style.top = `${screenY}px`;
 		this.textarea.style.font = `${element.type === 'note' ? '500' : '400'} ${size}px ${this.fontFamily}`;
 		this.textarea.style.lineHeight = `${lineHeightFor(element) * zoom}px`;
-		this.textarea.style.color = element.type === 'text' ? palette.text : palette.textInShape;
+		this.textarea.style.color =
+			element.type === 'text' || isTransparentWhiteboardFill(element.color)
+				? palette.text
+				: palette.textInShape;
 		this.textarea.style.boxShadow = `0 0 0 2px ${palette.selection}`;
 		this.textarea.style.textAlign = align;
 
@@ -96,7 +99,6 @@ export class WhiteboardTextOverlay {
 			this.textarea.focus();
 			const end = this.textarea.value.length;
 			this.textarea.setSelectionRange(end, end);
-			if (element.type === 'text') this.autoGrow();
 		}
 	}
 
@@ -135,10 +137,5 @@ export class WhiteboardTextOverlay {
 		this.textarea.style.display = 'none';
 		this.textarea.value = '';
 		this.editingId = null;
-	}
-
-	private autoGrow(): void {
-		this.textarea.style.height = 'auto';
-		this.textarea.style.height = `${this.textarea.scrollHeight}px`;
 	}
 }

@@ -228,6 +228,9 @@ export class WhiteboardSession {
 			case 'adjustFontSize':
 				this.adjustFontSize(command.delta);
 				return;
+			case 'setFontSize':
+				this.setFontSize(command.size);
+				return;
 			case 'setTextAlign':
 				this.setTextAlign(command.align);
 				return;
@@ -295,14 +298,22 @@ export class WhiteboardSession {
 	}
 
 	private adjustFontSize(delta: number): void {
+		this.applyFontSize((current) => current + delta);
+	}
+
+	private setFontSize(size: number): void {
+		this.applyFontSize(() => Math.round(size));
+	}
+
+	private applyFontSize(next: (current: number) => number): void {
 		let changed = false;
 		for (const id of this.selection) {
 			const element = this.elById(id);
 			if (!element) continue;
 			const current = element.fontSize || (element.type === 'text' ? 24 : 16);
-			const next = Math.max(8, Math.min(96, current + delta));
-			if (next !== current) {
-				element.fontSize = next;
+			const resolved = Math.max(8, Math.min(96, next(current)));
+			if (resolved !== current) {
+				element.fontSize = resolved;
 				if (element.type === 'text') this.remeasure(element);
 				changed = true;
 			}

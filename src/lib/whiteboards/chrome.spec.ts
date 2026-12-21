@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { deriveWhiteboardChrome, whiteboardSelectionKey } from './chrome';
+import {
+	deriveWhiteboardChrome,
+	updateWhiteboardControlsAnchor,
+	whiteboardSelectionKey
+} from './chrome';
 import { createTestSession } from './session/testUtils';
+
+function firstElementColor(h: ReturnType<typeof createTestSession>): string {
+	return h.scene().elements[0].color;
+}
 
 function placeRect(
 	h: ReturnType<typeof createTestSession>,
@@ -27,6 +35,7 @@ describe('whiteboard chrome derivation', () => {
 			showColor: true,
 			showFont: true,
 			activeColor: '#bfdbfe',
+			activeFontSize: 16,
 			activeTextAlign: 'center',
 			activeVerticalAlign: 'middle',
 			verticalAlignEnabled: true,
@@ -64,6 +73,51 @@ describe('whiteboard chrome derivation', () => {
 			left: 300,
 			top: 8
 		});
+	});
+
+	it('offers a no-fill colour for shapes but not notes', () => {
+		const h = createTestSession();
+		h.command({ type: 'resizeViewport', width: 800, height: 600 });
+		placeRect(h, 20, 20, 120, 100);
+		expect(deriveWhiteboardChrome(h.scene()).controls).toMatchObject({
+			noFillEnabled: true,
+			activeColor: '#bfdbfe'
+		});
+
+		h.command({ type: 'setColor', color: 'transparent' });
+		expect(firstElementColor(h)).toBe('transparent');
+		expect(deriveWhiteboardChrome(h.scene()).controls).toMatchObject({
+			noFillEnabled: true,
+			activeColor: 'transparent'
+		});
+
+		h.command({ type: 'setTool', tool: 'note' });
+		h.drag(300, 300, 360, 360);
+		expect(deriveWhiteboardChrome(h.scene()).controls.noFillEnabled).toBe(false);
+	});
+
+	it('keeps controls anchored while font size changes shift the selection bounds', () => {
+		const h = createTestSession();
+		h.command({ type: 'resizeViewport', width: 800, height: 600 });
+		h.command({ type: 'setTool', tool: 'text' });
+		h.click(264, 20);
+		h.textInput('Hi');
+		h.textCancel();
+
+		const size = { width: 200, height: 40 };
+		const initialScene = h.scene();
+		let anchor = updateWhiteboardControlsAnchor(null, initialScene);
+		const before = deriveWhiteboardChrome(initialScene, size, anchor).controls;
+		expect(before.activeFontSize).toBe(24);
+
+		h.command({ type: 'setFontSize', size: 48 });
+		const resizedScene = h.scene();
+		anchor = updateWhiteboardControlsAnchor(anchor, resizedScene);
+		const after = deriveWhiteboardChrome(resizedScene, size, anchor).controls;
+
+		expect(after.activeFontSize).toBe(48);
+		expect(after.left).toBe(before.left);
+		expect(after.top).toBe(before.top);
 	});
 
 	it('returns the initial chrome state without a scene', () => {

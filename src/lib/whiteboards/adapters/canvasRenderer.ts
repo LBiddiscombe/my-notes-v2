@@ -155,6 +155,7 @@ export class WhiteboardCanvasRenderer {
 			if (target) this.outline(context, target, palette.selection, 2.5, scene.camera.zoom);
 		}
 		for (const id of scene.selection) {
+			if (id === scene.editingId) continue;
 			const element = this.elementById(scene, id);
 			if (element) this.outline(context, element, palette.selection, 1.5, scene.camera.zoom);
 		}

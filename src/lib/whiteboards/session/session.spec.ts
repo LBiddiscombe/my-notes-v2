@@ -681,6 +681,16 @@ describe('WhiteboardSession clipboard, duplicate and commands', () => {
 		expect(h.events.documentCommits).toBe(1);
 
 		h.resetCounts();
+		h.command({ type: 'setFontSize', size: 40 });
+		expect(h.scene().elements[0].fontSize).toBe(40);
+		expect(h.scene().elements[1]).toMatchObject({ fontSize: 40, w: 44, h: 52 });
+		expect(h.events.documentCommits).toBe(1);
+
+		h.resetCounts();
+		h.command({ type: 'setFontSize', size: 40 });
+		expect(h.events.documentCommits).toBe(0);
+
+		h.resetCounts();
 		h.command({ type: 'setVerticalAlign', align: 'bottom' });
 		expect(h.scene().elements[0].verticalAlign).toBe('bottom');
 		expect(h.scene().elements[1].verticalAlign).toBe('top');

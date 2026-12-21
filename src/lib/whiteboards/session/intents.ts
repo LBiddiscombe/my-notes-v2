@@ -82,6 +82,7 @@ export type WhiteboardCommand =
 	| { type: 'clearBoard' }
 	| { type: 'setColor'; color: string }
 	| { type: 'adjustFontSize'; delta: number }
+	| { type: 'setFontSize'; size: number }
 	| { type: 'setTextAlign'; align: WhiteboardTextAlign }
 	| { type: 'setVerticalAlign'; align: WhiteboardVerticalAlign }
 	| { type: 'moveLayer'; command: WhiteboardLayerCommand }
