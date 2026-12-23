@@ -1,8 +1,7 @@
-import TurndownService from 'turndown';
 import { dataUrlToBlob, mimeExtension, sanitizeFilename } from '#lib/db/attachments';
+import { createMarkdownTurndown } from '#lib/markdown/turndownService';
 import { todayISO } from '#lib/utils/date';
 import type { PreparedAttachment } from './v1-types';
-import tables from '#lib/markdown/turndownTables';
 
 export interface ConvertContext {
 	resolveMention: (id: string, label: string) => string;
@@ -135,36 +134,9 @@ function kanbanAsTable(boardString: string): string {
 }
 
 function createTurndownService(context: ConvertContext) {
-	const service = new TurndownService({
-		headingStyle: 'atx',
-		bulletListMarker: '-',
-		codeBlockStyle: 'fenced',
-		emDelimiter: '*'
-	});
+	const service = createMarkdownTurndown();
 
-	service.addRule('strikethrough', {
-		filter: ['del', 's'],
-		replacement: (content) => `~~${content}~~`
-	});
-
-	service.addRule('listItem', {
-		filter: 'li',
-		replacement: (content, node, options) => {
-			const nextContent = trimContent(content);
-			let prefix = `${options.bulletListMarker} `;
-			const parent = node.parentNode as HTMLElement;
-
-			if (parent?.nodeName === 'OL') {
-				const start = parent.getAttribute('start');
-				const index = Array.prototype.indexOf.call(parent.children, node);
-				prefix = `${start ? Number(start) + index : index + 1}. `;
-			}
-
-			return `${prefix}${nextContent}${node.nextSibling && !/\n$/.test(nextContent) ? '\n' : ''}`;
-		}
-	});
-
-	service.addRule('taskListItem', {
+	service.addRule('v1TaskListItem', {
 		filter: (node) => node.nodeName === 'LI' && node.dataset.type === 'taskItem',
 		replacement: (content, node) => {
 			const element = node;
@@ -234,7 +206,6 @@ function createTurndownService(context: ConvertContext) {
 		}
 	});
 
-	service.use([tables]);
 	return service;
 }
 

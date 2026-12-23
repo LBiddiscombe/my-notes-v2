@@ -1,23 +1,3 @@
-import DOMPurify from 'dompurify';
-import TurndownService from 'turndown';
-import tables from '#lib/markdown/turndownTables';
-
-export interface ClipboardTableInput {
-	html?: string;
-	text?: string;
-}
-
-function getTableService(): TurndownService {
-	const service = new TurndownService({
-		headingStyle: 'atx',
-		bulletListMarker: '-',
-		codeBlockStyle: 'fenced',
-		emDelimiter: '*'
-	});
-	service.use([tables]);
-	return service;
-}
-
 function escapeTableCell(value: string): string {
 	return value
 		.trim()
@@ -99,48 +79,6 @@ export function tsvToMarkdownTable(text: string): string | undefined {
 	if (rows.every((row) => row.every((cell) => cell.trim() === ''))) return undefined;
 
 	return formatMarkdownTable(rows);
-}
-
-function topLevelTables(document: Document): HTMLTableElement[] {
-	return [...document.body.querySelectorAll<HTMLTableElement>('table')].filter(
-		(table) => !table.parentElement?.closest('table')
-	);
-}
-
-/** Converts tables in pasted HTML (Excel, Numbers, Sheets, web) into GFM tables. */
-export function htmlTableToMarkdown(html: string): string | undefined {
-	if (!html || !/<table[\s>]/i.test(html) || typeof DOMParser === 'undefined') return undefined;
-
-	const sanitized = DOMPurify.sanitize(html);
-	const document = new DOMParser().parseFromString(sanitized, 'text/html');
-	const service = getTableService();
-	const parts: string[] = [];
-
-	for (const table of topLevelTables(document)) {
-		if (table.rows.length === 0) continue;
-
-		// A one-cell layout table is just pasted inline content, not a table.
-		if (table.rows.length === 1 && table.rows[0].cells.length === 1) {
-			const value = service.turndown(table.rows[0].cells[0].innerHTML).trim();
-			if (value) parts.push(value);
-			continue;
-		}
-
-		const markdown = service.turndown(table.outerHTML).trim();
-		if (markdown) parts.push(markdown);
-	}
-
-	return parts.length > 0 ? parts.join('\n\n') : undefined;
-}
-
-/** Prefers a table in the HTML flavour and falls back to spreadsheet TSV text. */
-export function clipboardTableToMarkdown({ html, text }: ClipboardTableInput): string | undefined {
-	if (html) {
-		const fromHtml = htmlTableToMarkdown(html);
-		if (fromHtml) return fromHtml;
-	}
-	if (text) return tsvToMarkdownTable(text);
-	return undefined;
 }
 
 export interface MarkdownBlockInsertion {

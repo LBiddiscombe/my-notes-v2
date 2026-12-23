@@ -1,7 +1,7 @@
 # My Notes v2 — Product & Technical Specification
 
 **Status:** M1–M4, M4.1 and post-M4 attachment polish complete; M5 optional carryovers
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-23
 
 ## 1. Purpose
 
@@ -249,6 +249,19 @@ Built-in commands:
 - The same shortcut works on nested list items.
 - It does not affect ordered lists or non-list paragraphs.
 
+### 8.6 Rich text paste
+
+- Pasting into a Note editor body converts structured clipboard HTML from browsers, Google Docs, Word, email and similar sources into canonical Markdown.
+- Rich HTML wins when it carries Markdown-representable structure. HTML that is only wrapper boilerplate falls back to the plain-text flavour so copied Markdown source stays literal.
+- `Cmd/Ctrl+Shift+V` pastes plain text only, bypassing rich conversion, image attachment handling and TSV table conversion.
+- Otherwise precedence is: meaningful rich HTML (including HTML tables, which beat a spreadsheet's preview bitmap), renderable clipboard image files, TSV tables, then native plain-text paste.
+- Mapping covers headings at the same level, paragraphs and line breaks, nested lists and task items, blockquotes, fenced code with language and literal whitespace, tables with surrounding prose, links, bold, italic, strikethrough, inline code, highlight, sub/sup and horizontal rules.
+- Underline, text colours, fonts, sizes and alignment are dropped while keeping their text. Scripts, styles, hidden nodes, forms, embeds and unsafe attributes are removed.
+- External `http(s)`, `mailto`, `tel`, fragment-only and app-internal `/notes/` and `/journal/` links are kept; relative web links and unsafe schemes become label text.
+- Embedded `data:` images become Attachments with the existing content-hash dedupe; embedded saves are atomic with one undo step and positions map through concurrent edits. Remote, `blob:`, `cid:` and other non-embedded images are never fetched and fall back to alt text or their enclosing link.
+- Insertion is context-aware: code blocks and inline code stay plain text, table cells flatten inserted content inline with `<br>` and escaped pipes, list items and blockquotes keep inserted blocks inside their container, inline clips insert inline, and block clips use blank-line separation.
+- Applies to Page Note and Journal Entry bodies only; Copy as rich text and the Read-only Render are unchanged.
+
 ## 9. Tags
 
 - Tags are written inline as `#tag`.
@@ -364,6 +377,7 @@ Requirements:
 ### 13.3 UI
 
 - Insert via drag-and-drop, paste, a slash command, a visible toolbar button, or a file picker.
+- Rich clipboard paste stores embedded `data:` images as Attachments; remote images are never fetched and fall back to alt text or their enclosing link.
 - Images render with one editor-only hover pill for Actual/10/25/50/100 width presets and left/centre/right alignment. Read-only and print show the result without controls.
 - The pill updates the image URL query; no `<img>` conversion is needed. Legacy `<img width height data-align>` dimensions render as before.
 - PDFs and other documents render as a compact file card with name, type and size.

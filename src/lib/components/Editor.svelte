@@ -6,9 +6,23 @@
 	import SelectionPopover from '#lib/components/SelectionPopover.svelte';
 	import TableToolbar from '#lib/components/TableToolbar.svelte';
 	import WhiteboardDialog from '#lib/components/WhiteboardDialog.svelte';
-	import { attachmentPath, saveAttachment } from '#lib/db/attachments';
+	import {
+		attachmentPath,
+		dataUrlToBlob,
+		mimeExtension,
+		sanitizeFilename,
+		saveAttachment
+	} from '#lib/db/attachments';
 	import { attachmentId } from '#lib/attachments/path';
-	import { clipboardTableToMarkdown, insertMarkdownBlock } from '#lib/editor/clipboard/tablePaste';
+	import {
+		convertPreparedClipboardHtml,
+		prepareClipboardHtml
+	} from '#lib/editor/clipboard/clipboardHtml';
+	import {
+		insertClipboardMarkdown,
+		isCodePasteContext
+	} from '#lib/editor/clipboard/pasteInsertion';
+	import { tsvToMarkdownTable } from '#lib/editor/clipboard/tablePaste';
 	import { extensions } from '#lib/editor/extensions';
 	import { copySelectionAsRichText } from '#lib/editor/selectionPopover/richCopy';
 	import {
@@ -83,6 +97,9 @@
 	let whiteboardHandler: ((event: Event) => void) | undefined;
 	let openWhiteboardHandler: ((event: Event) => void) | undefined;
 	let pendingRepairPath: string | null = null;
+	let plainPasteShortcut = false;
+	let pendingPastes: { from: number; to: number }[] = [];
+	let pasteQueue: Promise<void> = Promise.resolve();
 
 	let whiteboardState = $state<
 		{ mode: 'new'; at: number } | { mode: 'existing'; attachmentId: string } | null
@@ -412,6 +429,14 @@
 		}
 	}
 
+	async function saveClipboardDataImage(dataUrl: string, alt: string): Promise<string | undefined> {
+		const decoded = dataUrlToBlob(dataUrl);
+		if (!decoded) return undefined;
+		const filename = sanitizeFilename(`${alt || 'image'}.${mimeExtension(decoded.mime)}`);
+		const attachment = await saveAttachment(decoded.blob, filename);
+		return attachmentPath(attachment);
+	}
+
 	async function insertFiles(files: File[], position?: number) {
 		if (!view || files.length === 0) return;
 		let at = Math.min(position ?? view.state.selection.main.head, view.state.doc.length);
@@ -608,7 +633,19 @@
 								}
 					),
 					EditorView.updateListener.of((update) => {
-						if (update.docChanged) onchange?.(update.state.doc.toString());
+						if (update.docChanged) {
+							for (const pending of pendingPastes) {
+								if (pending.from === pending.to) {
+									const position = update.changes.mapPos(pending.from, 1);
+									pending.from = position;
+									pending.to = position;
+								} else {
+									pending.from = update.changes.mapPos(pending.from, -1);
+									pending.to = update.changes.mapPos(pending.to, 1);
+								}
+							}
+							onchange?.(update.state.doc.toString());
+						}
 
 						if (oncommit && update.selectionSet) {
 							const previousLine = update.startState.doc.lineAt(
@@ -630,6 +667,7 @@
 						mousedown: () => {
 							suppressedSelection = null;
 							suppressedTableToolbar = null;
+							plainPasteShortcut = false;
 							hidePopover();
 							return false;
 						},
@@ -644,6 +682,14 @@
 							return false;
 						},
 						keydown: (event, editorView) => {
+							if (
+								(event.metaKey || event.ctrlKey) &&
+								event.shiftKey &&
+								!event.altKey &&
+								(event.key.toLowerCase() === 'v' || event.code === 'KeyV')
+							) {
+								plainPasteShortcut = true;
+							}
 							if (event.key === 'Escape' && popoverInfo) {
 								event.preventDefault();
 								hidePopover(true);
@@ -659,6 +705,9 @@
 							return false;
 						},
 						keyup: (event, editorView) => {
+							if (event.key.toLowerCase() === 'v' || event.code === 'KeyV') {
+								plainPasteShortcut = false;
+							}
 							if (event.key === 'Escape') return false;
 							schedulePopoverCheck(editorView);
 							scheduleTableToolbarCheck(editorView);
@@ -667,39 +716,111 @@
 						paste: (event, editorView) => {
 							const clipboard = event.clipboardData;
 							if (!clipboard) return false;
+							const plainPaste = plainPasteShortcut;
+							plainPasteShortcut = false;
+							if (plainPaste) return false;
+
 							const files = [...(clipboard.files ?? [])];
 							const html = clipboard.getData('text/html');
 							const text = clipboard.getData('text/plain');
+							const state = editorView.state;
+							const from = state.selection.main.from;
+							const to = state.selection.main.to;
+							const markdown = state.doc.toString();
+							const codeContext = isCodePasteContext(markdown, from, to);
 
-							const table = clipboardTableToMarkdown({ html, text });
-							if (table) {
-								event.preventDefault();
-								const { from, to } = editorView.state.selection.main;
-								const insertion = insertMarkdownBlock(
-									editorView.state.doc.toString(),
-									from,
-									to,
-									table
-								);
-								editorView.dispatch({
-									changes: insertion.changes,
-									selection: { anchor: insertion.anchor }
+							if (!codeContext && html) {
+								const prepared = prepareClipboardHtml(html, {
+									plainText: text,
+									hasImageFile: files.length > 0
 								});
-								editorView.focus();
+
+								if (prepared?.meaningful) {
+									event.preventDefault();
+									const pending = { from, to };
+									pendingPastes.push(pending);
+									const task = pasteQueue.then(async () => {
+										try {
+											const result = await convertPreparedClipboardHtml(prepared, {
+												saveImage: saveClipboardDataImage
+											});
+											if (!view || !view.dom.isConnected) return;
+
+											const current = view.state.doc.toString();
+											const start = Math.min(Math.max(0, pending.from), current.length);
+											const end = Math.min(Math.max(start, pending.to), current.length);
+
+											if (!result.markdown.trim()) {
+												if (text) {
+													view.dispatch({
+														changes: { from: start, to: end, insert: text },
+														selection: { anchor: start + text.length }
+													});
+												} else {
+													showNotice('Nothing to paste');
+												}
+											} else {
+												const insertion = insertClipboardMarkdown(
+													current,
+													start,
+													end,
+													result.markdown
+												);
+												view.dispatch({
+													changes: insertion.changes,
+													selection: { anchor: insertion.anchor }
+												});
+												if (result.failedImages > 0) {
+													showNotice('Some pasted images could not be saved.');
+												}
+											}
+											view.focus();
+										} catch (error) {
+											console.error('Unable to paste rich text', error);
+											if (!view || !view.dom.isConnected) return;
+											const current = view.state.doc.toString();
+											const start = Math.min(Math.max(0, pending.from), current.length);
+											const end = Math.min(Math.max(start, pending.to), current.length);
+											if (text) {
+												view.dispatch({
+													changes: { from: start, to: end, insert: text },
+													selection: { anchor: start + text.length }
+												});
+											}
+											showNotice('Could not convert pasted content; pasted as plain text.');
+											view.focus();
+										} finally {
+											const index = pendingPastes.indexOf(pending);
+											if (index >= 0) pendingPastes.splice(index, 1);
+										}
+									});
+									pasteQueue = task.catch(() => {});
+									return true;
+								}
+							}
+
+							const hasInlineImageFile = files.some((file) => isInlineImageMime(file.type));
+							if (files.length > 0 && (hasInlineImageFile || !text.trim())) {
+								event.preventDefault();
+								void insertFiles(files, from);
 								return true;
 							}
 
-							if (files.length === 0) return false;
-
-							// Spreadsheet clipboards include a bitmap preview beside the text.
-							// Keep the text when none of the files can render inline.
-							if (text.trim() && files.every((file) => !isInlineImageMime(file.type))) {
-								return false;
+							if (!codeContext && text) {
+								const table = tsvToMarkdownTable(text);
+								if (table) {
+									event.preventDefault();
+									const insertion = insertClipboardMarkdown(markdown, from, to, table);
+									editorView.dispatch({
+										changes: insertion.changes,
+										selection: { anchor: insertion.anchor }
+									});
+									editorView.focus();
+									return true;
+								}
 							}
 
-							event.preventDefault();
-							void insertFiles(files, editorView.state.selection.main.head);
-							return true;
+							return false;
 						},
 						drop: (event, editorView) => {
 							const files = [...(event.dataTransfer?.files ?? [])];
@@ -724,6 +845,7 @@
 							return false;
 						},
 						blur: (_event, editorView) => {
+							plainPasteShortcut = false;
 							mermaidBlock = null;
 							hideTableToolbar();
 							queueMicrotask(() => hidePopover());
